@@ -40,7 +40,7 @@ export function StatusChip({ status }: { status: Matchup["status"] }) {
  * are live but the scores haven't refreshed in a while (e.g. the scheduler stopped).
  */
 export function UpdatedLine({ status, label = "Updated", live = false }: { status?: SyncStatus; label?: string; live?: boolean }) {
-  if (!status) return <p className="text-xs text-mute">Not synced from Fantrax yet.</p>;
+  if (!status) return <p className="text-xs text-mute">Not updated yet.</p>;
   const minutesOld = status.last_success ? (Date.now() - new Date(status.last_success).getTime()) / 60000 : Infinity;
   const stale = live && status.ok !== false && minutesOld > 30;
   return (
@@ -48,7 +48,7 @@ export function UpdatedLine({ status, label = "Updated", live = false }: { statu
       {label} {fmtUpdated(status.last_success)}
       {status.ok === false && (
         <span className="ml-2 rounded bg-red/20 px-1.5 py-0.5 text-red" title={status.message ?? ""}>
-          ⚠ Fantrax sync is failing — showing the last good data
+          ⚠ Updates are failing. Showing the last good data
         </span>
       )}
       {stale && (

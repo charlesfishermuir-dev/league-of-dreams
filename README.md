@@ -126,18 +126,39 @@ Run the plain command afterwards to undo a replay.
 - **Team can't be matched** to a franchise (e.g. two teams renamed in the same off-season): add
   `"<fantrax team id>": "<franchise slug>"` to `fantrax_team_overrides` in `data/franchises.json`.
 
-### Our own scoring (replacing Fantrax, stage 1)
+### Running the league here instead of on Fantrax
 
-Nothing on the live site uses this yet. `scripts/scoring.py` holds the scoring rules, `scripts/mlb.py` reads MLB's stats
-feed, `data/player_ids.json` links Fantrax players to MLB ids, and `data/league_settings.json` is a copy of the league's
-Fantrax rules. To re-score all of 2026 and compare it with Fantrax:
+The site can run the whole league: rosters, daily lineups, pickups, trades, keepers, the draft and live scoring from
+MLB's public stats feed. Until you press **Switch over**, it's in trial mode: Fantrax stays in charge and the public pages don't use it.
 
-```sh
-.venv/bin/python scripts/backtest_fetch.py lineups   # needs the Fantrax cookie; saved in data/cache/
-.venv/bin/python scripts/backtest_fetch.py boxes
-.venv/bin/python scripts/backtest.py
-.venv/bin/python -m unittest discover tests
-```
+**Turn it on (once)**
+
+1. `.venv/bin/python scripts/db_migrate.py` adds the new tables. Existing data isn't changed.
+2. `.venv/bin/python scripts/live.py` loads players and games from MLB.
+3. `.venv/bin/python scripts/import_rosters.py --check`, then again without `--check`, copies rosters and future picks from Fantrax.
+4. `.venv/bin/python scripts/admins.py manager-add someone@example.com kame` for each manager (team slugs are in `data/franchises.json`).
+5. In **Commissioner → Run the league**: create the schedule and open what you want people to try.
+
+**Sign-in emails.** Supabase's built-in email only sends a few messages an hour, too few for 12 managers. Before inviting
+everyone, connect an email service under Supabase → Authentication → Emails → SMTP Settings, and change
+"Sign in as commissioner" in the Magic Link template to "Sign in".
+
+**Trial, then the real thing.** Let people try lineups, pickups and trades. Then erase the trial and copy Fantrax again with
+`.venv/bin/python scripts/import_rosters.py --start-over`, run `scripts/live.py`, and press **Switch over**. Do keepers and the draft *after*
+switching: draft picks appear on the public draft page as they're made.
+
+**How it works**
+
+- Every rule (locks, roster limits, 7 pickups a week, trade approval, draft clock) is enforced in the database: `supabase/migrations/0013_own_league.sql`.
+- `.github/workflows/scoring.yml` runs `scripts/live.py`. While games are on it stays running and rescores every minute.
+- Official scoring changes count for 7 days after a game. Once a playoff round is set, earlier results stand.
+- Position eligibility: 20 games last season or 10 this season; pitchers 5 or 3 (starts for SP, relief for RP). The commissioner can add positions.
+- When a drafter's time runs out, the top available player in their queue is taken. With an empty queue the pick waits for them or the commissioner.
+- Anything the commissioner forces is written in a log every manager can see.
+- For a new season, `league_config.year` has to move on and last season's keepers, draft and schedule settings be reset. There's no button for that yet.
+
+**Tests.** `tests/test_league_rules.py` tries every rule, and `tests/replay_2026.py` replays all of 2026 through the database and compares it with
+Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scoring alone (`scripts/backtest_fetch.py lineups` and `boxes` download its data).
 
 ### The scheduled sync stopped
 

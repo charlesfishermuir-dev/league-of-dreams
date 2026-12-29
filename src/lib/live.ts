@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { loadConfig } from "./league";
 import { supabase } from "./supabase";
 import { loadHistory, type Matchup, type TeamSeason } from "./history";
 
@@ -82,8 +83,12 @@ export const bigHeadshot = (url: string) => url.replace(/_96_/, "_400_");
 
 /** The most recent transactions, grouped so a claim and its drop show together. */
 export async function loadRecentTransactions(limit = 40) {
+  // Moves made here during the trial stay off the public pages until the league is switched over.
+  const live = (await loadConfig())?.live;
+  let query = supabase.from("transactions").select("*").neq("type", "lineup_change");
+  if (!live) query = query.not("fantrax_set_id", "like", "site:%");
   const list = await rows<Transaction>(
-    supabase.from("transactions").select("*").neq("type", "lineup_change")
+    query
       .order("occurred_at", { ascending: false }).order("id").limit(limit),
     "transactions",
   );

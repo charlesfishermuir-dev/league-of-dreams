@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Keeps the commissioner's login fresh. Only runs on the admin and login pages,
+// Keeps people's logins fresh. Only runs on the pages that need a login,
 // so the public site stays fully cacheable.
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -19,4 +19,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*", "/login", "/auth/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/login", "/auth/:path*", "/my-team/:path*", "/players/:path*", "/trades/:path*", "/keepers/:path*", "/draft-room/:path*"] };

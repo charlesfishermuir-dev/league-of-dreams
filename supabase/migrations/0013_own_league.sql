@@ -25,6 +25,10 @@ create table league_config (
 );
 insert into league_config (year) values (2027);
 
+-- Team logos kept on this site (public/logos), so they don't depend on Fantrax's server.
+alter table franchises add column logo_url text;
+update franchises f set logo_url = v.url from (values ('dawgs', '/logos/dawgs.webp'), ('gizzle', '/logos/gizzle.webp'), ('gorillas', '/logos/gorillas.jpg'), ('hitmen', '/logos/hitmen.jpg'), ('hustlers', '/logos/hustlers.jpg'), ('kame', '/logos/kame.jpg'), ('legends', '/logos/legends.jpg'), ('mongers', '/logos/mongers.webp'), ('pineapples', '/logos/pineapples.webp'), ('steamers', '/logos/steamers.jpg'), ('vulcans', '/logos/vulcans.webp'), ('warblers', '/logos/warblers.jpg')) v(slug, url) where f.slug = v.slug;
+
 -- Which sign-in email runs which team. Private.
 create table team_managers (
   email        text primary key check (email = lower(email)),
@@ -933,10 +937,10 @@ begin
       left join lateral (select manager_id, manager_label from team_seasons t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) p on true
       where s.year = c.year;
     insert into fantrax_teams (league_id, team_id, year, franchise_id, name, short_name, logo_url)
-      select 'site', c.year || '-' || f.id, c.year, f.id, f.name, coalesce(f.short_name, l.short_name), l.logo_url from franchises f
+      select 'site', c.year || '-' || f.id, c.year, f.id, f.name, coalesce(f.short_name, l.short_name), coalesce(f.logo_url, l.logo_url) from franchises f
       left join lateral (select short_name, logo_url from fantrax_teams t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) l on true
       where f.active
-      on conflict (league_id, team_id) do update set name = excluded.name;
+      on conflict (league_id, team_id) do update set name = excluded.name, logo_url = excluded.logo_url;
     delete from fantrax_teams where year = c.year and league_id <> 'site';
     perform apply_record_overrides();
   end if;

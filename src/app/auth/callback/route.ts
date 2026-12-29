@@ -22,5 +22,5 @@ export async function GET(request: NextRequest) {
   } else if (code) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
-  return NextResponse.redirect(new URL(ok ? "/admin" : "/login?error=link-failed", url.origin));
+  return NextResponse.redirect(new URL(ok ? "/auth/landing" : "/login?error=link-failed", url.origin));
 }

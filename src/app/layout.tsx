@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Oswald } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { loadConfig } from "@/lib/league";
 import "./globals.css";
 
 const oswald = Oswald({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-oswald" });
@@ -32,7 +33,9 @@ const NAV = [
   { href: "/rules", label: "Rules" },
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const league = await loadConfig();
+  const nav = league?.visible ? [NAV[0], { href: "/my-team", label: "My Team" }, ...NAV.slice(1)] : NAV;
   return (
     <html lang="en" className={`${oswald.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
@@ -47,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
           <nav className="mx-auto max-w-6xl overflow-x-auto px-2" aria-label="Main">
             <ul className="flex gap-1 whitespace-nowrap pb-1.5">
-              {NAV.map((n) => (
+              {nav.map((n) => (
                 <li key={n.href}>
                   <Link
                     href={n.href}
@@ -63,7 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>
         <footer className="border-t border-line py-6 text-center text-xs text-mute">
           League of Dreams · est. 2007 ·{" "}
-          <Link href="/login" className="hover:text-chalk">Commissioner</Link>
+          <Link href="/login" className="hover:text-chalk">Sign in</Link>
         </footer>
       </body>
     </html>

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 const LINKS = [
   { href: "/admin", label: "Dashboard" },
+  { href: "/admin/league", label: "Run the league" },
   { href: "/admin/news", label: "News" },
   { href: "/admin/rules", label: "Rules" },
   { href: "/admin/awards", label: "Awards" },

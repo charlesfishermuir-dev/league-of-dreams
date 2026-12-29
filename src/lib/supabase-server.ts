@@ -33,3 +33,13 @@ export async function requireAdmin() {
   if (!isAdmin) redirect("/login?error=not-commissioner");
   return { supabase, email: data.user.email ?? "" };
 }
+
+/** For managers' pages and actions: the client and the team this person runs. Without one, off to the login page. */
+export async function requireManager() {
+  const supabase = await supabaseForUser();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  const { data: team } = await supabase.rpc("my_franchise");
+  if (!team) redirect("/login?error=no-team");
+  return { supabase, team: team as number, email: data.user.email ?? "" };
+}

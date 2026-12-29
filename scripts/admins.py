@@ -1,9 +1,11 @@
-"""Manage who can use the commissioner tools.
+"""Manage who can sign in: commissioners and team managers.
 
 Usage:
   .venv/bin/python scripts/admins.py list
   .venv/bin/python scripts/admins.py add someone@example.com
   .venv/bin/python scripts/admins.py remove someone@example.com
+  .venv/bin/python scripts/admins.py manager-add someone@example.com team-slug   (slugs: data/franchises.json)
+  .venv/bin/python scripts/admins.py manager-remove someone@example.com
 
 Adding someone also creates their login (they sign in with an emailed link;
 there's no password). Removing them takes away commissioner rights at once.
@@ -24,7 +26,26 @@ def create_login(email: str) -> None:
         sys.exit(f"Couldn't create a login for {email}: {r.text[:200]}")
 
 
+def managers(args: list[str]) -> None:
+    email = args[1].strip().lower()
+    with db_connect() as conn:
+        if args[0] == "manager-add":
+            team = conn.execute("select id, name from franchises where slug = %s and active", (args[2],)).fetchone()
+            if not team:
+                slugs = [r[0] for r in conn.execute("select slug from franchises where active order by slug")]
+                sys.exit(f"No active team '{args[2]}'. Choose from: {', '.join(slugs)}")
+            create_login(email)
+            conn.execute("insert into team_managers values (%s, %s) on conflict (email) do update set franchise_id = excluded.franchise_id", (email, team[0]))
+            print(f"{email} now runs {team[1]}.")
+        else:
+            n = conn.execute("delete from team_managers where email = %s", (email,)).rowcount
+            print(f"{email} removed." if n else f"{email} wasn't a manager.")
+
+
 def main() -> None:
+    args = sys.argv[1:]
+    if (args[:1] == ["manager-add"] and len(args) == 3) or (args[:1] == ["manager-remove"] and len(args) == 2):
+        return managers(args)
     if len(sys.argv) < 2 or sys.argv[1] not in ("list", "add", "remove") or (sys.argv[1] != "list" and len(sys.argv) != 3):
         sys.exit(__doc__)
     action = sys.argv[1]

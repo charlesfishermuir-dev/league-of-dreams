@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { Card, FinishBadge, Note2020, PageTitle, SectionTitle, td, th } from "@/components/ui";
 import { TeamLogo, UpdatedLine } from "@/components/live";
 import { allTimeRecord, fmtPct, fmtRecord, headToHead, inSeasonRecords, loadHistory, ordinal, SHORT_SEASON, STAGE_LABEL, winPct } from "@/lib/history";
+import { loadConfig } from "@/lib/league";
 import { loadCurrentSeason, loadRoster, type RosterPlayer } from "@/lib/live";
 
 export const revalidate = 60;
@@ -56,7 +57,9 @@ export default async function TeamPage({ params }: Props) {
     .sort((a, b) => b.year - a.year || (a.stage === "final" ? -1 : 1));
   const h2h = headToHead(h, current);
   const cur = await loadCurrentSeason();
-  const roster = f.active ? await loadRoster(cur.year, f.id) : [];
+  const league = await loadConfig();
+  const rosterYear = league?.live ? league.year : cur.year;
+  const roster = f.active ? await loadRoster(rosterYear, f.id) : [];
 
   return (
     <>
@@ -90,7 +93,7 @@ export default async function TeamPage({ params }: Props) {
 
       {roster.length > 0 && (
         <>
-          <SectionTitle kicker={`${cur.year} roster`}>Roster</SectionTitle>
+          <SectionTitle kicker={`${rosterYear} roster`}>Roster</SectionTitle>
           <div className="grid gap-3 md:grid-cols-2">
             {ROSTER_GROUPS.map(({ status, label }) => {
               const players = roster.filter((p) => p.status === status);
