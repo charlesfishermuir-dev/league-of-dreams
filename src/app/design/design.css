@@ -1,0 +1,24 @@
+/* Hide the current site's frame so each option brings its own. */
+body:has(.design-root) > header, body:has(.design-root) > footer { display: none; }
+body:has(.design-root) { background: none; }
+body:has(.design-root) > main { max-width: none; padding: 0; }
+.design-root > div { padding-bottom: 60px; }
+@media (max-width: 859px) { .design-root > div { padding-bottom: 100px; } }
+.design-root a:focus-visible, .design-root summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.cmp { position: fixed; z-index: 50; inset: auto 0 0; background: #fff; color: #111; border-top: 2px solid #111;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 4px 12px calc(4px + env(safe-area-inset-bottom)); font: 600 14px/1 system-ui, sans-serif; }
+.cmp div { display: flex; align-items: center; gap: 4px; }
+.cmp span { color: #555; margin-right: 4px; }
+.cmp a { padding: 14px 9px; }
+.cmp a[aria-current] { background: #111; color: #fff; }
+.dnav { display: flex; flex-wrap: wrap; }
+.dnav a { padding: 12px 11px; }
+.dmenu { display: none; }
+@media (max-width: 859px) {
+  .dnav { display: none; }
+  .dmenu { display: block; }
+  .dmenu summary { list-style: none; cursor: pointer; padding: 12px 0 12px 16px; }
+  .dmenu summary::-webkit-details-marker { display: none; }
+  .dmenu[open] ul { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; padding: 8px 16px 16px; }
+  .dmenu ul a { display: block; padding: 13px 0; }
+}

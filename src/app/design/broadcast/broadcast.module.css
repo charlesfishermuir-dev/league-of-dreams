@@ -1,0 +1,77 @@
+.page { --cut: 46px; --side: clamp(16px, 3vw, 44px); background: #111316; color: #fff; font-family: var(--text), sans-serif; font-weight: 500; font-size: 17px; line-height: 1.35; overflow-x: clip; }
+.page h2, .page h3, .flags, .reign { font-family: var(--big), "Hiragino Sans", sans-serif; font-style: italic; font-weight: 800; text-transform: uppercase; line-height: .86; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 10px var(--side); font-weight: 700; }
+.head ul { background: #111316; }
+.head [aria-current] { background: #fff; color: #111316; }
+.logo { width: 188px; flex: none; }
+
+.champ { position: relative; display: block; min-height: min(780px, 82vh); background: var(--c); color: var(--i); overflow: hidden; }
+.champ > img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: var(--f); background: var(--b); object-position: var(--p); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); }
+.lead { position: relative; width: 66%; padding: clamp(28px, 5vw, 72px) var(--side) 150px; }
+.reign { display: inline-block; background: var(--t); color: #111; font-size: clamp(22px, 2.4vw, 36px); padding: 10px 26px 10px 14px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.champ h2 { font-size: clamp(76px, 13.2vw, 220px); margin: 22px 0 22px -4px; }
+.champ .fact { font-size: clamp(20px, 1.9vw, 28px); max-width: 24em; font-weight: 700; }
+.champ .flags { margin-top: 24px; }
+.lower { position: absolute; left: 0; bottom: 0; display: flex; background: #fff; color: #111; padding: 16px 70px 16px var(--side); gap: 40px; clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); }
+.lower dt { font-size: 15px; color: #555; }
+.lower dd { font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.break { font-size: clamp(38px, 5vw, 72px); padding: 48px var(--side) 18px; }
+.bar { position: relative; display: flex; align-items: stretch; min-height: 206px; background: var(--c); color: var(--i); margin-bottom: 5px; }
+/* contain: size lets the text set the bar height and the logo fill it. */
+.bar > img { contain: size; width: 270px; height: auto; object-fit: var(--f); background: var(--b); object-position: var(--p); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); flex: none; }
+.tall { min-height: 264px; }
+.tall > img { width: 380px; }
+.body { flex: 1; align-self: center; padding: 18px 20px 18px 10px; }
+.bar h3 { font-size: clamp(44px, 5.6vw, 88px); overflow-wrap: anywhere; }
+.tall h3 { font-size: clamp(54px, 7.8vw, 128px); }
+.who { margin-top: 12px; font-weight: 700; }
+.who span { font-weight: 500; margin-left: 10px; font-variant-numeric: tabular-nums; }
+.line { max-width: 40em; }
+.bar:hover h3, .champ:hover h2 { transform: translateX(10px); }
+.bar h3, .champ h2 { transition: transform .18s; }
+.flags { display: flex; gap: 0; }
+.flags li { background: var(--t); color: var(--c); font-size: 34px; padding: 12px 22px 12px 20px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); margin-left: -6px; }
+.flags li:first-child { margin-left: 0; }
+.champ .flags li { font-size: 52px; color: #111; background: #fff; }
+.bar .flags { align-self: center; padding-right: var(--side); }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.half { margin: 0; min-height: 190px; }
+.half > img { width: 216px; }
+.half h3 { font-size: clamp(38px, 4.1vw, 66px); }
+.pairs > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.former { margin: 0 var(--side); border-top: 3px solid #fff; }
+.former a { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1.2fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid #45494f; }
+.former a:hover { background: #fff; color: #111; }
+.former strong { font-weight: 700; }
+.former em { font-style: normal; font-weight: 700; }
+.note { padding: 22px var(--side) 0; font-size: 15px; color: #c5c9ce; }
+.note a { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .page { --cut: 18px; }
+  .logo { width: 150px; }
+  .champ { min-height: 0; }
+  .champ > img { position: static; width: 100%; height: 320px; clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); }
+  .lead { width: auto; padding: 0 16px 26px; margin-top: -14px; }
+  .champ h2 { font-size: clamp(60px, 20vw, 120px); margin: 16px 0; }
+  .champ .flags li { font-size: 38px; }
+  .lower { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 16px; clip-path: none; }
+  .lower dd { font-size: 18px; }
+  .bar, .tall, .half { min-height: 0; flex-wrap: wrap; }
+  .bar > img, .tall > img, .half > img { width: 34%; min-height: 146px; }
+  .bar .body { width: 60%; padding: 14px 14px 14px 6px; }
+  .bar h3, .half h3 { font-size: 35px; }
+  .tall h3 { font-size: 44px; }
+  .who { margin-top: 8px; }
+  .who span { display: block; margin: 0; }
+  .line { font-size: 16px; margin-top: 6px; }
+  .bar .flags { width: 100%; padding: 0; background: var(--t); }
+  .bar .flags li { font-size: 26px; padding: 9px 14px; clip-path: none; margin: 0; }
+  .pairs { grid-template-columns: 1fr; }
+  .former a { grid-template-columns: 1fr auto; gap: 2px 12px; }
+  .former em { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .bar h3, .champ h2 { transition: none; } .bar:hover h3, .champ:hover h2 { transform: none; } }
