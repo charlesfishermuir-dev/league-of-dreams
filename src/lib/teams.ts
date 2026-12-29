@@ -25,6 +25,10 @@ const LOOKS: Record<string, Look> = {
 const PLAIN: Look = { color: "#6d7075", ink: "#ffffff", trim: "#ffffff", pos: "50% 50%", logo: null };
 export const teamLook = (slug: string): Look => LOOKS[slug] ?? PLAIN;
 
+/** A team's colors as CSS variables, for any element that wears them. */
+export const paint = (t: Look) =>
+  ({ "--c": t.color, "--i": t.ink, "--t": t.trim, "--p": t.pos, "--f": t.whole ? "contain" : "cover", "--b": t.whole ?? "transparent" }) as React.CSSProperties;
+
 export type TeamView = Look & {
   id: number; slug: string; name: string; manager: string; first: number; last: number; seasons: number;
   w: number; l: number; t: number; pct: number;

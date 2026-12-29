@@ -1,0 +1,40 @@
+.bar { background: #1a1d21; }
+.stage { display: flex; justify-content: space-between; padding: 9px 14px; font-weight: 700; }
+.live { background: #d3222a; padding: 0 10px; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; }
+.side { display: flex; align-items: center; background: var(--c); color: var(--i); min-height: 96px; min-width: 0; }
+.side img { width: 88px; align-self: stretch; contain: size; height: auto; object-fit: var(--f); object-position: var(--p); background: var(--b); flex: none; }
+.right { flex-direction: row-reverse; text-align: right; }
+.name { flex: 1; min-width: 0; padding: 12px; }
+.name strong { display: block; font-size: 24px; font-weight: 800; overflow-wrap: normal; }
+.name > span { display: block; font-size: 15px; margin-top: 3px; }
+.side:hover strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.score { font-size: 64px; line-height: 1; padding: 0 16px 6px; font-variant-numeric: tabular-nums; }
+.behind .score { opacity: .72; }
+.tug { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 3px solid #111316; }
+.tug li { background: var(--c); color: var(--i); text-align: center; font-weight: 700; font-size: 14px; padding: 7px 0; border-right: 1px solid #111316; }
+.tug .tied { background: #4a525c; color: #fff; }
+
+.lead .side { min-height: 250px; }
+.lead .side img { width: 34%; }
+.lead .name { padding: 20px; }
+.lead .name strong { font-size: clamp(34px, 4.2vw, 68px); }
+.lead .name > span { font-size: 17px; }
+.lead .score { font-size: clamp(90px, 11vw, 176px); padding: 0 24px 12px; }
+.lead .tug li { font-size: 17px; padding: 12px 0; }
+
+@media (max-width: 760px) {
+  .side { min-height: 84px; }
+  .side img { width: 46px; }
+  .name { padding: 10px 6px; }
+  .name strong { font-size: 19px; }
+  .name > span { font-size: 14px; }
+  .score { font-size: 40px; padding: 0 6px 4px; }
+  .tug li { font-size: 13px; letter-spacing: -.02em; }
+  .lead .teams { grid-template-columns: 1fr; }
+  .lead .side { min-height: 132px; flex-direction: row; text-align: left; }
+  .lead .name { padding: 14px; }
+  .lead .name strong { font-size: 34px; }
+  .lead .score { font-size: 88px; padding: 0 16px 8px; }
+  .lead .tug li { font-size: 13px; padding: 10px 0; }
+}

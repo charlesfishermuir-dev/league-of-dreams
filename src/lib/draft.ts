@@ -1,6 +1,9 @@
 import { cache } from "react";
-import { supabaseFresh as supabase } from "./supabase";
+import { supabase as cachedClient, supabaseFresh as supabase } from "./supabase";
 import type { History, TeamSeason } from "./history";
+
+/** Pages that are stored for a minute (Home) must read with the cached client; the lottery pages read fresh. */
+export const MINUTE_OLD = cachedClient;
 
 export const LOTTERY_SPOTS = 8;
 export const ROUNDS = 5;
@@ -38,13 +41,13 @@ export const loadDrafts = cache(async () => {
 
 export type LotterySchedule = { year: number; run_at: string; status: "scheduled" | "done"; last_error: string | null };
 
-export async function loadLotterySchedule(year: number): Promise<LotterySchedule | null> {
-  const { data } = await supabase.from("lottery_schedule").select("year, run_at, status, last_error").eq("year", year).maybeSingle();
+export async function loadLotterySchedule(year: number, db = supabase): Promise<LotterySchedule | null> {
+  const { data } = await db.from("lottery_schedule").select("year, run_at, status, last_error").eq("year", year).maybeSingle();
   return (data as LotterySchedule) ?? null;
 }
 
-export async function loadDraftPicks(year: number) {
-  return rows<DraftPick>(supabase.from("draft_picks").select("*").eq("year", year).order("pick"), "draft picks");
+export async function loadDraftPicks(year: number, db = supabase) {
+  return rows<DraftPick>(db.from("draft_picks").select("*").eq("year", year).order("pick"), "draft picks");
 }
 
 /**

@@ -24,11 +24,14 @@ export function Trophy({ champions, stars = [] }: { champions: Engraving[]; star
     let disposed = false;
     let cleanup = () => {};
 
-    (async () => {
+    // Wait until the visitor scrolls near it: the 3D code is the heaviest thing on the site.
+    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); start(); } }, { rootMargin: "150px" });
+    near.observe(el);
+    const start = () => (async () => {
       const THREE = await import("three");
       const { RoomEnvironment } = await import("three/examples/jsm/environments/RoomEnvironment.js");
-      const fontFamily = getComputedStyle(document.body).getPropertyValue("--font-oswald").trim() || "Arial Narrow";
-      await Promise.all(["700 80px", "600 40px"].map((f) => document.fonts.load(`${f} ${fontFamily}`).catch(() => null)));
+      const fontFamily = getComputedStyle(document.body).getPropertyValue("--font-barlow-condensed").trim() || "Arial Narrow";
+      await Promise.all(["800 80px"].map((f) => document.fonts.load(`${f} ${fontFamily}`).catch(() => null)));
       if (disposed) return;
 
       let renderer: import("three").WebGLRenderer;
@@ -492,6 +495,7 @@ export function Trophy({ champions, stars = [] }: { champions: Engraving[]; star
 
     return () => {
       disposed = true;
+      near.disconnect();
       cleanup();
     };
   }, [champions]);
@@ -510,24 +514,22 @@ export function Trophy({ champions, stars = [] }: { champions: Engraving[]; star
           }`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={p.photo} alt="" className="w-full drop-shadow-[0_0_24px_rgba(245,197,24,0.55)]" />
-          <p className="absolute inset-x-0 bottom-2 text-center font-display text-lg font-bold uppercase tracking-wide text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.9)]">
+          <img src={p.photo} alt="" className="w-full" />
+          <p className="absolute inset-x-0 bottom-2 text-center big bg-ink py-1 text-lg text-white">
             {p.name}
           </p>
         </div>
       ))}
       {state !== "ready" && (
-        <div className="absolute inset-0 flex items-center justify-center text-7xl" aria-hidden>
-          {state === "loading" ? <span className="animate-pulse">🏆</span> : "🏆"}
-        </div>
+        <p className="absolute inset-0 grid place-items-center text-mute">{state === "loading" ? "Bringing out the trophy" : "The 3D trophy can't be shown on this device."}</p>
       )}
       {state === "ready" && (
         <button
           type="button"
           onClick={() => celebrateRef.current?.()}
-          className="absolute left-3 top-3 rounded-full border border-gold/40 bg-ink/70 px-3 py-1.5 font-display text-xs font-semibold uppercase tracking-wider text-gold backdrop-blur hover:bg-gold hover:text-ink"
+          className="big absolute left-4 top-4 bg-gold px-5 pb-2.5 pt-3 text-xl text-ink hover:bg-white"
         >
-          🎆 Tap to celebrate
+          Set off fireworks
         </button>
       )}
       <ul className="sr-only">

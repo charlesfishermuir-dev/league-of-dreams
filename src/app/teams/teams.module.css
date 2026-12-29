@@ -1,10 +1,6 @@
-.page { --cut: 46px; --side: clamp(16px, 3vw, 44px); background: #111316; color: #fff; font-family: var(--text), sans-serif; font-weight: 500; font-size: 17px; line-height: 1.35; overflow-x: clip; }
-.page h2, .page h3, .flags, .reign { font-family: var(--big), "Hiragino Sans", sans-serif; font-style: italic; font-weight: 800; text-transform: uppercase; line-height: .86; }
+.page { --cut: 46px; --side: clamp(16px, 3vw, 44px); padding-bottom: 48px; font-size: 17px; line-height: 1.35; overflow-x: clip; }
+.page h2, .page h3, .flags, .reign { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; line-height: .86; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: 10px var(--side); font-weight: 700; }
-.head ul { background: #111316; }
-.head [aria-current] { background: #fff; color: #111316; }
-.logo { width: 188px; flex: none; }
 
 .champ { position: relative; display: block; min-height: min(780px, 82vh); background: var(--c); color: var(--i); overflow: hidden; }
 .champ > img { position: absolute; right: 0; top: 0; width: 50%; height: 100%; object-fit: var(--f); background: var(--b); object-position: var(--p); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); }
@@ -52,7 +48,6 @@
 
 @media (max-width: 760px) {
   .page { --cut: 18px; }
-  .logo { width: 150px; }
   .champ { min-height: 0; }
   .champ > img { position: static; width: 100%; height: 320px; clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); }
   .lead { width: auto; padding: 0 16px 26px; margin-top: -14px; }

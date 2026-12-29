@@ -1,35 +1,60 @@
 @import "tailwindcss";
 
-/* League of Dreams broadcast palette, taken from the league logo. */
+/* Broadcast palette. Rules in DESIGN.md. The navy-* names are older than the look: they are neutral greys now. */
 @theme {
-  --color-ink: #070c1f;          /* page background */
-  --color-navy-900: #0d1638;
-  --color-navy-800: #15214f;
-  --color-navy-700: #1d2d6b;     /* logo navy */
-  --color-navy-600: #2a3d85;
-  --color-red: #e31937;          /* logo red */
-  --color-red-dark: #b0102a;
-  --color-gold: #f5c518;         /* trophies */
-  --color-chalk: #f4f6fb;        /* main text */
-  --color-mute: #9aa6c8;         /* secondary text */
-  --color-line: #24315f;         /* borders */
+  --color-ink: #111316;
+  --color-navy-900: #1a1d21;
+  --color-navy-800: #24282d;
+  --color-navy-700: #323840;
+  --color-navy-600: #4a525c;
+  --color-red: #ff6a6e;          /* red as text, readable on dark */
+  --color-red-dark: #a8141c;
+  --color-gold: #f0b13c;
+  --color-chalk: #ffffff;
+  --color-mute: #b6bcc4;
+  --color-line: #3a4149;
 
-  --font-display: var(--font-oswald), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), "Hiragino Sans", "Arial Narrow", sans-serif;
+  --font-sans: var(--font-barlow), system-ui, sans-serif;
 }
 
 html {
   background: var(--color-ink);
   color: var(--color-chalk);
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 80px;
 }
+body { min-height: 100dvh; font-weight: 500; overflow-x: clip; }
+strong, b { font-weight: 700; }
+:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
 
-body {
-  background:
-    radial-gradient(1200px 500px at 50% -200px, rgba(29, 45, 107, 0.55), transparent 70%),
-    var(--color-ink);
-  min-height: 100dvh;
+/* Headlines, names and scores. */
+.big { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; line-height: .88; overflow-wrap: anywhere; }
+
+/* Site frame */
+.skip { position: absolute; left: 8px; top: -80px; z-index: 40; background: #fff; color: #111; padding: 12px 16px; font-weight: 700; }
+.skip:focus { top: 8px; }
+.site-head { position: sticky; top: 0; z-index: 30; background: #111316; border-bottom: 1px solid var(--color-line);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 7px clamp(16px, 3vw, 44px); }
+.site-logo { width: 148px; flex: none; }
+.site-nav ul a { display: block; padding: 13px 11px; font-weight: 700; }
+.site-nav ul a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-nav ul a[aria-current] { background: #fff; color: #111316; }
+.site-nav-wide { display: flex; }
+.site-nav details { display: none; }
+@media (max-width: 899px) {
+  .site-nav-wide { display: none; }
+  .site-nav details { display: block; }
+  .site-nav summary { list-style: none; cursor: pointer; font-weight: 700; padding: 11px 16px; background: #fff; color: #111316; }
+  .site-nav summary::-webkit-details-marker { display: none; }
+  .site-nav details ul { position: absolute; inset: 100% 0 auto; background: #111316; border-bottom: 3px solid #fff; display: grid; grid-template-columns: 1fr 1fr; padding: 8px 5px 14px; }
+  .site-nav details ul a { font-size: 19px; }
 }
+.site-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-line); padding: 10px clamp(16px, 3vw, 44px); color: var(--color-mute); }
+.site-foot a { padding: 12px 0; }
+.site-foot a:hover { color: #fff; text-decoration: underline; }
+/* Pages built edge to edge take the whole width. */
+main:has(> .wide) { max-width: none; padding: 0; }
 
 /* Stats line up in columns. */
 .num {
@@ -55,7 +80,7 @@ body {
   margin-top: 1.6em;
 }
 .prose-lod h1 { font-size: 1.9rem; }
-.prose-lod h2 { font-size: 1.5rem; border-left: 5px solid var(--color-red); padding-left: 0.5rem; }
+.prose-lod h2 { font-size: 1.5rem; }
 .prose-lod h3 { font-size: 1.2rem; color: var(--color-gold); }
 .prose-lod a { color: var(--color-red); text-decoration: underline; }
 .prose-lod ul { list-style: disc; padding-left: 1.3rem; }
@@ -73,7 +98,9 @@ body {
 .field { width: 100%; border-radius: 0.375rem; border: 1px solid var(--color-line); background: var(--color-ink);
          padding: 0.5rem 0.75rem; font-size: 1rem; color: var(--color-chalk); }
 .field:focus { outline: none; border-color: var(--color-red); }
-.btn { display: inline-block; border-radius: 0.375rem; background: var(--color-red); padding: 0.5rem 1rem; color: white;
+/* Red behind white text is the deeper broadcast red. */
+@utility bg-red { background-color: #d3222a; }
+.btn { display: inline-block; background: #d3222a; padding: 0.5rem 1rem; color: white;
        font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .btn:hover { background: var(--color-red-dark); }
 .btn-quiet { display: inline-block; border-radius: 0.375rem; background: var(--color-navy-800); padding: 0.5rem 1rem;

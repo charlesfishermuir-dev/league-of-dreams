@@ -58,12 +58,12 @@ export function LotteryCountdown({ year, runAt, lastError, compact = false }: {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className={`relative overflow-hidden rounded-lg border border-red/60 bg-gradient-to-br from-red/25 via-navy-900 to-ink ${compact ? "p-4" : "p-6"}`}>
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-red">{year} Draft Lottery · {when} CT</p>
+    <div className={`bg-white text-ink ${compact ? "p-4" : "p-6"}`}>
+      <p className="font-bold">{year} Draft Lottery · {when} CT</p>
       {due ? (
         <>
           <p className={`font-display font-bold uppercase ${compact ? "text-3xl" : "text-5xl"}`}>Drawing now…</p>
-          <p className="mt-1 text-sm text-mute">
+          <p className="mt-1 text-sm text-[#4a525c]">
             {waitingNote ? `Waiting on the commissioner: ${waitingNote}` : "The reveal will start automatically. Stay on this page."}
           </p>
         </>
@@ -78,10 +78,10 @@ export function LotteryCountdown({ year, runAt, lastError, compact = false }: {
                 <Unit value={pad(parts.s)} label="sec" />
               </>
             ) : (
-              <span className="text-mute">--:--:--</span>
+              <span className="text-[#4a525c]">--:--:--</span>
             )}
           </div>
-          {!compact && <p className="mt-2 text-sm text-mute">The lottery runs itself at the buzzer. Keep this page open and the reveal starts automatically.</p>}
+          {!compact && <p className="mt-2 text-sm text-[#4a525c]">The lottery runs itself at the buzzer. Keep this page open and the reveal starts automatically.</p>}
         </>
       )}
     </div>
@@ -92,7 +92,7 @@ function Unit({ value, label }: { value: string; label: string }) {
   return (
     <span className="flex flex-col items-center leading-none">
       <span>{value}</span>
-      <span className="mt-1 font-sans text-[10px] font-semibold uppercase tracking-widest text-mute">{label}</span>
+      <span className="mt-1 font-sans text-sm font-bold text-[#4a525c]">{label}</span>
     </span>
   );
 }
