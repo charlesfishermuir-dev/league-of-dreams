@@ -50,3 +50,6 @@ next-env.d.ts
 
 # The template with names only is safe to share
 !.env.example
+
+# Downloaded lineups and box scores used by scripts/backtest.py
+/data/cache/

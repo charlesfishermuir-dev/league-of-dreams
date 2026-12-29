@@ -1,0 +1,14 @@
+{
+  "source": "Fantrax league rules for 2026, copied 2026-12-29",
+  "slots": {"C": 1, "1B": 1, "2B": 1, "3B": 1, "SS": 1, "INF": 1, "OF": 4, "UT": 2, "SP": 2, "RP": 2, "P": 3},
+  "roster": {"max_players": 26, "max_active": 19, "max_injured": 10, "injured_counts_toward_max": false, "injured_slot_requires_mlb_il": true},
+  "eligibility": {"hitter_games": {"previous": 20, "current": 10}, "sp_starts": {"previous": 5, "current": 3}, "rp_relief_games": {"previous": 5, "current": 3}},
+  "scoring": {"min_at_bats": 100, "min_innings": 25, "stat_corrections_accepted_days": 7, "two_way_players_score_both": true},
+  "lineups": {"change": "daily", "lock_minutes_before_game": 1},
+  "claims": {"system": "first come, first served", "waivers": false, "max_per_week": 7, "week_starts": "Monday"},
+  "trades": {"approval": "commissioner", "deadline_2026": "2026-08-05 22:59 America/Chicago", "draft_picks": true},
+  "playoffs": {"teams": 4, "rounds": 2, "reseed": false, "tie": "higher seed"},
+  "standings_ties": ["head-to-head among tied teams", "most wins"],
+  "keepers": {"max": 21},
+  "draft": {"rounds": 5, "hours_per_pick": 12, "paused": "22:00-07:00 America/Chicago", "snake": false}
+}

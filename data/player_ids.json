@@ -1,0 +1,2562 @@
+{
+ "004ee": {
+  "mlb_id": 453286,
+  "name": "Max Scherzer"
+ },
+ "01cdf": {
+  "mlb_id": 519317,
+  "name": "Giancarlo Stanton"
+ },
+ "01cgo": {
+  "mlb_id": 518692,
+  "name": "Freddie Freeman"
+ },
+ "01fh9": {
+  "mlb_id": 547180,
+  "name": "Bryce Harper"
+ },
+ "01fhm": {
+  "mlb_id": 527048,
+  "name": "Martin Perez"
+ },
+ "01gya": {
+  "mlb_id": 547973,
+  "name": "Aroldis Chapman"
+ },
+ "01s8u": {
+  "mlb_id": 545361,
+  "name": "Mike Trout"
+ },
+ "01sb3": {
+  "mlb_id": 554430,
+  "name": "Zack Wheeler"
+ },
+ "01spo": {
+  "mlb_id": 543037,
+  "name": "Gerrit Cole"
+ },
+ "01srb": {
+  "mlb_id": 592791,
+  "name": "Jameson Taillon"
+ },
+ "01svq": {
+  "mlb_id": 592518,
+  "name": "Manny Machado"
+ },
+ "01svz": {
+  "mlb_id": 445276,
+  "name": "Kenley Jansen"
+ },
+ "01sy3": {
+  "mlb_id": 571448,
+  "name": "Nolan Arenado"
+ },
+ "01t9q": {
+  "mlb_id": 596142,
+  "name": "Gary Sanchez"
+ },
+ "01u75": {
+  "mlb_id": 521692,
+  "name": "Salvador Perez"
+ },
+ "01ual": {
+  "mlb_id": 502671,
+  "name": "Paul Goldschmidt"
+ },
+ "01ub6": {
+  "mlb_id": 608070,
+  "name": "Jose Ramirez"
+ },
+ "01uc9": {
+  "mlb_id": 592206,
+  "name": "Nick Castellanos"
+ },
+ "01uca": {
+  "mlb_id": 519242,
+  "name": "Chris Sale"
+ },
+ "01usi": {
+  "mlb_id": 542303,
+  "name": "Marcell Ozuna"
+ },
+ "01ut7": {
+  "mlb_id": 543135,
+  "name": "Nathan Eovaldi"
+ },
+ "01xfr": {
+  "mlb_id": 571578,
+  "name": "Patrick Corbin"
+ },
+ "024m0": {
+  "mlb_id": 514888,
+  "name": "Jose Altuve"
+ },
+ "025dn": {
+  "mlb_id": 592885,
+  "name": "Christian Yelich"
+ },
+ "025gb": {
+  "mlb_id": 593428,
+  "name": "Xander Bogaerts"
+ },
+ "025he": {
+  "mlb_id": 543807,
+  "name": "George Springer"
+ },
+ "025i9": {
+  "mlb_id": 592663,
+  "name": "J.T. Realmuto"
+ },
+ "025j1": {
+  "mlb_id": 592662,
+  "name": "Robbie Ray"
+ },
+ "0260v": {
+  "mlb_id": 543243,
+  "name": "Sonny Gray"
+ },
+ "02611": {
+  "mlb_id": 596019,
+  "name": "Francisco Lindor"
+ },
+ "026l1": {
+  "mlb_id": 621121,
+  "name": "Lance McCullers Jr."
+ },
+ "026lz": {
+  "mlb_id": 605137,
+  "name": "Josh Bell"
+ },
+ "026qc": {
+  "mlb_id": 592626,
+  "name": "Joc Pederson"
+ },
+ "029si": {
+  "mlb_id": 593958,
+  "name": "Eduardo Rodriguez"
+ },
+ "02bq2": {
+  "mlb_id": 607043,
+  "name": "Brandon Nimmo"
+ },
+ "02bqh": {
+  "mlb_id": 596115,
+  "name": "Trevor Story"
+ },
+ "02bqr": {
+  "mlb_id": 605483,
+  "name": "Blake Snell"
+ },
+ "02bqy": {
+  "mlb_id": 605397,
+  "name": "Joe Musgrove"
+ },
+ "02btf": {
+  "mlb_id": 605141,
+  "name": "Mookie Betts"
+ },
+ "02btx": {
+  "mlb_id": 607192,
+  "name": "Tyler Glasnow"
+ },
+ "02bu3": {
+  "mlb_id": 605540,
+  "name": "Brandon Woodruff"
+ },
+ "02bx4": {
+  "mlb_id": 605280,
+  "name": "Clay Holmes"
+ },
+ "02bzn": {
+  "mlb_id": 607067,
+  "name": "Colin Rea"
+ },
+ "02c2h": {
+  "mlb_id": 605135,
+  "name": "Chris Bassitt"
+ },
+ "02c2r": {
+  "mlb_id": 607074,
+  "name": "Carlos Rodon"
+ },
+ "02c4q": {
+  "mlb_id": 607259,
+  "name": "Nick Martinez"
+ },
+ "02c5l": {
+  "mlb_id": 596133,
+  "name": "Luke Weaver"
+ },
+ "02c68": {
+  "mlb_id": 607208,
+  "name": "Trea Turner"
+ },
+ "02f9m": {
+  "mlb_id": 596001,
+  "name": "Jakob Junis"
+ },
+ "02h8d": {
+  "mlb_id": 571927,
+  "name": "Steven Matz"
+ },
+ "02hfr": {
+  "mlb_id": 573204,
+  "name": "Caleb Thielbar"
+ },
+ "02hi7": {
+  "mlb_id": 592332,
+  "name": "Kevin Gausman"
+ },
+ "02hir": {
+  "mlb_id": 547179,
+  "name": "Michael Lorenzen"
+ },
+ "02hj7": {
+  "mlb_id": 518876,
+  "name": "Merrill Kelly"
+ },
+ "02hjp": {
+  "mlb_id": 594798,
+  "name": "Jacob deGrom"
+ },
+ "02i11": {
+  "mlb_id": 624585,
+  "name": "Jorge Soler"
+ },
+ "02i2j": {
+  "mlb_id": 608331,
+  "name": "Max Fried"
+ },
+ "02i2k": {
+  "mlb_id": 621439,
+  "name": "Byron Buxton"
+ },
+ "02i2q": {
+  "mlb_id": 621043,
+  "name": "Carlos Correa"
+ },
+ "02i37": {
+  "mlb_id": 608337,
+  "name": "Lucas Giolito"
+ },
+ "02i3o": {
+  "mlb_id": 605400,
+  "name": "Aaron Nola"
+ },
+ "02iug": {
+  "mlb_id": 608379,
+  "name": "Michael Wacha"
+ },
+ "02jh6": {
+  "mlb_id": 553993,
+  "name": "Eugenio Suarez"
+ },
+ "02mw3": {
+  "mlb_id": 572233,
+  "name": "Christian Walker"
+ },
+ "02mw6": {
+  "mlb_id": 608369,
+  "name": "Corey Seager"
+ },
+ "02mwm": {
+  "mlb_id": 621566,
+  "name": "Matt Olson"
+ },
+ "02mx2": {
+  "mlb_id": 621438,
+  "name": "Tyrone Taylor"
+ },
+ "02mxf": {
+  "mlb_id": 608348,
+  "name": "Carson Kelly"
+ },
+ "02my5": {
+  "mlb_id": 621242,
+  "name": "Edwin Diaz"
+ },
+ "02mzg": {
+  "mlb_id": 571970,
+  "name": "Max Muncy"
+ },
+ "02n2x": {
+  "mlb_id": 623149,
+  "name": "Paul Sewald"
+ },
+ "02n4s": {
+  "mlb_id": 571510,
+  "name": "Matthew Boyd"
+ },
+ "02n96": {
+  "mlb_id": 623352,
+  "name": "Josh Hader"
+ },
+ "02nb6": {
+  "mlb_id": 623454,
+  "name": "Drew Anderson"
+ },
+ "02w16": {
+  "mlb_id": 623993,
+  "name": "Anthony Santander"
+ },
+ "02w7p": {
+  "mlb_id": 608324,
+  "name": "Alex Bregman"
+ },
+ "02x0f": {
+  "mlb_id": 640455,
+  "name": "Sean Manaea"
+ },
+ "02xic": {
+  "mlb_id": 606192,
+  "name": "Teoscar Hernandez"
+ },
+ "02yc4": {
+  "mlb_id": 660271,
+  "name": "Shohei Ohtani"
+ },
+ "02yd1": {
+  "mlb_id": 593871,
+  "name": "Jorge Polanco"
+ },
+ "02yk4": {
+  "mlb_id": 641933,
+  "name": "Tyler O'Neill"
+ },
+ "02z0s": {
+  "mlb_id": 592450,
+  "name": "Aaron Judge"
+ },
+ "02z96": {
+  "mlb_id": 642086,
+  "name": "Dominic Smith"
+ },
+ "02zoa": {
+  "mlb_id": 622608,
+  "name": "Antonio Senzatela"
+ },
+ "030uc": {
+  "mlb_id": 646240,
+  "name": "Rafael Devers"
+ },
+ "0310z": {
+  "mlb_id": 641487,
+  "name": "J.P. Crawford"
+ },
+ "0311c": {
+  "mlb_id": 642207,
+  "name": "Devin Williams"
+ },
+ "0311f": {
+  "mlb_id": 605170,
+  "name": "Victor Caratini"
+ },
+ "03120": {
+  "mlb_id": 641355,
+  "name": "Cody Bellinger"
+ },
+ "0312g": {
+  "mlb_id": 641816,
+  "name": "Tyler Mahle"
+ },
+ "0312l": {
+  "mlb_id": 641745,
+  "name": "Brad Keller"
+ },
+ "0316j": {
+  "mlb_id": 601713,
+  "name": "Nick Pivetta"
+ },
+ "0316v": {
+  "mlb_id": 641343,
+  "name": "Jake Bauers"
+ },
+ "0317o": {
+  "mlb_id": 643446,
+  "name": "Jeff McNeil"
+ },
+ "0317q": {
+  "mlb_id": 643377,
+  "name": "Griffin Jax"
+ },
+ "031b3": {
+  "mlb_id": 643396,
+  "name": "Isiah Kiner-Falefa"
+ },
+ "031cy": {
+  "mlb_id": 641941,
+  "name": "Emilio Pagan"
+ },
+ "031d4": {
+  "mlb_id": 641793,
+  "name": "Zack Littell"
+ },
+ "031dw": {
+  "mlb_id": 573262,
+  "name": "Mike Yastrzemski"
+ },
+ "031ey": {
+  "mlb_id": 641778,
+  "name": "Eric Lauer"
+ },
+ "031t0": {
+  "mlb_id": 650402,
+  "name": "Gleyber Torres"
+ },
+ "0326s": {
+  "mlb_id": 606466,
+  "name": "Ketel Marte"
+ },
+ "032lk": {
+  "mlb_id": 656794,
+  "name": "Sean Newcomb"
+ },
+ "0376h": {
+  "mlb_id": 641302,
+  "name": "Tyler Alexander"
+ },
+ "03aac": {
+  "mlb_id": 621111,
+  "name": "Walker Buehler"
+ },
+ "03ae8": {
+  "mlb_id": 621020,
+  "name": "Dansby Swanson"
+ },
+ "03amq": {
+  "mlb_id": 608566,
+  "name": "German Marquez"
+ },
+ "03ann": {
+  "mlb_id": 656546,
+  "name": "Jeff Hoffman"
+ },
+ "03aqv": {
+  "mlb_id": 628452,
+  "name": "Raisel Iglesias"
+ },
+ "03aqw": {
+  "mlb_id": 643289,
+  "name": "Mauricio Dubon"
+ },
+ "03atq": {
+  "mlb_id": 642715,
+  "name": "Willy Adames"
+ },
+ "03avk": {
+  "mlb_id": 650859,
+  "name": "Luis Rengifo"
+ },
+ "03btu": {
+  "mlb_id": 650489,
+  "name": "Willi Castro"
+ },
+ "03btv": {
+  "mlb_id": 645261,
+  "name": "Sandy Alcantara"
+ },
+ "03ca3": {
+  "mlb_id": 607536,
+  "name": "Kyle Freeland"
+ },
+ "03caf": {
+  "mlb_id": 656492,
+  "name": "Foster Griffin"
+ },
+ "03cag": {
+  "mlb_id": 656941,
+  "name": "Kyle Schwarber"
+ },
+ "03d6n": {
+  "mlb_id": 607200,
+  "name": "Erick Fedde"
+ },
+ "03d6p": {
+  "mlb_id": 656550,
+  "name": "Grant Holmes"
+ },
+ "03d6s": {
+  "mlb_id": 656305,
+  "name": "Matt Chapman"
+ },
+ "03d6w": {
+  "mlb_id": 656427,
+  "name": "Jack Flaherty"
+ },
+ "03d7h": {
+  "mlb_id": 656605,
+  "name": "Mitch Keller"
+ },
+ "03dau": {
+  "mlb_id": 656730,
+  "name": "Trevor Megill"
+ },
+ "03dbm": {
+  "mlb_id": 657277,
+  "name": "Logan Webb"
+ },
+ "03dc4": {
+  "mlb_id": 642547,
+  "name": "Freddy Peralta"
+ },
+ "03deg": {
+  "mlb_id": 657006,
+  "name": "Justin Steele"
+ },
+ "03df2": {
+  "mlb_id": 656302,
+  "name": "Dylan Cease"
+ },
+ "03dfa": {
+  "mlb_id": 656945,
+  "name": "Tanner Scott"
+ },
+ "03dgq": {
+  "mlb_id": 656811,
+  "name": "Ryan O'Hearn"
+ },
+ "03di6": {
+  "mlb_id": 605447,
+  "name": "Jordan Romano"
+ },
+ "03div": {
+  "mlb_id": 656641,
+  "name": "Jake Latz"
+ },
+ "03dp8": {
+  "mlb_id": 657656,
+  "name": "Ramon Laureano"
+ },
+ "03e5m": {
+  "mlb_id": 668804,
+  "name": "Bryan Reynolds"
+ },
+ "03et8": {
+  "mlb_id": 624133,
+  "name": "Ranger Suarez"
+ },
+ "03fi0": {
+  "mlb_id": 645277,
+  "name": "Ozzie Albies"
+ },
+ "03i81": {
+  "mlb_id": 625643,
+  "name": "Reynaldo Lopez"
+ },
+ "03m6o": {
+  "mlb_id": 650490,
+  "name": "Yandy Diaz"
+ },
+ "03mew": {
+  "mlb_id": 650333,
+  "name": "Luis Arraez"
+ },
+ "03mnq": {
+  "mlb_id": 608032,
+  "name": "Carlos Estevez"
+ },
+ "03nmw": {
+  "mlb_id": 664023,
+  "name": "Ian Happ"
+ },
+ "03nru": {
+  "mlb_id": 660821,
+  "name": "Jesus Sanchez"
+ },
+ "03nuc": {
+  "mlb_id": 622491,
+  "name": "Luis Castillo"
+ },
+ "03oh0": {
+  "mlb_id": 575929,
+  "name": "Willson Contreras"
+ },
+ "03ojr": {
+  "mlb_id": 665489,
+  "name": "Vladimir Guerrero Jr."
+ },
+ "03pdw": {
+  "mlb_id": 643217,
+  "name": "Andrew Benintendi"
+ },
+ "03pir": {
+  "mlb_id": 663656,
+  "name": "Kyle Tucker"
+ },
+ "03pit": {
+  "mlb_id": 663757,
+  "name": "Trent Grisham"
+ },
+ "03pix": {
+  "mlb_id": 663886,
+  "name": "Tyler Stephenson"
+ },
+ "03pj4": {
+  "mlb_id": 664074,
+  "name": "Cody Ponce"
+ },
+ "03pjd": {
+  "mlb_id": 647304,
+  "name": "Josh Naylor"
+ },
+ "03pje": {
+  "mlb_id": 621493,
+  "name": "Taylor Ward"
+ },
+ "03pjf": {
+  "mlb_id": 647336,
+  "name": "Michael Soroka"
+ },
+ "03pom": {
+  "mlb_id": 663586,
+  "name": "Austin Riley"
+ },
+ "03poo": {
+  "mlb_id": 663567,
+  "name": "Peter Lambert"
+ },
+ "03pov": {
+  "mlb_id": 663903,
+  "name": "Brady Singer"
+ },
+ "03pzn": {
+  "mlb_id": 665926,
+  "name": "Andres Gimenez"
+ },
+ "03pzo": {
+  "mlb_id": 665750,
+  "name": "Leody Taveras"
+ },
+ "03qjy": {
+  "mlb_id": 664040,
+  "name": "Brandon Lowe"
+ },
+ "03ql5": {
+  "mlb_id": 664854,
+  "name": "Ryan Helsley"
+ },
+ "03qmr": {
+  "mlb_id": 664770,
+  "name": "Nathan Lukes"
+ },
+ "03qo0": {
+  "mlb_id": 664126,
+  "name": "Pete Fairbanks"
+ },
+ "03qr0": {
+  "mlb_id": 656775,
+  "name": "Cedric Mullins"
+ },
+ "03qyv": {
+  "mlb_id": 664983,
+  "name": "Jake McCarthy"
+ },
+ "03rmz": {
+  "mlb_id": 660688,
+  "name": "Keibert Ruiz"
+ },
+ "03sef": {
+  "mlb_id": 607625,
+  "name": "Seth Lugo"
+ },
+ "03wha": {
+  "mlb_id": 660670,
+  "name": "Ronald Acuna Jr."
+ },
+ "03whq": {
+  "mlb_id": 664034,
+  "name": "Ty France"
+ },
+ "03y4y": {
+  "mlb_id": 660853,
+  "name": "Enyel De Los Santos"
+ },
+ "03ynj": {
+  "mlb_id": 665742,
+  "name": "Juan Soto"
+ },
+ "03yrz": {
+  "mlb_id": 661388,
+  "name": "William Contreras"
+ },
+ "03yui": {
+  "mlb_id": 656638,
+  "name": "Alex Lange"
+ },
+ "03yxh": {
+  "mlb_id": 615698,
+  "name": "Cal Quantrill"
+ },
+ "03zbh": {
+  "mlb_id": 665487,
+  "name": "Fernando Tatis Jr."
+ },
+ "03zcy": {
+  "mlb_id": 668901,
+  "name": "Mark Vientos"
+ },
+ "03zlh": {
+  "mlb_id": 665833,
+  "name": "Oneil Cruz"
+ },
+ "0403o": {
+  "mlb_id": 662253,
+  "name": "Andres Munoz"
+ },
+ "0406v": {
+  "mlb_id": 665923,
+  "name": "Esteury Ruiz"
+ },
+ "04071": {
+  "mlb_id": 670623,
+  "name": "Isaac Paredes"
+ },
+ "040b5": {
+  "mlb_id": 668227,
+  "name": "Randy Arozarena"
+ },
+ "0414g": {
+  "mlb_id": 671277,
+  "name": "Luis Garcia Jr."
+ },
+ "041ah": {
+  "mlb_id": 666139,
+  "name": "Josh Lowe"
+ },
+ "041am": {
+  "mlb_id": 668674,
+  "name": "Lucas Erceg"
+ },
+ "041e2": {
+  "mlb_id": 666160,
+  "name": "Mickey Moniak"
+ },
+ "041e3": {
+  "mlb_id": 666129,
+  "name": "Braxton Garrett"
+ },
+ "041ma": {
+  "mlb_id": 666142,
+  "name": "Cole Ragans"
+ },
+ "041mb": {
+  "mlb_id": 641743,
+  "name": "Anthony Kay"
+ },
+ "041ps": {
+  "mlb_id": 666157,
+  "name": "Nick Lodolo"
+ },
+ "041pz": {
+  "mlb_id": 624413,
+  "name": "Pete Alonso"
+ },
+ "041q8": {
+  "mlb_id": 669016,
+  "name": "Brandon Marsh"
+ },
+ "041qb": {
+  "mlb_id": 666182,
+  "name": "Bo Bichette"
+ },
+ "041qo": {
+  "mlb_id": 668678,
+  "name": "Zac Gallen"
+ },
+ "041qr": {
+  "mlb_id": 650644,
+  "name": "Aaron Civale"
+ },
+ "041r1": {
+  "mlb_id": 666200,
+  "name": "Jesus Luzardo"
+ },
+ "041r5": {
+  "mlb_id": 669160,
+  "name": "Dustin May"
+ },
+ "041rd": {
+  "mlb_id": 669203,
+  "name": "Corbin Burnes"
+ },
+ "041rf": {
+  "mlb_id": 669456,
+  "name": "Shane Bieber"
+ },
+ "041sq": {
+  "mlb_id": 669242,
+  "name": "Tommy Edman"
+ },
+ "041sz": {
+  "mlb_id": 668964,
+  "name": "Tobias Myers"
+ },
+ "041ts": {
+  "mlb_id": 670042,
+  "name": "Luke Raley"
+ },
+ "041vm": {
+  "mlb_id": 669276,
+  "name": "Dylan Lee"
+ },
+ "041vt": {
+  "mlb_id": 669392,
+  "name": "Samad Taylor"
+ },
+ "041w4": {
+  "mlb_id": 641329,
+  "name": "Bryan Baker"
+ },
+ "041wc": {
+  "mlb_id": 669270,
+  "name": "Joel Kuhnel"
+ },
+ "041wv": {
+  "mlb_id": 650633,
+  "name": "Michael King"
+ },
+ "041xv": {
+  "mlb_id": 663993,
+  "name": "Nathaniel Lowe"
+ },
+ "041yb": {
+  "mlb_id": 665152,
+  "name": "Dean Kremer"
+ },
+ "0423c": {
+  "mlb_id": 666126,
+  "name": "Carlos Cortes"
+ },
+ "0425t": {
+  "mlb_id": 641927,
+  "name": "Bailey Ober"
+ },
+ "042sz": {
+  "mlb_id": 669257,
+  "name": "Will Smith"
+ },
+ "0433b": {
+  "mlb_id": 545121,
+  "name": "Ildemaro Vargas"
+ },
+ "04355": {
+  "mlb_id": 670541,
+  "name": "Yordan Alvarez"
+ },
+ "043f9": {
+  "mlb_id": 641154,
+  "name": "Pablo Lopez"
+ },
+ "045qo": {
+  "mlb_id": 665862,
+  "name": "Jazz Chisholm Jr."
+ },
+ "046yd": {
+  "mlb_id": 642701,
+  "name": "Dennis Santana"
+ },
+ "0473n": {
+  "mlb_id": 669330,
+  "name": "Tyler Wells"
+ },
+ "047l7": {
+  "mlb_id": 673357,
+  "name": "Luis Robert Jr."
+ },
+ "04a2t": {
+  "mlb_id": 673540,
+  "name": "Kodai Senga"
+ },
+ "04aea": {
+  "mlb_id": 668881,
+  "name": "Hunter Greene"
+ },
+ "04aeb": {
+  "mlb_id": 668904,
+  "name": "Royce Lewis"
+ },
+ "04aee": {
+  "mlb_id": 666176,
+  "name": "Jo Adell"
+ },
+ "04ai4": {
+  "mlb_id": 669357,
+  "name": "Nolan Gorman"
+ },
+ "04ak5": {
+  "mlb_id": 669432,
+  "name": "Trevor Rogers"
+ },
+ "04ali": {
+  "mlb_id": 665795,
+  "name": "Edward Cabrera"
+ },
+ "04alp": {
+  "mlb_id": 676391,
+  "name": "Ernie Clement"
+ },
+ "04aok": {
+  "mlb_id": 642397,
+  "name": "Gregory Soto"
+ },
+ "04apj": {
+  "mlb_id": 661395,
+  "name": "Jhoan Duran"
+ },
+ "04aq4": {
+  "mlb_id": 666969,
+  "name": "Adolis Garcia"
+ },
+ "04aqc": {
+  "mlb_id": 670280,
+  "name": "David Bednar"
+ },
+ "04auj": {
+  "mlb_id": 664285,
+  "name": "Framber Valdez"
+ },
+ "04auk": {
+  "mlb_id": 622554,
+  "name": "Seranthony Dominguez"
+ },
+ "04azu": {
+  "mlb_id": 677958,
+  "name": "Kumar Rocker"
+ },
+ "04azv": {
+  "mlb_id": 669394,
+  "name": "Jake Burger"
+ },
+ "04b00": {
+  "mlb_id": 668930,
+  "name": "Brice Turang"
+ },
+ "04b01": {
+  "mlb_id": 608372,
+  "name": "Tomoyuki Sugano"
+ },
+ "04b02": {
+  "mlb_id": 673548,
+  "name": "Seiya Suzuki"
+ },
+ "04c0o": {
+  "mlb_id": 667755,
+  "name": "Jose Soriano"
+ },
+ "04cd5": {
+  "mlb_id": 669022,
+  "name": "MacKenzie Gore"
+ },
+ "04cwf": {
+  "mlb_id": 669358,
+  "name": "Shane Baz"
+ },
+ "04de1": {
+  "mlb_id": 671213,
+  "name": "Triston Casas"
+ },
+ "04e2u": {
+  "mlb_id": 667670,
+  "name": "Brent Rooker"
+ },
+ "04ee7": {
+  "mlb_id": 657376,
+  "name": "Clarke Schmidt"
+ },
+ "04ee8": {
+  "mlb_id": 671218,
+  "name": "Heliot Ramos"
+ },
+ "04eee": {
+  "mlb_id": 656876,
+  "name": "Drew Rasmussen"
+ },
+ "04eej": {
+  "mlb_id": 657757,
+  "name": "Gavin Sheets"
+ },
+ "04eek": {
+  "mlb_id": 656288,
+  "name": "Griffin Canning"
+ },
+ "04eew": {
+  "mlb_id": 668723,
+  "name": "Ryan Vilade"
+ },
+ "04efa": {
+  "mlb_id": 662139,
+  "name": "Daulton Varsho"
+ },
+ "04efc": {
+  "mlb_id": 671289,
+  "name": "Tyler Freeman"
+ },
+ "04eig": {
+  "mlb_id": 676609,
+  "name": "Jose Caballero"
+ },
+ "04ej3": {
+  "mlb_id": 676617,
+  "name": "Riley O'Brien"
+ },
+ "04eld": {
+  "mlb_id": 676664,
+  "name": "J.P. Sears"
+ },
+ "04em6": {
+  "mlb_id": 676684,
+  "name": "Will Vest"
+ },
+ "04eme": {
+  "mlb_id": 656484,
+  "name": "Tristan Gray"
+ },
+ "04en7": {
+  "mlb_id": 669003,
+  "name": "Garrett Mitchell"
+ },
+ "04enz": {
+  "mlb_id": 676395,
+  "name": "Robert Garcia"
+ },
+ "04eoj": {
+  "mlb_id": 676724,
+  "name": "Jared Young"
+ },
+ "04eor": {
+  "mlb_id": 671922,
+  "name": "Cade Smith"
+ },
+ "04eos": {
+  "mlb_id": 676282,
+  "name": "Joey Cantillo"
+ },
+ "04eqa": {
+  "mlb_id": 676477,
+  "name": "Garrett Whitlock"
+ },
+ "04etg": {
+  "mlb_id": 676083,
+  "name": "Janson Junk"
+ },
+ "04eud": {
+  "mlb_id": 675660,
+  "name": "Shane Drohan"
+ },
+ "04ew7": {
+  "mlb_id": 676879,
+  "name": "Aaron Ashby"
+ },
+ "04fhb": {
+  "mlb_id": 677594,
+  "name": "Julio Rodriguez"
+ },
+ "04fq2": {
+  "mlb_id": 665871,
+  "name": "Javier Assad"
+ },
+ "04g1x": {
+  "mlb_id": 656849,
+  "name": "David Peterson"
+ },
+ "04g7n": {
+  "mlb_id": 672724,
+  "name": "Oswald Peraza"
+ },
+ "04ggi": {
+  "mlb_id": 552640,
+  "name": "Andrew Kittredge"
+ },
+ "04hyc": {
+  "mlb_id": 671056,
+  "name": "Ivan Herrera"
+ },
+ "04is5": {
+  "mlb_id": 677592,
+  "name": "Everson Pereira"
+ },
+ "04lgp": {
+  "mlb_id": 677951,
+  "name": "Bobby Witt Jr."
+ },
+ "04ml0": {
+  "mlb_id": 579328,
+  "name": "Yusei Kikuchi"
+ },
+ "04mlf": {
+  "mlb_id": 663554,
+  "name": "Casey Mize"
+ },
+ "04mlr": {
+  "mlb_id": 605488,
+  "name": "Jeffrey Springs"
+ },
+ "04mlt": {
+  "mlb_id": 663556,
+  "name": "Shane McClanahan"
+ },
+ "04mlx": {
+  "mlb_id": 669461,
+  "name": "Matthew Liberatore"
+ },
+ "04mn2": {
+  "mlb_id": 665052,
+  "name": "Griffin Conine"
+ },
+ "04mn5": {
+  "mlb_id": 664761,
+  "name": "Alec Bohm"
+ },
+ "04mnw": {
+  "mlb_id": 677960,
+  "name": "Ryan Weathers"
+ },
+ "04mra": {
+  "mlb_id": 678662,
+  "name": "Ezequiel Tovar"
+ },
+ "04my4": {
+  "mlb_id": 663728,
+  "name": "Cal Raleigh"
+ },
+ "04n0m": {
+  "mlb_id": 669302,
+  "name": "Logan Gilbert"
+ },
+ "04n8z": {
+  "mlb_id": 669364,
+  "name": "Xavier Edwards"
+ },
+ "04nb2": {
+  "mlb_id": 682985,
+  "name": "Riley Greene"
+ },
+ "04ni5": {
+  "mlb_id": 678545,
+  "name": "Osleivis Basabe"
+ },
+ "04nky": {
+  "mlb_id": 663616,
+  "name": "Trevor Larnach"
+ },
+ "04nq4": {
+  "mlb_id": 691458,
+  "name": "Blaze Jordan"
+ },
+ "04nqx": {
+  "mlb_id": 677649,
+  "name": "Ezequiel Duran"
+ },
+ "04o2w": {
+  "mlb_id": 676962,
+  "name": "Ben Brown"
+ },
+ "04o4s": {
+  "mlb_id": 669127,
+  "name": "Shea Langeliers"
+ },
+ "04o78": {
+  "mlb_id": 670242,
+  "name": "Matt Wallner"
+ },
+ "04p10": {
+  "mlb_id": 681082,
+  "name": "Bryson Stott"
+ },
+ "04pbq": {
+  "mlb_id": 672695,
+  "name": "Geraldo Perdomo"
+ },
+ "04pko": {
+  "mlb_id": 680570,
+  "name": "Grayson Rodriguez"
+ },
+ "04pkr": {
+  "mlb_id": 663538,
+  "name": "Nico Hoerner"
+ },
+ "04pks": {
+  "mlb_id": 680574,
+  "name": "Matt McLain"
+ },
+ "04pkt": {
+  "mlb_id": 669372,
+  "name": "J.T. Ginn"
+ },
+ "04pmb": {
+  "mlb_id": 663460,
+  "name": "Kris Bubic"
+ },
+ "04pmn": {
+  "mlb_id": 678009,
+  "name": "Parker Meadows"
+ },
+ "04pmq": {
+  "mlb_id": 677952,
+  "name": "Braxton Ashcraft"
+ },
+ "04pmt": {
+  "mlb_id": 669236,
+  "name": "Jeremiah Jackson"
+ },
+ "04pmu": {
+  "mlb_id": 680777,
+  "name": "Ryan Jeffers"
+ },
+ "04ppi": {
+  "mlb_id": 665019,
+  "name": "Kody Clemens"
+ },
+ "04ppj": {
+  "mlb_id": 665161,
+  "name": "Jeremy Pena"
+ },
+ "04ppk": {
+  "mlb_id": 680700,
+  "name": "Richie Palacios"
+ },
+ "04ppo": {
+  "mlb_id": 664728,
+  "name": "Kyle Isbel"
+ },
+ "04pps": {
+  "mlb_id": 663687,
+  "name": "Hogan Harris"
+ },
+ "04ppz": {
+  "mlb_id": 663623,
+  "name": "Jake Irvin"
+ },
+ "04pq4": {
+  "mlb_id": 680694,
+  "name": "Kyle Bradish"
+ },
+ "04pqo": {
+  "mlb_id": 680755,
+  "name": "Braydon Fisher"
+ },
+ "04pqq": {
+  "mlb_id": 663837,
+  "name": "Matt Vierling"
+ },
+ "04pr1": {
+  "mlb_id": 680757,
+  "name": "Steven Kwan"
+ },
+ "04pr8": {
+  "mlb_id": 671737,
+  "name": "Taj Bradley"
+ },
+ "04prt": {
+  "mlb_id": 671732,
+  "name": "Lawrence Butler"
+ },
+ "04ps7": {
+  "mlb_id": 657746,
+  "name": "Joe Ryan"
+ },
+ "04pse": {
+  "mlb_id": 680977,
+  "name": "Brendan Donovan"
+ },
+ "04pst": {
+  "mlb_id": 680776,
+  "name": "Jarren Duran"
+ },
+ "04pt2": {
+  "mlb_id": 663457,
+  "name": "Lars Nootbaar"
+ },
+ "04ptt": {
+  "mlb_id": 669373,
+  "name": "Tarik Skubal"
+ },
+ "04pvl": {
+  "mlb_id": 681347,
+  "name": "Mike Burrows"
+ },
+ "04pvs": {
+  "mlb_id": 677942,
+  "name": "Blaze Alexander"
+ },
+ "04pvu": {
+  "mlb_id": 663568,
+  "name": "Stephen Kolek"
+ },
+ "04px8": {
+  "mlb_id": 681857,
+  "name": "Reese Olson"
+ },
+ "04pxf": {
+  "mlb_id": 663436,
+  "name": "Davis Martin"
+ },
+ "04pxq": {
+  "mlb_id": 681402,
+  "name": "Gus Varland"
+ },
+ "04q05": {
+  "mlb_id": 681911,
+  "name": "Alex Vesia"
+ },
+ "04q08": {
+  "mlb_id": 681517,
+  "name": "Kyle Leahy"
+ },
+ "04q0o": {
+  "mlb_id": 663853,
+  "name": "Romy Gonzalez"
+ },
+ "04q1w": {
+  "mlb_id": 668873,
+  "name": "Caleb Kilian"
+ },
+ "04q2n": {
+  "mlb_id": 668939,
+  "name": "Adley Rutschman"
+ },
+ "04qii": {
+  "mlb_id": 680718,
+  "name": "Addison Barger"
+ },
+ "04qk8": {
+  "mlb_id": 682928,
+  "name": "CJ Abrams"
+ },
+ "04qnc": {
+  "mlb_id": 682626,
+  "name": "Francisco Alvarez"
+ },
+ "04qnd": {
+  "mlb_id": 682622,
+  "name": "Noelvi Marte"
+ },
+ "04qri": {
+  "mlb_id": 669699,
+  "name": "Braden Shewmake"
+ },
+ "04ru5": {
+  "mlb_id": 681624,
+  "name": "Andy Pages"
+ },
+ "04ru7": {
+  "mlb_id": 678246,
+  "name": "Miguel Vargas"
+ },
+ "04rzp": {
+  "mlb_id": 670329,
+  "name": "Rico Garcia"
+ },
+ "04s1g": {
+  "mlb_id": 672515,
+  "name": "Gabriel Moreno"
+ },
+ "04s1h": {
+  "mlb_id": 661563,
+  "name": "Luis Gil"
+ },
+ "04si2": {
+  "mlb_id": 683734,
+  "name": "Andrew Vaughn"
+ },
+ "04si3": {
+  "mlb_id": 677587,
+  "name": "Brayan Rocchio"
+ },
+ "04t3y": {
+  "mlb_id": 672386,
+  "name": "Alejandro Kirk"
+ },
+ "04t9b": {
+  "mlb_id": 683737,
+  "name": "Michael Busch"
+ },
+ "04tjl": {
+  "mlb_id": 672640,
+  "name": "Otto Lopez"
+ },
+ "04tk1": {
+  "mlb_id": 677944,
+  "name": "Slade Cecconi"
+ },
+ "04tlv": {
+  "mlb_id": 650556,
+  "name": "Bryan Abreu"
+ },
+ "04up9": {
+  "mlb_id": 681715,
+  "name": "Heriberto Hernandez"
+ },
+ "04vvy": {
+  "mlb_id": 655316,
+  "name": "Andruw Monasterio"
+ },
+ "04xne": {
+  "mlb_id": 672782,
+  "name": "Yoendrys Gomez"
+ },
+ "04y44": {
+  "mlb_id": 673962,
+  "name": "Josh Jung"
+ },
+ "04y4e": {
+  "mlb_id": 682998,
+  "name": "Corbin Carroll"
+ },
+ "04y76": {
+  "mlb_id": 657097,
+  "name": "Jacob Webb"
+ },
+ "04y79": {
+  "mlb_id": 683748,
+  "name": "Victor Mesa Jr."
+ },
+ "04y8z": {
+  "mlb_id": 669062,
+  "name": "Erik Miller"
+ },
+ "04y94": {
+  "mlb_id": 676356,
+  "name": "Jonny DeLuca"
+ },
+ "04y95": {
+  "mlb_id": 668709,
+  "name": "JJ Bleday"
+ },
+ "04y97": {
+  "mlb_id": 669065,
+  "name": "Kyle Stowers"
+ },
+ "04y9f": {
+  "mlb_id": 666171,
+  "name": "Ryan Zeferjahn"
+ },
+ "04y9o": {
+  "mlb_id": 683004,
+  "name": "Jack Leiter"
+ },
+ "04y9p": {
+  "mlb_id": 683011,
+  "name": "Anthony Volpe"
+ },
+ "04ya4": {
+  "mlb_id": 683083,
+  "name": "Nasim Nunez"
+ },
+ "04ydd": {
+  "mlb_id": 682657,
+  "name": "Angel Martinez"
+ },
+ "04yi8": {
+  "mlb_id": 682987,
+  "name": "Spencer Jones"
+ },
+ "04yib": {
+  "mlb_id": 683146,
+  "name": "Brett Baty"
+ },
+ "04yid": {
+  "mlb_id": 669194,
+  "name": "Ryne Nelson"
+ },
+ "04yie": {
+  "mlb_id": 669923,
+  "name": "George Kirby"
+ },
+ "04yig": {
+  "mlb_id": 686797,
+  "name": "Brooks Lee"
+ },
+ "04yk2": {
+  "mlb_id": 679529,
+  "name": "Spencer Torkelson"
+ },
+ "04ysv": {
+  "mlb_id": 691182,
+  "name": "Adael Amador"
+ },
+ "04z6m": {
+  "mlb_id": 682663,
+  "name": "Agustin Ramirez"
+ },
+ "04zay": {
+  "mlb_id": 678906,
+  "name": "Kai-Wei Teng"
+ },
+ "0506h": {
+  "mlb_id": 677976,
+  "name": "Randy Dobnak"
+ },
+ "050c3": {
+  "mlb_id": 691176,
+  "name": "Jasson Dominguez"
+ },
+ "050w9": {
+  "mlb_id": 683002,
+  "name": "Gunnar Henderson"
+ },
+ "0510l": {
+  "mlb_id": 676106,
+  "name": "Emerson Hancock"
+ },
+ "0512e": {
+  "mlb_id": 668715,
+  "name": "Spencer Steer"
+ },
+ "0512m": {
+  "mlb_id": 686752,
+  "name": "Ryan Pepiot"
+ },
+ "0512u": {
+  "mlb_id": 686799,
+  "name": "Jack Kochanowicz"
+ },
+ "0512v": {
+  "mlb_id": 671739,
+  "name": "Michael Harris II"
+ },
+ "05133": {
+  "mlb_id": 669467,
+  "name": "Andre Pallante"
+ },
+ "05135": {
+  "mlb_id": 663968,
+  "name": "Jake Mangum"
+ },
+ "0513c": {
+  "mlb_id": 687401,
+  "name": "Joey Ortiz"
+ },
+ "0513l": {
+  "mlb_id": 686668,
+  "name": "Brenton Doyle"
+ },
+ "05144": {
+  "mlb_id": 686613,
+  "name": "Hunter Brown"
+ },
+ "0514f": {
+  "mlb_id": 669713,
+  "name": "Hayden Wesneski"
+ },
+ "0515o": {
+  "mlb_id": 687075,
+  "name": "Brandon Sproat"
+ },
+ "05161": {
+  "mlb_id": 686527,
+  "name": "Dominic Canzone"
+ },
+ "0516g": {
+  "mlb_id": 669899,
+  "name": "Ryan Ward"
+ },
+ "0516n": {
+  "mlb_id": 686555,
+  "name": "Isaac Collins"
+ },
+ "0516x": {
+  "mlb_id": 687396,
+  "name": "Brent Headrick"
+ },
+ "05184": {
+  "mlb_id": 686469,
+  "name": "Vinnie Pasquantino"
+ },
+ "0518g": {
+  "mlb_id": 686790,
+  "name": "Trevor McDonald"
+ },
+ "0518n": {
+  "mlb_id": 687093,
+  "name": "Vaughn Grissom"
+ },
+ "0519f": {
+  "mlb_id": 686765,
+  "name": "Nick Sogard"
+ },
+ "0519u": {
+  "mlb_id": 686475,
+  "name": "Tyler Tolbert"
+ },
+ "051b4": {
+  "mlb_id": 687597,
+  "name": "Jordan Beck"
+ },
+ "051bm": {
+  "mlb_id": 686973,
+  "name": "Louis Varland"
+ },
+ "051d0": {
+  "mlb_id": 687859,
+  "name": "Troy Johnston"
+ },
+ "051dl": {
+  "mlb_id": 666397,
+  "name": "Edouard Julien"
+ },
+ "051e5": {
+  "mlb_id": 663362,
+  "name": "Matt Waldron"
+ },
+ "051eh": {
+  "mlb_id": 687330,
+  "name": "Kevin Kelly"
+ },
+ "051em": {
+  "mlb_id": 681481,
+  "name": "Kerry Carpenter"
+ },
+ "051ia": {
+  "mlb_id": 687462,
+  "name": "Spencer Horwitz"
+ },
+ "051ui": {
+  "mlb_id": 682052,
+  "name": "Jacob Lopez"
+ },
+ "051wu": {
+  "mlb_id": 682674,
+  "name": "Victor Bericoto"
+ },
+ "051wv": {
+  "mlb_id": 691718,
+  "name": "Pete Crow-Armstrong"
+ },
+ "0524l": {
+  "mlb_id": 673237,
+  "name": "Yainer Diaz"
+ },
+ "0529l": {
+  "mlb_id": 682848,
+  "name": "Endy Rodriguez"
+ },
+ "052c8": {
+  "mlb_id": 650911,
+  "name": "Cristopher Sanchez"
+ },
+ "052ru": {
+  "mlb_id": 669701,
+  "name": "Josh Smith"
+ },
+ "054p6": {
+  "mlb_id": 691181,
+  "name": "Emmanuel Rodriguez"
+ },
+ "0596e": {
+  "mlb_id": 686611,
+  "name": "Dylan Crews"
+ },
+ "0596g": {
+  "mlb_id": 672282,
+  "name": "Reid Detmers"
+ },
+ "0597k": {
+  "mlb_id": 693304,
+  "name": "Nick Gonzales"
+ },
+ "059bx": {
+  "mlb_id": 691781,
+  "name": "Brady House"
+ },
+ "05a1v": {
+  "mlb_id": 672456,
+  "name": "Keider Montero"
+ },
+ "05a29": {
+  "mlb_id": 669387,
+  "name": "Carmen Mlodzinski"
+ },
+ "05a2d": {
+  "mlb_id": 676974,
+  "name": "Max Meyer"
+ },
+ "05ahe": {
+  "mlb_id": 678554,
+  "name": "Curtis Mead"
+ },
+ "05ajh": {
+  "mlb_id": 676979,
+  "name": "Garrett Crochet"
+ },
+ "05aoc": {
+  "mlb_id": 691587,
+  "name": "Eury Perez"
+ },
+ "05g3x": {
+  "mlb_id": 672580,
+  "name": "Maikel Garcia"
+ },
+ "05g4k": {
+  "mlb_id": 690953,
+  "name": "Mick Abel"
+ },
+ "05gbf": {
+  "mlb_id": 691023,
+  "name": "Jordan Walker"
+ },
+ "05gbg": {
+  "mlb_id": 691728,
+  "name": "Zac Veen"
+ },
+ "05gdz": {
+  "mlb_id": 808963,
+  "name": "Roki Sasaki"
+ },
+ "05ge9": {
+  "mlb_id": 684007,
+  "name": "Shota Imanaga"
+ },
+ "05gef": {
+  "mlb_id": 676917,
+  "name": "Cade Cavalli"
+ },
+ "05gsc": {
+  "mlb_id": 676059,
+  "name": "Jordan Westburg"
+ },
+ "05gsg": {
+  "mlb_id": 679822,
+  "name": "Justin Foscue"
+ },
+ "05gsi": {
+  "mlb_id": 678882,
+  "name": "Ceddanne Rafaela"
+ },
+ "05gtn": {
+  "mlb_id": 691016,
+  "name": "Tyler Soderstrom"
+ },
+ "05gww": {
+  "mlb_id": 690990,
+  "name": "Cade Horton"
+ },
+ "05gwy": {
+  "mlb_id": 691026,
+  "name": "Masyn Winn"
+ },
+ "05gx0": {
+  "mlb_id": 679845,
+  "name": "Nick Loftin"
+ },
+ "05gx4": {
+  "mlb_id": 693307,
+  "name": "Dillon Dingler"
+ },
+ "05h2u": {
+  "mlb_id": 683003,
+  "name": "Jared Jones"
+ },
+ "05itb": {
+  "mlb_id": 681190,
+  "name": "Randy Vasquez"
+ },
+ "05jnq": {
+  "mlb_id": 690925,
+  "name": "Clayton Beeter"
+ },
+ "05joq": {
+  "mlb_id": 687570,
+  "name": "Connor Prielipp"
+ },
+ "05jp4": {
+  "mlb_id": 669477,
+  "name": "Casey Schmitt"
+ },
+ "05jp7": {
+  "mlb_id": 668909,
+  "name": "Gavin Williams"
+ },
+ "05jp9": {
+  "mlb_id": 693821,
+  "name": "Bryce Elder"
+ },
+ "05jpd": {
+  "mlb_id": 693855,
+  "name": "Ian Seymour"
+ },
+ "05jpk": {
+  "mlb_id": 671212,
+  "name": "Joe Boyle"
+ },
+ "05jq2": {
+  "mlb_id": 671096,
+  "name": "Andrew Abbott"
+ },
+ "05jq3": {
+  "mlb_id": 686894,
+  "name": "Joey Wiemer"
+ },
+ "05jr0": {
+  "mlb_id": 676475,
+  "name": "Alec Burleson"
+ },
+ "05jrh": {
+  "mlb_id": 690993,
+  "name": "Colt Keith"
+ },
+ "05js3": {
+  "mlb_id": 690986,
+  "name": "Kyle Harrison"
+ },
+ "05js5": {
+  "mlb_id": 691723,
+  "name": "Coby Mayo"
+ },
+ "05jsg": {
+  "mlb_id": 683357,
+  "name": "Owen Caissie"
+ },
+ "05lg3": {
+  "mlb_id": 694297,
+  "name": "Brandon Pfaadt"
+ },
+ "05m1e": {
+  "mlb_id": 694192,
+  "name": "Jackson Chourio"
+ },
+ "05m49": {
+  "mlb_id": 808982,
+  "name": "Jung Hoo Lee"
+ },
+ "05mdt": {
+  "mlb_id": 694497,
+  "name": "Evan Carter"
+ },
+ "05mre": {
+  "mlb_id": 675911,
+  "name": "Spencer Strider"
+ },
+ "05mru": {
+  "mlb_id": 695336,
+  "name": "Thomas Saggese"
+ },
+ "05nso": {
+  "mlb_id": 682842,
+  "name": "Abner Uribe"
+ },
+ "05oqe": {
+  "mlb_id": 680744,
+  "name": "Ty Madden"
+ },
+ "05r01": {
+  "mlb_id": 663158,
+  "name": "Robert Suarez"
+ },
+ "05r1m": {
+  "mlb_id": 691783,
+  "name": "Jordan Lawlar"
+ },
+ "05r3a": {
+  "mlb_id": 687064,
+  "name": "Brandon Young"
+ },
+ "05r3i": {
+  "mlb_id": 691725,
+  "name": "Andrew Painter"
+ },
+ "05r5e": {
+  "mlb_id": 694197,
+  "name": "Angel Genao"
+ },
+ "05r8n": {
+  "mlb_id": 808967,
+  "name": "Yoshinobu Yamamoto"
+ },
+ "05r9j": {
+  "mlb_id": 691785,
+  "name": "Marcelo Mayer"
+ },
+ "05ras": {
+  "mlb_id": 681297,
+  "name": "Colton Cowser"
+ },
+ "05rat": {
+  "mlb_id": 695578,
+  "name": "James Wood"
+ },
+ "05rau": {
+  "mlb_id": 696135,
+  "name": "Kahlil Watson"
+ },
+ "05rb0": {
+  "mlb_id": 695549,
+  "name": "Jackson Jobe"
+ },
+ "05rb1": {
+  "mlb_id": 686217,
+  "name": "Sal Frelick"
+ },
+ "05rb3": {
+  "mlb_id": 695505,
+  "name": "Chase Burns"
+ },
+ "05rbs": {
+  "mlb_id": 694208,
+  "name": "Moises Ballesteros"
+ },
+ "05rbv": {
+  "mlb_id": 694212,
+  "name": "Samuel Basallo"
+ },
+ "05rbw": {
+  "mlb_id": 699013,
+  "name": "Esmerlyn Valdez"
+ },
+ "05rcf": {
+  "mlb_id": 695491,
+  "name": "Joshua Baez"
+ },
+ "05rcg": {
+  "mlb_id": 695731,
+  "name": "Braden Montgomery"
+ },
+ "05rch": {
+  "mlb_id": 695657,
+  "name": "Colson Montgomery"
+ },
+ "05rcw": {
+  "mlb_id": 699024,
+  "name": "Leo Bernal"
+ },
+ "05rfc": {
+  "mlb_id": 703155,
+  "name": "Lazaro Montes"
+ },
+ "05rfu": {
+  "mlb_id": 700932,
+  "name": "Kyle Manzardo"
+ },
+ "05rik": {
+  "mlb_id": 696149,
+  "name": "Bubba Chandler"
+ },
+ "05rko": {
+  "mlb_id": 678218,
+  "name": "Brandon Valenzuela"
+ },
+ "05rkq": {
+  "mlb_id": 699912,
+  "name": "Jose Fernandez"
+ },
+ "05sr2": {
+  "mlb_id": 700241,
+  "name": "Michael McGreevy"
+ },
+ "05t2b": {
+  "mlb_id": 695734,
+  "name": "Daylen Lile"
+ },
+ "05t64": {
+  "mlb_id": 642585,
+  "name": "Felix Bautista"
+ },
+ "05t9g": {
+  "mlb_id": 695611,
+  "name": "Gage Jump"
+ },
+ "05t9l": {
+  "mlb_id": 691777,
+  "name": "Max Muncy"
+ },
+ "05t9v": {
+  "mlb_id": 666018,
+  "name": "Jonathan Aranda"
+ },
+ "05tce": {
+  "mlb_id": 681393,
+  "name": "Connor Norby"
+ },
+ "05tjx": {
+  "mlb_id": 674444,
+  "name": "Steven Cruz"
+ },
+ "05tp6": {
+  "mlb_id": 806258,
+  "name": "Thomas White"
+ },
+ "05tq1": {
+  "mlb_id": 680885,
+  "name": "Spencer Schwellenbach"
+ },
+ "05tzn": {
+  "mlb_id": 800048,
+  "name": "Parker Messick"
+ },
+ "05tzo": {
+  "mlb_id": 702275,
+  "name": "J.R. Ritchie"
+ },
+ "05tzp": {
+  "mlb_id": 694378,
+  "name": "Jacob Gonzalez"
+ },
+ "05u2q": {
+  "mlb_id": 694918,
+  "name": "Blade Tidwell"
+ },
+ "05u2v": {
+  "mlb_id": 696100,
+  "name": "Hunter Goodman"
+ },
+ "05u36": {
+  "mlb_id": 805795,
+  "name": "Aidan Miller"
+ },
+ "05u3u": {
+  "mlb_id": 804606,
+  "name": "Konnor Griffin"
+ },
+ "05u3v": {
+  "mlb_id": 805805,
+  "name": "Walker Jenkins"
+ },
+ "05u4l": {
+  "mlb_id": 694037,
+  "name": "Daniel Palencia"
+ },
+ "05u6p": {
+  "mlb_id": 676428,
+  "name": "Brant Hurter"
+ },
+ "05u6q": {
+  "mlb_id": 693645,
+  "name": "Cam Schlittler"
+ },
+ "05u6r": {
+  "mlb_id": 688107,
+  "name": "Robert Gasser"
+ },
+ "05u96": {
+  "mlb_id": 805811,
+  "name": "Bryce Eldridge"
+ },
+ "05u9o": {
+  "mlb_id": 701398,
+  "name": "Sal Stewart"
+ },
+ "05u9q": {
+  "mlb_id": 695506,
+  "name": "Jac Caglianone"
+ },
+ "05u9y": {
+  "mlb_id": 703601,
+  "name": "Max Clark"
+ },
+ "05u9z": {
+  "mlb_id": 701350,
+  "name": "Roman Anthony"
+ },
+ "05ua7": {
+  "mlb_id": 701538,
+  "name": "Jackson Merrill"
+ },
+ "05ub0": {
+  "mlb_id": 680869,
+  "name": "Zack Gelof"
+ },
+ "05uc4": {
+  "mlb_id": 675512,
+  "name": "Troy Melton"
+ },
+ "05uc7": {
+  "mlb_id": 702273,
+  "name": "Noah Schultz"
+ },
+ "05ucd": {
+  "mlb_id": 695243,
+  "name": "Mason Miller"
+ },
+ "05udp": {
+  "mlb_id": 682829,
+  "name": "Elly De La Cruz"
+ },
+ "05uei": {
+  "mlb_id": 800050,
+  "name": "Chase DeLauter"
+ },
+ "05uo2": {
+  "mlb_id": 701656,
+  "name": "Logan Henderson"
+ },
+ "05uv5": {
+  "mlb_id": 694673,
+  "name": "Abimelec Ortiz"
+ },
+ "05uy5": {
+  "mlb_id": 700363,
+  "name": "AJ Smith-Shawver"
+ },
+ "05vy5": {
+  "mlb_id": 695600,
+  "name": "Carter Jensen"
+ },
+ "05vy6": {
+  "mlb_id": 682243,
+  "name": "Bryce Miller"
+ },
+ "05vy9": {
+  "mlb_id": 699393,
+  "name": "Pedro Ramirez"
+ },
+ "05wru": {
+  "mlb_id": 694973,
+  "name": "Paul Skenes"
+ },
+ "05xch": {
+  "mlb_id": 691406,
+  "name": "Junior Caminero"
+ },
+ "05xod": {
+  "mlb_id": 680732,
+  "name": "Sean Burke"
+ },
+ "05xop": {
+  "mlb_id": 700249,
+  "name": "Cade Povich"
+ },
+ "05xor": {
+  "mlb_id": 687952,
+  "name": "Christian Encarnacion-Strand"
+ },
+ "05xpq": {
+  "mlb_id": 681035,
+  "name": "Christian Scott"
+ },
+ "05xty": {
+  "mlb_id": 687637,
+  "name": "Dylan Beavers"
+ },
+ "05xtz": {
+  "mlb_id": 687221,
+  "name": "Dalton Rushing"
+ },
+ "05xu5": {
+  "mlb_id": 687263,
+  "name": "Zach Neto"
+ },
+ "05y0j": {
+  "mlb_id": 681293,
+  "name": "Spencer Arrighetti"
+ },
+ "05y23": {
+  "mlb_id": 676440,
+  "name": "Tanner Bibee"
+ },
+ "05y2k": {
+  "mlb_id": 682254,
+  "name": "Mason Montgomery"
+ },
+ "05y2l": {
+  "mlb_id": 686218,
+  "name": "Emmet Sheehan"
+ },
+ "05y30": {
+  "mlb_id": 702222,
+  "name": "Justin Crawford"
+ },
+ "05y3u": {
+  "mlb_id": 808959,
+  "name": "Munetaka Murakami"
+ },
+ "05y4b": {
+  "mlb_id": 702332,
+  "name": "Caleb Durbin"
+ },
+ "05y4m": {
+  "mlb_id": 694374,
+  "name": "Tim Tawa"
+ },
+ "05y62": {
+  "mlb_id": 693433,
+  "name": "Bryan Woo"
+ },
+ "05y6w": {
+  "mlb_id": 690928,
+  "name": "Hunter Dobbins"
+ },
+ "05y72": {
+  "mlb_id": 694738,
+  "name": "Landen Roupp"
+ },
+ "05y7s": {
+  "mlb_id": 690997,
+  "name": "Nolan McLean"
+ },
+ "05y7t": {
+  "mlb_id": 703607,
+  "name": "Henry Bolte"
+ },
+ "05y7x": {
+  "mlb_id": 702284,
+  "name": "Cole Young"
+ },
+ "05y9r": {
+  "mlb_id": 680736,
+  "name": "Justin Wrobleski"
+ },
+ "05yaf": {
+  "mlb_id": 696285,
+  "name": "Jacob Young"
+ },
+ "05yai": {
+  "mlb_id": 800614,
+  "name": "Bryce Rainer"
+ },
+ "05yaz": {
+  "mlb_id": 701542,
+  "name": "Will Warren"
+ },
+ "05yb0": {
+  "mlb_id": 681198,
+  "name": "T.J. Rumfield"
+ },
+ "05yb8": {
+  "mlb_id": 694477,
+  "name": "Chad Patrick"
+ },
+ "05ybv": {
+  "mlb_id": 702616,
+  "name": "Jackson Holliday"
+ },
+ "05yby": {
+  "mlb_id": 805808,
+  "name": "Kevin McGonigle"
+ },
+ "05ycf": {
+  "mlb_id": 702070,
+  "name": "Noah Cameron"
+ },
+ "05ydp": {
+  "mlb_id": 807739,
+  "name": "Kade Anderson"
+ },
+ "05ydz": {
+  "mlb_id": 671976,
+  "name": "Tristan Peters"
+ },
+ "05yeg": {
+  "mlb_id": 800604,
+  "name": "Roch Cholowsky"
+ },
+ "05yj0": {
+  "mlb_id": 801403,
+  "name": "Chase Dollander"
+ },
+ "05ynb": {
+  "mlb_id": 689414,
+  "name": "Liam Hicks"
+ },
+ "05yo5": {
+  "mlb_id": 700250,
+  "name": "Ben Rice"
+ },
+ "05zde": {
+  "mlb_id": 683953,
+  "name": "Travis Bazzana"
+ },
+ "05zh9": {
+  "mlb_id": 807712,
+  "name": "Luke Keaschall"
+ },
+ "060eu": {
+  "mlb_id": 690829,
+  "name": "Ben Joyce"
+ },
+ "060gd": {
+  "mlb_id": 687273,
+  "name": "Quinn Mathews"
+ },
+ "060i2": {
+  "mlb_id": 687562,
+  "name": "Jake Bennett"
+ },
+ "060jo": {
+  "mlb_id": 701358,
+  "name": "Cam Smith"
+ },
+ "060ml": {
+  "mlb_id": 623211,
+  "name": "Huascar Brazoban"
+ },
+ "060pm": {
+  "mlb_id": 694671,
+  "name": "Wyatt Langford"
+ },
+ "060u3": {
+  "mlb_id": 674841,
+  "name": "Andrew Alvarez"
+ },
+ "060ub": {
+  "mlb_id": 806068,
+  "name": "Colt Emerson"
+ },
+ "060x1": {
+  "mlb_id": 677800,
+  "name": "Wilyer Abreu"
+ },
+ "061bo": {
+  "mlb_id": 695076,
+  "name": "Rhett Lowder"
+ },
+ "061mh": {
+  "mlb_id": 702281,
+  "name": "Robby Snelling"
+ },
+ "061yu": {
+  "mlb_id": 694819,
+  "name": "Jacob Misiorowski"
+ },
+ "061zv": {
+  "mlb_id": 800543,
+  "name": "Josue De Paula"
+ },
+ "0622t": {
+  "mlb_id": 805779,
+  "name": "Jacob Wilson"
+ },
+ "0622w": {
+  "mlb_id": 802415,
+  "name": "Chandler Simpson"
+ },
+ "0629b": {
+  "mlb_id": 700712,
+  "name": "Walbert Urena"
+ },
+ "062ho": {
+  "mlb_id": 691594,
+  "name": "Javier Sanoja"
+ },
+ "062k5": {
+  "mlb_id": 701762,
+  "name": "Nick Kurtz"
+ },
+ "062pn": {
+  "mlb_id": 689818,
+  "name": "David Sandlin"
+ },
+ "0630d": {
+  "mlb_id": 686948,
+  "name": "Drake Baldwin"
+ },
+ "063vu": {
+  "mlb_id": 807713,
+  "name": "Matt Shaw"
+ },
+ "0648n": {
+  "mlb_id": 805367,
+  "name": "Chase Meidroth"
+ },
+ "0648r": {
+  "mlb_id": 702193,
+  "name": "Andrew Morris"
+ },
+ "0648z": {
+  "mlb_id": 687363,
+  "name": "Victor Scott"
+ },
+ "064n8": {
+  "mlb_id": 701675,
+  "name": "Nathan Church"
+ },
+ "064zm": {
+  "mlb_id": 800311,
+  "name": "Didier Fuentes"
+ },
+ "0657l": {
+  "mlb_id": 678022,
+  "name": "Jack Perkins"
+ },
+ "065ji": {
+  "mlb_id": 805300,
+  "name": "Jakob Marsee"
+ },
+ "0662o": {
+  "mlb_id": 806964,
+  "name": "Sebastian Walcott"
+ },
+ "066cf": {
+  "mlb_id": 805673,
+  "name": "Zebby Matthews"
+ },
+ "066cn": {
+  "mlb_id": 685133,
+  "name": "Wade Meckler"
+ },
+ "066db": {
+  "mlb_id": 805904,
+  "name": "Zach Cole Jr."
+ },
+ "066eo": {
+  "mlb_id": 694249,
+  "name": "Cole Carrigg"
+ },
+ "066er": {
+  "mlb_id": 691799,
+  "name": "Grant Taylor"
+ },
+ "066n3": {
+  "mlb_id": 676254,
+  "name": "Ryan Walker"
+ },
+ "067xj": {
+  "mlb_id": 806198,
+  "name": "Cooper Pratt"
+ },
+ "067yc": {
+  "mlb_id": 815888,
+  "name": "Leo De Vries"
+ },
+ "067yp": {
+  "mlb_id": 806252,
+  "name": "Ralphy Velazquez"
+ },
+ "06879": {
+  "mlb_id": 683627,
+  "name": "Anthony Molina"
+ },
+ "06alk": {
+  "mlb_id": 809707,
+  "name": "Charlie Condon"
+ },
+ "06aly": {
+  "mlb_id": 701807,
+  "name": "Carson Benge"
+ },
+ "06am0": {
+  "mlb_id": 681508,
+  "name": "Mickey Gasper"
+ },
+ "06am5": {
+  "mlb_id": 679883,
+  "name": "Luinder Avila"
+ },
+ "06apx": {
+  "mlb_id": 702056,
+  "name": "Trey Yesavage"
+ },
+ "06aw3": {
+  "mlb_id": 802139,
+  "name": "JJ Wetherholt"
+ },
+ "06b72": {
+  "mlb_id": 806146,
+  "name": "George Lombard Jr."
+ },
+ "06bs4": {
+  "mlb_id": 682177,
+  "name": "Daniel Schneemann"
+ },
+ "06c36": {
+  "mlb_id": 694728,
+  "name": "Brice Matthews"
+ },
+ "06c79": {
+  "mlb_id": 808234,
+  "name": "Eduardo Quintero"
+ },
+ "06cq8": {
+  "mlb_id": 695681,
+  "name": "Christian Moore"
+ },
+ "06dlz": {
+  "mlb_id": 814439,
+  "name": "Ryan Waldschmidt"
+ },
+ "06dn7": {
+  "mlb_id": 805999,
+  "name": "A.J. Ewing"
+ },
+ "06dqb": {
+  "mlb_id": 681343,
+  "name": "Shane Smith"
+ },
+ "06dsa": {
+  "mlb_id": 691720,
+  "name": "Kyle Karros"
+ },
+ "06ek4": {
+  "mlb_id": 813841,
+  "name": "Jonah Cox"
+ },
+ "06ekq": {
+  "mlb_id": 804267,
+  "name": "Zac Thornton"
+ },
+ "06f0k": {
+  "mlb_id": 804668,
+  "name": "Rafael Flores"
+ },
+ "06f0q": {
+  "mlb_id": 692225,
+  "name": "Kristian Campbell"
+ },
+ "06f1r": {
+  "mlb_id": 813349,
+  "name": "Connelly Early"
+ },
+ "06fpn": {
+  "mlb_id": 703520,
+  "name": "Brett Bateman"
+ },
+ "06fzu": {
+  "mlb_id": 672960,
+  "name": "Kazuma Okamoto"
+ },
+ "06guh": {
+  "mlb_id": 805299,
+  "name": "Brandyn Garcia"
+ },
+ "06gwk": {
+  "mlb_id": 801139,
+  "name": "Payton Tolle"
+ },
+ "06hx4": {
+  "mlb_id": 701785,
+  "name": "Kaelen Culpepper"
+ },
+ "06ibo": {
+  "mlb_id": 815896,
+  "name": "Emil Morales"
+ },
+ "06ibv": {
+  "mlb_id": 815908,
+  "name": "Jesus Made"
+ },
+ "06in4": {
+  "mlb_id": 808975,
+  "name": "Hyeseong Kim"
+ },
+ "06j3f": {
+  "mlb_id": 821270,
+  "name": "Luis Pena"
+ },
+ "06ktn": {
+  "mlb_id": 837227,
+  "name": "Tatsuya Imai"
+ },
+ "06mh4": {
+  "mlb_id": 821273,
+  "name": "Edward Florentino"
+ },
+ "06mnp": {
+  "mlb_id": 823787,
+  "name": "Rainiel Rodriguez"
+ },
+ "06nue": {
+  "mlb_id": 811965,
+  "name": "Joshua Kuroda-Grauer"
+ },
+ "06pg6": {
+  "mlb_id": 804109,
+  "name": "Aiva Arquette"
+ },
+ "06plc": {
+  "mlb_id": 803011,
+  "name": "Sam Antonacci"
+ },
+ "06rkk": {
+  "mlb_id": 680664,
+  "name": "Eduardo Valencia"
+ }
+}

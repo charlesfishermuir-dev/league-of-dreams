@@ -126,6 +126,19 @@ Run the plain command afterwards to undo a replay.
 - **Team can't be matched** to a franchise (e.g. two teams renamed in the same off-season): add
   `"<fantrax team id>": "<franchise slug>"` to `fantrax_team_overrides` in `data/franchises.json`.
 
+### Our own scoring (replacing Fantrax, stage 1)
+
+Nothing on the live site uses this yet. `scripts/scoring.py` holds the scoring rules, `scripts/mlb.py` reads MLB's stats
+feed, `data/player_ids.json` links Fantrax players to MLB ids, and `data/league_settings.json` is a copy of the league's
+Fantrax rules. To re-score all of 2026 and compare it with Fantrax:
+
+```sh
+.venv/bin/python scripts/backtest_fetch.py lineups   # needs the Fantrax cookie; saved in data/cache/
+.venv/bin/python scripts/backtest_fetch.py boxes
+.venv/bin/python scripts/backtest.py
+.venv/bin/python -m unittest discover tests
+```
+
 ### The scheduled sync stopped
 
 GitHub pauses scheduled workflows in a public repo after **60 days with no commits**. If live scores stop updating
