@@ -315,12 +315,20 @@ def main() -> int:
     ap.add_argument("--no-players", action="store_true")
     ap.add_argument("--loop", type=int, metavar="MINUTES", default=0)
     args = ap.parse_args()
+    with db_connect() as conn:
+        if not conn.execute("select to_regclass('public.league_config') is not null").fetchone()[0]:
+            print("The league tables aren't in this database yet (scripts/db_migrate.py). Nothing to do.")
+            return 0
     began, failures = time.monotonic(), 0
+    full = began
     print(one_pass(not args.no_players, True, True), flush=True)
     while time.monotonic() - began < args.loop * 60 and games_soon():
         time.sleep(60)
         try:
-            print(datetime.now(CENTRAL).strftime("%H:%M"), one_pass(False, False, False), flush=True)
+            hourly = time.monotonic() - full > 3600  # injured list, positions, rainouts, scoring changes
+            if hourly:
+                full = time.monotonic()
+            print(datetime.now(CENTRAL).strftime("%H:%M"), one_pass(hourly, hourly, hourly), flush=True)
             failures = 0
         except Exception as e:  # one bad minute shouldn't end the night; ten in a row should
             failures += 1

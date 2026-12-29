@@ -504,6 +504,12 @@ def main() -> int:
             print(f"✗ Fantrax unavailable: {e}")
             return 1
         year = int(need(info, "fantasySettings", "season", "displayYear"))
+        # Once the league runs on this site, Fantrax no longer has a say.
+        own = conn.execute("select to_regclass('public.league_config') is not null").fetchone()[0]
+        if own and conn.execute("select live from league_config").fetchone()[0]:
+            print("The league now runs on this site, so nothing is copied from Fantrax. This workflow can be disabled.")
+            return 0
+        drafting_here = own and conn.execute("select exists (select 1 from draft_room)").fetchone()[0]
         name = need(info, "fantasySettings", "leagueName")
         print(f"Fantrax: {name} ({year})")
 
@@ -517,7 +523,8 @@ def main() -> int:
             sync.run("rosters", sync.rosters, year, fx.league_id)
             sync.run("transactions", sync.transactions, year, fx.league_id, args.backfill)
             sync.run("trades", sync.trades, year, fx.league_id)
-            sync.run("draft_picks", sync.draft_picks, fx.league_id)
+            if not drafting_here:
+                sync.run("draft_picks", sync.draft_picks, fx.league_id)
         else:
             print(f"  (replay mode: showing week {args.replay_week} as live; rosters and transactions left alone)")
     return 1 if sync.failed else 0

@@ -898,34 +898,6 @@ declare c league_config; cur int;
 begin
   select * into c from league_config;
   if not c.live then return; end if;
-  select coalesce(max(period) filter (where start_date <= _today()), 1) into cur from own_periods where year = c.year;
-  insert into seasons (year, league_name, num_teams, categories, source)
-    values (c.year, 'League of Dreams', 12, array['R','HR','RBI','SB','AVG','OPS','W','L','SV','K','ERA','WHIP'], 'site')
-    on conflict (year) do nothing;
-  update seasons set is_current = (year = c.year) where is_current is distinct from (year = c.year);
-  update seasons set current_period = cur, source = 'site' where year = c.year;
-  insert into periods select * from own_periods where year = c.year
-    on conflict (year, period) do update set label = excluded.label, start_date = excluded.start_date,
-      end_date = excluded.end_date, is_playoffs = excluded.is_playoffs;
-  delete from matchups m where year = c.year and not exists (select 1 from own_matchups o where 'site:' || o.id = m.fantrax_matchup_id);
-  insert into matchups (year, period, stage, home_id, away_id, home_w, home_l, home_t, home_stats, away_stats, winner_id, source, fantrax_matchup_id, status)
-    select year, period, stage, home_id, away_id, home_w, home_l, home_t, home_stats, away_stats, winner_id, 'site', 'site:' || id, status
-    from own_matchups where year = c.year
-    on conflict (year, period, fantrax_matchup_id) where fantrax_matchup_id is not null do update set
-      home_w = excluded.home_w, home_l = excluded.home_l, home_t = excluded.home_t, home_stats = excluded.home_stats,
-      away_stats = excluded.away_stats, winner_id = excluded.winner_id, status = excluded.status;
-  delete from team_seasons where year = c.year;
-  insert into team_seasons (year, franchise_id, manager_id, manager_label, team_name, place, wins, losses, ties, finish, playoff_seed, stats, source)
-    select s.year, s.franchise_id, p.manager_id, coalesce(p.manager_label, f.name), f.name, s.place, s.wins, s.losses, s.ties, s.finish, s.playoff_seed, s.stats, 'site'
-    from own_standings s join franchises f on f.id = s.franchise_id
-    left join lateral (select manager_id, manager_label from team_seasons t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) p on true
-    where s.year = c.year;
-  insert into fantrax_teams (league_id, team_id, year, franchise_id, name, short_name, logo_url)
-    select 'site', c.year || '-' || f.id, c.year, f.id, f.name, coalesce(f.short_name, l.short_name), l.logo_url from franchises f
-    left join lateral (select short_name, logo_url from fantrax_teams t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) l on true
-    where f.active
-    on conflict (league_id, team_id) do update set name = excluded.name;
-  delete from fantrax_teams where year = c.year and league_id <> 'site';
   delete from rosters where year = c.year;
   insert into rosters (year, franchise_id, player_id, name, positions, slot, status, mlb_team, headshot_url, stats)
     select c.year, s.franchise_id, 'mlb:' || p.id, p.name, array_to_string(p.positions || p.extra_positions, ','), s.slot,
@@ -936,7 +908,38 @@ begin
     join players p on p.id = s.player_id join lineup_slots l on l.slot = s.slot
     where exists (select 1 from roster_spots r where r.player_id = p.id and r.franchise_id = f.id)
     order by f.id, l.sort, p.name;
-  perform apply_record_overrides();
+  -- The finished season stays on the front page until two weeks before opening day.
+  if _today() >= (select min(start_date) - 14 from own_periods where year = c.year) then
+    select coalesce(max(period) filter (where start_date <= _today()), 1) into cur from own_periods where year = c.year;
+    insert into seasons (year, league_name, num_teams, categories, source)
+      values (c.year, 'League of Dreams', 12, array['R','HR','RBI','SB','AVG','OPS','W','L','SV','K','ERA','WHIP'], 'site')
+      on conflict (year) do nothing;
+    update seasons set is_current = (year = c.year) where is_current is distinct from (year = c.year);
+    update seasons set current_period = cur, source = 'site' where year = c.year;
+    insert into periods select * from own_periods where year = c.year
+      on conflict (year, period) do update set label = excluded.label, start_date = excluded.start_date,
+        end_date = excluded.end_date, is_playoffs = excluded.is_playoffs;
+    delete from matchups m where year = c.year and not exists (select 1 from own_matchups o where 'site:' || o.id = m.fantrax_matchup_id);
+    insert into matchups (year, period, stage, home_id, away_id, home_w, home_l, home_t, home_stats, away_stats, winner_id, source, fantrax_matchup_id, status)
+      select year, period, stage, home_id, away_id, home_w, home_l, home_t, home_stats, away_stats, winner_id, 'site', 'site:' || id, status
+      from own_matchups where year = c.year
+      on conflict (year, period, fantrax_matchup_id) where fantrax_matchup_id is not null do update set
+        home_w = excluded.home_w, home_l = excluded.home_l, home_t = excluded.home_t, home_stats = excluded.home_stats,
+        away_stats = excluded.away_stats, winner_id = excluded.winner_id, status = excluded.status;
+    delete from team_seasons where year = c.year;
+    insert into team_seasons (year, franchise_id, manager_id, manager_label, team_name, place, wins, losses, ties, finish, playoff_seed, stats, source)
+      select s.year, s.franchise_id, p.manager_id, coalesce(p.manager_label, f.name), f.name, s.place, s.wins, s.losses, s.ties, s.finish, s.playoff_seed, s.stats, 'site'
+      from own_standings s join franchises f on f.id = s.franchise_id
+      left join lateral (select manager_id, manager_label from team_seasons t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) p on true
+      where s.year = c.year;
+    insert into fantrax_teams (league_id, team_id, year, franchise_id, name, short_name, logo_url)
+      select 'site', c.year || '-' || f.id, c.year, f.id, f.name, coalesce(f.short_name, l.short_name), l.logo_url from franchises f
+      left join lateral (select short_name, logo_url from fantrax_teams t where t.franchise_id = f.id and t.year < c.year order by year desc limit 1) l on true
+      where f.active
+      on conflict (league_id, team_id) do update set name = excluded.name;
+    delete from fantrax_teams where year = c.year and league_id <> 'site';
+    perform apply_record_overrides();
+  end if;
   insert into sync_status (dataset, last_attempt, last_success, ok, message)
     select x, now(), now(), true, 'Scored on this site' from unnest(array['matchups','rosters','transactions','trades','draft_picks']) x
     on conflict (dataset) do update set last_attempt = now(), last_success = now(), ok = true, message = excluded.message;

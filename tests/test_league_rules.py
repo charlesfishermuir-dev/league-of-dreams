@@ -1,0 +1,366 @@
+"""Every league rule, tried against a real (throwaway) database.
+
+  TEST_TEMPLATE_URL=postgresql://postgres@127.0.0.1:PORT/dbname .venv/bin/python -m unittest tests.test_league_rules
+
+The named database must hold the migrations, players and imported rosters (scripts/live.py, scripts/import_rosters.py).
+Each test runs in a transaction that is rolled back. Skipped when TEST_TEMPLATE_URL isn't set.
+"""
+import json
+import os
+import unittest
+from datetime import date
+
+import psycopg
+
+URL = os.environ.get("TEST_TEMPLATE_URL", "")
+
+
+@unittest.skipUnless("127.0.0.1" in URL or "localhost" in URL, "needs a local TEST_TEMPLATE_URL")
+class Rules(unittest.TestCase):
+    def setUp(self):
+        self.c = psycopg.connect(URL)
+        self.q("insert into team_managers values ('a@x.co', 2), ('b@x.co', 5), ('z@x.co', 1)")
+        self.q("create table test_clock (at timestamptz)")
+        self.q("insert into test_clock values (now())")
+        self.q("create or replace function _now() returns timestamptz language sql stable security definer as $$ select at from public.test_clock $$")
+        self.clock("2027-04-13 09:00")  # a Tuesday morning, Central
+        self.q("update league_config set lineups_open = true, claims_open = true, trades_open = true")
+        # A tidy team for each manager: known hitters and pitchers, all healthy.
+        self.q("delete from roster_spots where franchise_id in (1, 2, 5)")
+        self.q("delete from lineup_days where franchise_id in (1, 2, 5)")
+        self.q("insert into lineup_days values (1, '2027-04-01'), (2, '2027-04-01'), (5, '2027-04-01')")
+        self.q("update players set on_il = false")
+        free = "select id from players p where level = 1 and team_id is not null and not exists (select 1 from roster_spots r where r.player_id = p.id)"
+        pool = lambda extra, n: [r[0] for r in self.q(f"{free} and {extra} order by id limit {n}")]
+        self.c1b = pool("positions = '{1B}'", 6)
+        self.of = pool("positions = '{OF}'", 14)
+        self.sp = pool("positions = '{SP}'", 12)
+        self.rp = pool("positions = '{RP}'", 12)
+        self.a = self.c1b[:2] + self.of[:5] + self.sp[:3] + self.rp[:2]
+        self.b = self.c1b[2:4] + self.of[5:9] + self.sp[3:6] + self.rp[2:5]
+        self.free = [self.c1b[4], self.c1b[5], *self.of[9:14], *self.sp[6:], *self.rp[5:]]
+        for team, ps in ((2, self.a), (5, self.b)):
+            for p in ps:
+                self.q("insert into roster_spots (player_id, franchise_id, how) values (%s, %s, 'test')", p, team)
+                self.q("insert into lineup_spots values (%s, '2027-04-01', %s, 'BN')", team, p)
+        self.q("delete from mlb_games where day between '2027-04-12' and '2027-04-20'")
+
+    def tearDown(self):
+        self.c.rollback()
+        self.c.close()
+
+    # ---------- tools ----------
+    def q(self, sql, *args):
+        cur = self.c.execute(sql, args)
+        return cur.fetchall() if cur.description else None
+
+    def one(self, sql, *args):
+        r = self.q(sql, *args)
+        return r[0][0] if r else None
+
+    def clock(self, central):
+        self.q("update test_clock set at = %s::timestamp at time zone 'America/Chicago'", central)
+
+    def as_(self, email, sql, *args):
+        """Run as a signed-in person, with only the rights the website has. Returns the first value."""
+        self.q("savepoint s")
+        try:
+            self.q("select set_config('request.jwt.claims', %s, true)", json.dumps({"email": email, "role": "authenticated"} if email else {"role": "anon"}))
+            self.q("set local role " + ("authenticated" if email else "anon"))
+            return self.one(sql, *args)
+        except psycopg.Error:
+            self.q("rollback to s")
+            raise
+        finally:
+            self.q("reset role")
+            self.q("select set_config('request.jwt.claims', '', true)")
+
+    def refuse(self, words, *call):
+        with self.assertRaises(psycopg.Error) as e:
+            self.as_(*call)
+        self.assertRegex(str(e.exception), words)
+
+    def lineup(self, who, team, day, slots):
+        return self.as_(who, "select set_lineup(%s, %s, %s)", team, day, json.dumps({str(k): v for k, v in slots.items()}))
+
+    def slot(self, team, day, player):
+        return self.one("select slot from lineup_spots where franchise_id = %s and player_id = %s and day = _lineup_day(%s, %s)", team, player, team, day)
+
+    def game(self, player, start, state="Preview", detail="Scheduled"):
+        self.q("""insert into mlb_games (pk, day, start_at, state, detail, home_team, away_team)
+                  select %s, left(%s, 10)::date, %s::timestamp at time zone 'America/Chicago', %s, %s, team_id, 0 from players where id = %s""",
+               900000 + self.one("select count(*)::int from mlb_games where pk >= 900000"), start, start, state, detail, player)
+
+    # ---------- who can do what ----------
+    def test_only_your_own_team(self):
+        self.refuse("your own team", "b@x.co", "select drop_player(2, %s)", self.a[0])
+        self.refuse("your own team", "stranger@x.co", "select drop_player(2, %s)", self.a[0])
+        self.refuse("your own team", "boss@test.local", "select drop_player(2, %s)", self.a[0])
+        self.refuse("permission denied", None, "select drop_player(2, %s)", self.a[0])
+
+    def test_no_back_doors(self):
+        for fn in ("_leave_team(%s, 2, '2027-04-13')", "_join_team(%s, 5, '2027-04-13', 'x')", "_make_pick(%s, null)", "_publish()", "draft_tick()"):
+            self.refuse("permission denied", "a@x.co", f"select {fn}", *([self.a[0]] if "%s" in fn else []))
+        for table in ("league_config", "roster_spots", "lineup_spots", "players", "own_matchups", "pick_assets"):
+            self.as_("a@x.co", f"delete from {table}")
+            self.assertGreater(self.one(f"select count(*) from {table}") if table != "own_matchups" else 1, 0)
+            self.refuse("row-level security", "a@x.co", f"insert into {table} select * from {table} limit 1") if table not in ("own_matchups",) else None
+        for call in ("go_live(true)", "finalize_keepers()", "run_draft('start')", "decide_trade(1, true)", "set_manager('a@x.co', 5)",
+                     "save_league_config('{}')", "force_move(1, 2, 'x')", "create_season('2027-03-24', '2027-07-12')"):
+            self.refuse("Only the commissioner", "a@x.co", f"select {call}")
+
+    def test_private_things_stay_private(self):
+        self.assertEqual(self.as_("a@x.co", "select count(*) from team_managers"), 0)
+        self.as_("a@x.co", "select save_queue(2, %s)", self.free[:3])
+        self.as_("a@x.co", "select save_keepers(2, %s)", self.a[:3])
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
+        for who, seen in (("a@x.co", (3, 3, 1)), ("b@x.co", (0, 0, 1)), ("z@x.co", (0, 0, 0)), (None, (0, 0, 0))):
+            got = tuple(self.as_(who, s, *a) for s, a in (("select count(*) from draft_queue", ()), ("select count(*) from keepers", ()),
+                                                         ("select count(*) from trades where id = %s", (t,))))
+            self.assertEqual(got, seen, who)
+
+    # ---------- lineups ----------
+    def test_positions_and_slot_limits(self):
+        first, second = self.a[:2]
+        self.lineup("a@x.co", 2, "2027-04-13", {first: "1B", second: "INF", self.a[2]: "OF", self.a[3]: "UT", self.a[7]: "SP", self.a[8]: "P", self.a[10]: "RP"})
+        for player, slot in ((first, "OF"), (first, "2B"), (first, "SP"), (self.a[7], "UT"), (self.a[7], "RP"), (self.a[10], "SP"), (first, "XX")):
+            self.refuse("can't play", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(player): slot}))
+        self.refuse("Too many players at 1B", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(second): "1B"}))
+        self.refuse("isn't on your team", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(self.b[0]): "1B"}))
+
+    def test_lineup_carries_forward_and_past_is_closed(self):
+        p = self.a[0]
+        self.lineup("a@x.co", 2, "2027-04-15", {p: "UT"})
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "1B"})
+        self.assertEqual([self.slot(2, d, p) for d in ("2027-04-12", "2027-04-13", "2027-04-14", "2027-04-15", "2027-05-01")], ["BN", "1B", "1B", "UT", "UT"])
+        self.refuse("day is over", "a@x.co", "select set_lineup(2, '2027-04-12', %s)", json.dumps({str(p): "1B"}))
+
+    def test_locks_one_minute_before_the_game(self):
+        p, other = self.a[0], self.a[2]
+        self.game(p, "2027-04-13 13:10")
+        self.clock("2027-04-13 13:08:59")
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "1B"})
+        self.clock("2027-04-13 13:09:00")
+        self.refuse("locked", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(p): "BN"}))
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "1B", other: "OF"})  # unchanged locked player is fine
+        self.lineup("a@x.co", 2, "2027-04-14", {p: "BN"})               # tomorrow is still open
+
+    def test_postponed_and_undecided_games_dont_lock(self):
+        p = self.a[0]
+        self.game(p, "2027-04-13 08:00", "Final", "Postponed")
+        self.q("insert into mlb_games (pk, day, start_at, state, home_team, away_team) select 800001, '2027-04-13', null, 'Preview', team_id, 0 from players where id = %s", p)
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "1B"})
+        self.q("update mlb_games set state = 'Live' where pk = 800001")
+        self.refuse("locked", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(p): "BN"}))
+
+    def test_injured_slot_needs_the_injured_list(self):
+        p = self.a[0]
+        self.refuse("injured list", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(p): "IL"}))
+        self.q("update players set on_il = true where id = %s", p)
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "IL"})
+        # Healthy again today: one day of grace, then pickups stop until he's moved.
+        self.season()
+        self.q("update players set on_il = false, il_ended_on = '2027-04-13' where id = %s", p)
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.clock("2027-04-14 09:00")
+        self.refuse("must leave the IL", "a@x.co", "select claim_player(2, %s)", self.free[1])
+        self.lineup("a@x.co", 2, "2027-04-14", {p: "BN"})
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[1])
+
+    # ---------- pickups ----------
+    def season(self):
+        self.as_("boss@test.local", "select create_season('2027-03-24', '2027-07-12')")
+
+    def test_claim_and_drop(self):
+        add, drop = self.free[0], self.a[0]
+        self.assertEqual(self.as_("a@x.co", "select claim_player(2, %s, %s)", add, drop), date(2027, 4, 13))
+        self.assertEqual((self.slot(2, "2027-04-13", add), self.slot(2, "2027-04-13", drop), self.slot(2, "2027-04-12", drop)), ("BN", None, "BN"))
+        self.refuse("already on a team", "b@x.co", "select claim_player(5, %s)", add)
+        self.as_("b@x.co", "select claim_player(5, %s)", drop)  # no waivers: free straight away
+        kinds = self.q("select type from transactions where fantrax_set_id like 'site:%%' and franchise_id = 2 order by type")
+        self.assertEqual([k[0] for k in kinds], ["claim", "drop"])
+
+    def test_moves_after_first_pitch_count_tomorrow(self):
+        add, drop = self.free[0], self.a[0]
+        self.lineup("a@x.co", 2, "2027-04-13", {drop: "1B"})
+        self.game(add, "2027-04-13 08:00", "Live")
+        self.game(drop, "2027-04-13 08:00", "Live")
+        self.assertEqual(self.as_("a@x.co", "select claim_player(2, %s, %s)", add, drop), date(2027, 4, 14))
+        self.assertEqual([self.slot(2, d, p) for d in ("2027-04-13", "2027-04-14") for p in (drop, add)], ["1B", None, None, "BN"])
+
+    def test_seven_pickups_a_week_reset_monday(self):
+        for p in self.free[:7]:
+            self.as_("a@x.co", "select claim_player(2, %s)", p)
+        self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
+        self.clock("2027-04-18 23:59")
+        self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
+        self.clock("2027-04-19 00:01")
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[7])
+
+    def test_roster_limit(self):
+        self.q("update league_config set max_roster = %s", len(self.a))
+        self.refuse("the limit is", "a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.as_("a@x.co", "select claim_player(2, %s, %s)", self.free[0], self.a[0])
+        # An IL slot makes room, and that room is needed back when he returns.
+        self.q("update players set on_il = true where id = %s", self.a[1])
+        self.lineup("a@x.co", 2, "2027-04-13", {self.a[1]: "IL"})
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[1])
+        self.refuse("the limit is", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(self.a[1]): "BN"}))
+
+    def test_closed_means_closed(self):
+        self.q("update league_config set lineups_open = false, claims_open = false, trades_open = false")
+        self.refuse("closed", "a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.refuse("closed", "a@x.co", "select drop_player(2, %s)", self.a[0])
+        self.refuse("aren't open", "a@x.co", "select set_lineup(2, '2027-04-13', '{}')")
+        self.refuse("closed", "a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
+
+    # ---------- trades ----------
+    def pick(self, owner, year=2028, rnd=1):
+        return self.one("select id from pick_assets where owner_id = %s and year = %s order by round = %s desc, id limit 1", owner, year, rnd)
+
+    def test_trade_from_offer_to_approval(self):
+        give, get, gp, tp = self.a[0], self.b[0], self.pick(2), self.pick(5, 2027)
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, %s, %s)", [give], [get], [gp], [tp])
+        self.refuse("isn't your trade", "z@x.co", "select answer_trade(%s, 'accept')", t)
+        self.refuse("can't be changed", "a@x.co", "select answer_trade(%s, 'accept')", t)
+        self.refuse("isn't waiting", "boss@test.local", "select decide_trade(%s, true)", t)
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.assertEqual(self.one("select franchise_id from roster_spots where player_id = %s", give), 2)  # nothing moves before approval
+        self.as_("boss@test.local", "select decide_trade(%s, true)", t)
+        self.assertEqual([self.one("select franchise_id from roster_spots where player_id = %s", p) for p in (give, get)], [5, 2])
+        self.assertEqual([self.one("select owner_id from pick_assets where id = %s", p) for p in (gp, tp)], [5, 2])
+        self.assertEqual(self.one("""select d.franchise_id from draft_picks d join pick_assets a on a.year = d.year and a.round = d.round
+                                     and a.origin_id = d.origin_franchise_id where a.id = %s""", tp), 2)
+        self.assertEqual(self.one("select count(*) from transactions where type = 'trade' and fantrax_set_id like 'site:%%'"), 4)
+
+    def test_trade_stops(self):
+        offer = ("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
+        t = self.as_(*offer)
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.as_("boss@test.local", "select decide_trade(%s, false)", t)
+        self.assertEqual(self.one("select status from trades where id = %s", t), "vetoed")
+        t = self.as_(*offer)
+        self.as_("a@x.co", "select drop_player(2, %s)", self.a[0])
+        self.refuse("any more", "b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.refuse("any more", "a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.b[1]], [self.b[0]])
+        self.refuse("Both teams", "a@x.co", "select propose_trade(2, 5, %s, '{}', '{}', '{}')", [self.a[1]])
+        self.refuse("twice", "a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[1], self.a[1]], [self.b[0]])
+        self.q("update league_config set trade_deadline = _now() - interval '1 second'")
+        self.refuse("deadline", "a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[1]], [self.b[0]])
+
+    def test_uneven_trade_needs_a_drop(self):
+        self.q("update league_config set max_roster = %s", len(self.b))
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", self.a[:2], [self.b[0]])
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.refuse("the limit is", "boss@test.local", "select decide_trade(%s, true)", t)
+        self.as_("a@x.co", "select answer_trade(%s, 'cancel')", t)
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", self.a[:2], [self.b[0]])
+        self.as_("b@x.co", "select answer_trade(%s, 'accept', %s)", t, [self.b[1]])
+        self.as_("boss@test.local", "select decide_trade(%s, true)", t)
+        self.assertIsNone(self.one("select franchise_id from roster_spots where player_id = %s", self.b[1]))
+
+    # ---------- keepers and draft ----------
+    def ready_to_draft(self):
+        self.refuse("haven't saved", "boss@test.local", "select finalize_keepers()")
+        self.refuse("keepers final", "boss@test.local", "select run_draft('start')")
+        self.q("insert into keepers select 2027, franchise_id, player_id from (select *, row_number() over (partition by franchise_id order by player_id) n from roster_spots) x where n <= 21 and franchise_id not in (2)")
+        self.q("insert into keeper_lists select 2027, id from franchises where active and id <> 2")
+        self.as_("a@x.co", "select save_keepers(2, %s)", self.a[:4])
+        self.as_("boss@test.local", "select finalize_keepers()")
+        self.assertEqual(self.one("select count(*) from roster_spots where franchise_id = 2"), 4)
+        self.assertEqual(self.one("select max(n) from (select count(*) n from roster_spots group by franchise_id) x"), 21)
+        self.refuse("already final", "a@x.co", "select save_keepers(2, %s)", self.a[:1])
+        self.clock("2027-02-07 09:00")
+        self.as_("boss@test.local", "select run_draft('start')")
+
+    def test_keeper_limits(self):
+        self.q("update league_config set max_keepers = 2")
+        self.refuse("up to 2", "a@x.co", "select save_keepers(2, %s)", self.a[:3])
+        self.refuse("on your team", "a@x.co", "select save_keepers(2, %s)", [self.b[0]])
+        self.q("update league_config set keeper_deadline = _now()")
+        self.refuse("deadline", "a@x.co", "select save_keepers(2, %s)", self.a[:1])
+
+    def test_draft(self):
+        self.ready_to_draft()
+        on_clock = lambda: self.q("select d.pick, d.franchise_id from draft_room r join draft_picks d on d.year = r.year and d.pick = r.current_pick")[0]
+        self.q("update draft_picks set franchise_id = case pick when 1 then 2 when 2 then 5 else 2 end where year = 2027 and pick <= 3")
+        self.assertEqual(on_clock(), (1, 2))
+        self.refuse("isn't your pick", "b@x.co", "select draft_player(5, %s)", self.free[0])
+        self.refuse("closed during the draft", "a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.refuse("already on a team", "a@x.co", "select draft_player(2, %s)", self.a[0])
+        self.as_("a@x.co", "select draft_player(2, %s)", self.free[0])
+        self.assertEqual(on_clock(), (2, 5))
+        # Team 5's time runs out: the first player in its queue who is still available is taken.
+        self.as_("b@x.co", "select save_queue(5, %s)", self.free[1:3])
+        self.q("insert into draft_queue values (5, %s, 0)", self.free[0])
+        self.clock("2027-02-07 20:59")
+        self.q("select draft_tick()")
+        self.assertEqual(on_clock()[0], 2)
+        self.clock("2027-02-07 21:00")
+        self.q("select draft_tick()")
+        self.assertEqual(on_clock(), (3, 2))
+        self.assertEqual(self.one("select player_id from draft_picks where year = 2027 and pick = 2"), self.free[1])
+        # An empty queue just waits, and the commissioner can undo, skip or pick for a team.
+        self.clock("2027-02-09 21:00")
+        self.q("select draft_tick()")
+        self.assertEqual(on_clock()[0], 3)
+        self.as_("boss@test.local", "select run_draft('undo')")
+        self.assertEqual(on_clock()[0], 2)
+        self.assertIsNone(self.one("select franchise_id from roster_spots where player_id = %s", self.free[1]))
+        self.as_("boss@test.local", "select run_draft('skip')")
+        self.as_("boss@test.local", "select draft_for_team(%s)", self.free[2])
+        self.assertEqual(on_clock()[0], 4)
+        for n in range(4, 61):
+            self.as_("boss@test.local", "select run_draft('skip')")
+        self.assertEqual(self.one("select status from draft_room"), "done")
+
+    def test_draft_clock_sleeps_at_night(self):
+        end = lambda s, h=12: str(self.one("select _pick_deadline(%s::timestamp at time zone 'America/Chicago', %s) at time zone 'America/Chicago'", s, h))
+        self.assertEqual(end("2027-02-07 09:00"), "2027-02-07 21:00:00")
+        self.assertEqual(end("2027-02-07 15:00"), "2027-02-08 12:00:00")
+        self.assertEqual(end("2027-02-07 23:30"), "2027-02-08 19:00:00")
+        self.assertEqual(end("2027-02-07 03:00", 40), "2027-02-09 17:00:00")
+        self.assertEqual(end("2027-03-13 21:00", 2), "2027-03-14 08:00:00")  # the night the clocks change
+
+    # ---------- season ----------
+    def test_schedule(self):
+        self.season()
+        self.assertEqual(self.one("select count(*) from own_matchups where year = 2027"), 132)
+        self.assertEqual(self.q("""select min(n), max(n), min(h), max(h) from (select count(*) n, count(*) filter (where home_id = f.id) h from franchises f
+            join own_matchups m on f.id in (home_id, away_id) and m.year = 2027 group by f.id) x""")[0][:2], (22, 22))
+        self.assertEqual(self.q("select distinct count(*) from own_matchups where year = 2027 group by least(home_id, away_id), greatest(home_id, away_id)"), [(2,)])
+        self.assertEqual(self.q("select distinct count(distinct t) from own_matchups m, unnest(array[home_id, away_id]) t where year = 2027 group by period"), [(12,)])
+        p = {r[0]: r[1:] for r in self.q("select period, start_date, end_date from own_periods where year = 2027")}
+        self.assertEqual((p[1], p[2][0], p[16], p[24]), ((date(2027, 3, 24), date(2027, 4, 4)), date(2027, 4, 5), (date(2027, 7, 12), date(2027, 7, 25)), (date(2027, 9, 13), date(2027, 9, 19))))
+        self.refuse("start on a Monday", "boss@test.local", "select create_season('2027-03-24', '2027-07-13')")
+
+    def test_commissioner_fixes_are_logged_and_only_touch_one_day(self):
+        p = self.a[0]
+        self.refuse("reason", "boss@test.local", "select force_slot(2, '2027-04-10', %s, '1B', '')", p)
+        self.as_("boss@test.local", "select force_slot(2, '2027-04-10', %s, '1B', 'site was down')", p)
+        self.assertEqual([self.slot(2, d, p) for d in ("2027-04-09", "2027-04-10", "2027-04-11")], ["BN", "1B", "BN"])
+        self.as_("boss@test.local", "select force_move(%s, 5, 'agreed fix')", p)
+        self.assertEqual(self.one("select count(*) from league_log where detail ->> 'reason' is not null"), 2)
+
+    def test_switching_over(self):
+        before = self.q("select * from matchups order by id"), self.q("select * from team_seasons order by id")
+        self.refuse("schedule first", "boss@test.local", "select go_live(true)")
+        self.season()
+        self.q("insert into own_standings (year, franchise_id, place, wins, losses, ties) select 2027, id, row_number() over (order by id), 0, 0, 0 from franchises where active")
+        self.q("insert into roster_spots (player_id, franchise_id, how) values (%s, 1, 'test')", self.free[0])
+        self.clock("2027-02-01 09:00")
+        self.as_("boss@test.local", "select go_live(true)")
+        self.assertEqual(self.one("select max(year) from seasons where is_current"), 2026)
+        self.assertGreater(self.one("select count(*) from rosters where year = 2027"), 200)
+        self.clock("2027-03-12 09:00")
+        self.q("select _publish()")
+        self.q("select _publish()")
+        self.assertEqual(self.q("select year, current_period from seasons where is_current"), [(2027, 1)])
+        self.assertEqual(self.one("select count(*) from matchups where year = 2027"), 132)
+        self.assertEqual(self.one("select count(*) from team_seasons where year = 2027 and manager_label <> team_name"), 12)
+        after = self.q("select * from matchups where year < 2027 order by id"), self.q("select * from team_seasons where year < 2027 order by id")
+        self.assertEqual(before, after)
+
+
+if __name__ == "__main__":
+    unittest.main()

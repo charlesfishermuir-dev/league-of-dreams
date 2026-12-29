@@ -1,0 +1,33 @@
+# Our own scoring: reads MLB's stats feed and updates matchups and standings.
+# During games one run stays on and refreshes every minute, so GitHub's late or skipped timers don't matter much.
+# Times are UTC.
+name: League scoring
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * 3-10 *"   # every 15 min, March-October; ends quickly when no games are on
+    - cron: "11 11 * 1,2,11,12 *"     # once a day in winter (players, positions)
+  workflow_dispatch:
+
+concurrency:
+  group: league-scoring
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Score
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python scripts/live.py --loop 330
