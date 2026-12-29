@@ -37,7 +37,8 @@ def schedule(start: str, end: str) -> list[dict]:
     """Regular-season games between two dates (YYYY-MM-DD), one entry per game id and date."""
     data = get("schedule", sportId=1, gameType="R", startDate=start, endDate=end)
     return [{"pk": g["gamePk"], "date": g["officialDate"], "start": g["gameDate"],
-             "state": g["status"]["abstractGameState"], "detail": g["status"]["detailedState"]}
+             "tbd": g["status"].get("startTimeTBD", False), "state": g["status"]["abstractGameState"],
+             "detail": g["status"]["detailedState"], "home": g["teams"]["home"]["team"]["id"], "away": g["teams"]["away"]["team"]["id"]}
             for d in data["dates"] for g in d["games"]]
 
 
@@ -56,3 +57,40 @@ def boxscore(pk: int) -> list[dict]:
             if line["bat"] or line["pit"]:
                 out.append(line)
     return out
+
+
+SHOW_HIT = {"atBats": "AB", "runs": "R", "homeRuns": "HR", "rbi": "RBI", "stolenBases": "SB", "avg": "AVG", "ops": "OPS"}
+SHOW_PIT = {"inningsPitched": "IP", "wins": "W", "losses": "L", "saves": "SV", "strikeOuts": "K", "era": "ERA", "whip": "WHIP"}
+
+
+def players(season: int, sport: int) -> list[dict]:
+    """Everyone listed at one level (1 = MLB, 11 = AAA, 12 = AA, 13 = A+, 14 = A). Empty before a season's lists exist."""
+    return get(f"sports/{sport}/players", season=season).get("people", [])
+
+
+def organizations(season: int) -> dict[int, dict]:
+    """Every club, majors and minors -> its MLB organization {'id', 'abbr'}."""
+    majors = {t["id"]: {"id": t["id"], "abbr": t["abbreviation"]} for t in get("teams", sportId=1, season=season)["teams"]}
+    if len(majors) != 30:
+        raise MlbError(f"Expected 30 MLB teams, got {len(majors)}")
+    out = dict(majors)
+    for t in get("teams", sportIds="11,12,13,14", season=season).get("teams", []):
+        if t.get("parentOrgId") in majors:
+            out[t["id"]] = majors[t["parentOrgId"]]
+    return out
+
+
+def forty_man(team: int) -> list[tuple[int, str]]:
+    """(player id, status code) for one club's 40-man roster, e.g. 'A', 'D10', 'D60'."""
+    return [(r["person"]["id"], r["status"]["code"]) for r in get(f"teams/{team}/roster", rosterType="40Man").get("roster", [])]
+
+
+def season_stats(season: int, group: str) -> list[dict]:
+    """Every player's season line ('hitting', 'pitching') or line per position ('fielding')."""
+    out: list[dict] = []
+    while True:
+        data = get("stats", stats="season", group=group, season=season, sportId=1, gameType="R", playerPool="ALL", limit=2000, offset=len(out))
+        rows = data["stats"][0]["splits"] if data.get("stats") else []
+        out += rows
+        if len(rows) < 2000:
+            return out
