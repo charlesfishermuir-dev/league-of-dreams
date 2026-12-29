@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
 import { SiteNav } from "@/components/site-nav";
 import { loadConfig } from "@/lib/league";
 import "./globals.css";
@@ -42,7 +42,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans antialiased">
         <a href="#main" className="skip">Skip to content</a>
         <header className="site-head">
-          <Link href="/" className="site-logo"><Logo kind="moon" main="#fff" accent="#111316" ground="#111316" /></Link>
+          <Link href="/" className="site-logo" aria-label="League of Dreams home">
+            <Image src="/league-badge.png" alt="" width={496} height={244} sizes="90px" priority />
+            <span className="big">League of Dreams</span>
+          </Link>
           <SiteNav items={nav} />
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>

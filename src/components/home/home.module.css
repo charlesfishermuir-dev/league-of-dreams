@@ -9,7 +9,7 @@
 .champ > img { position: absolute; left: 0; top: 0; width: 46%; height: 100%; object-fit: var(--f); object-position: var(--p); background: var(--b); clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); }
 .champ > div { position: relative; margin-left: 41%; padding: 40px clamp(16px, 3vw, 44px) 40px 0; }
 .year { font-size: clamp(32px, 4vw, 62px); color: var(--t); }
-.champName { font-size: clamp(72px, 11.4vw, 196px); margin: 10px 0 20px; }
+.champName { --max: clamp(72px, 11.4vw, 196px); margin: 10px 0 20px; }
 .how { font-size: clamp(19px, 1.8vw, 25px); font-weight: 700; max-width: 27em; line-height: 1.35; }
 
 .weekHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; padding: 26px clamp(16px, 3vw, 44px) 18px; }
@@ -25,8 +25,8 @@
 .picks a { display: flex; flex-direction: column; height: 100%; background: var(--c); color: var(--i); }
 .picks b { font-size: 52px; padding: 10px 10px 8px; }
 .picks img { width: 100%; aspect-ratio: 3 / 4; object-fit: var(--f); object-position: var(--p); background: var(--b); }
-.picks span { padding: 12px 8px 16px 10px; }
-.picks strong { display: block; font-size: 21px; font-weight: 800; }
+.picks span { margin: 12px 6px 16px 10px; }
+.picks strong { --max: 21px; display: block; font-weight: 800; }
 .picks small { display: block; font-size: 14px; line-height: 1.25; margin-top: 6px; }
 .picks a:hover strong { text-decoration: underline; }
 
@@ -62,8 +62,13 @@
 .moves li { break-inside: avoid; border-top: 1px solid var(--color-line); padding: 12px 0; }
 .moves span { color: var(--color-mute); }
 
-@media (max-width: 1000px) {
+/* Below this, twelve across squeezes the names: use two rows of six. */
+@media (max-width: 1399px) {
   .picks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .picks img { aspect-ratio: 5 / 4; }
+  .picks strong { --max: 26px; }
+}
+@media (max-width: 1000px) {
   .stars ul { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
@@ -71,14 +76,14 @@
   .champ { display: block; min-height: 0; }
   .champ > img { position: static; width: 100%; height: 300px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 84%); }
   .champ > div { margin: -26px 0 0; padding: 0 16px 24px; }
-  .champName { font-size: clamp(60px, 20vw, 120px); margin: 8px 0 14px; }
+  .champName { --max: clamp(60px, 20vw, 120px); margin: 8px 0 14px; }
   /* Phones: the first round reads down the page like a real draft board. */
   .picks { grid-template-columns: 1fr; }
   .picks a { flex-direction: row; align-items: center; min-height: 72px; }
   .picks b { width: 62px; font-size: 44px; text-align: center; padding: 0 0 4px; }
   .picks img { width: 72px; aspect-ratio: auto; align-self: stretch; contain: size; height: auto; }
-  .picks span { padding: 8px 12px; }
-  .picks strong { font-size: 25px; }
+  .picks span { flex: 1; margin: 8px 12px; }
+  .picks strong { --max: 25px; }
   .picks small { margin-top: 2px; font-size: 15px; }
   .trophy { grid-template-columns: 1fr; }
   .cup { height: 460px; }

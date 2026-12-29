@@ -7,6 +7,7 @@ import { UpdatedLine } from "@/components/live";
 import { champions, fmtRecord, managerTotals, type History, type Matchup } from "@/lib/history";
 import { bigHeadshot, fmtDateRange, fmtDay, loadCurrentSeason, loadRecentTransactions, loadRoster, standingsRows, type RosterPlayer, type Transaction } from "@/lib/live";
 import { loadDraftPicks, loadLotterySchedule, MINUTE_OLD, ROUNDS, type DraftPick } from "@/lib/draft";
+import { fit } from "@/lib/fit";
 import { loadConfig } from "@/lib/league";
 import { excerpt, fmtNewsDate, loadNews } from "@/lib/news";
 import { leagueView, paint, teamLook } from "@/lib/teams";
@@ -95,8 +96,10 @@ function Champion({ h, matchups, categories }: { h: History; matchups: Matchup[]
       <Link href={`/teams/${champ.slug}`} className={c.champ} style={paint(champ)}>
         {champ.logo && <Image src={champ.logo} alt="" width={900} height={900} sizes="(max-width: 760px) 100vw, 46vw" priority />}
         <div>
+          <div className="fit-box">
           <p className={`big ${c.year}`}>{v.championYear} champions</p>
-          <p className={`big ${c.champName}`}>{champ.name}</p>
+          <p className={`big fit ${c.champName}`} style={fit(champ.name)}>{champ.name}</p>
+          </div>
           <p className={c.how}>
             {loser && <>{champ.manager}&apos;s team beat {loser} <span className="whitespace-nowrap">{w}-{l}{final.home_t ? `-${final.home_t}` : ""}</span> in the championship. </>}
             {v.streak > 1 && `That makes ${v.streak} in a row.`}
@@ -139,7 +142,7 @@ function NextDraft({ h, year, picks, keepers, deadline }: { h: History; year: nu
               <Link href={`/teams/${f.slug}`}>
                 <b className="big">{p.pick}</b>
                 {look.logo && <Image src={look.logo} alt="" width={240} height={240} sizes="200px" />}
-                <span><strong className="big">{f.name}</strong>{via && <small>from {via}</small>}</span>
+                <span className="fit-box"><strong className="big fit" style={fit(f.name)}>{f.name}</strong>{via && <small>from {via}</small>}</span>
               </Link>
             </li>
           );

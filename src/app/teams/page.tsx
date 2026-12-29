@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { fit } from "@/lib/fit";
 import { fmtPct, fmtRecord, loadHistory } from "@/lib/history";
 import { leagueView, paint, type TeamView } from "@/lib/teams";
 import c from "./teams.module.css";
@@ -27,8 +28,10 @@ export default async function TeamsPage() {
         <Link href={`/teams/${champ.slug}`} className={c.champ} style={paint(champ)}>
           {champ.logo && <Image src={champ.logo} alt="" width={900} height={900} sizes="(max-width: 760px) 100vw, 50vw" priority />}
           <div className={c.lead}>
+            <div className="fit-box">
             <p className={c.reign}>{v.streak > 1 ? `Champions ${v.streak} years running` : `${v.championYear} champions`}</p>
-            <h2>{champ.name}</h2>
+            <h2 className="fit" style={fit(champ.name)}>{champ.name}</h2>
+            </div>
             <p className={c.fact}>{champ.fact}</p>
             <Flags t={champ} />
           </div>
@@ -45,8 +48,8 @@ export default async function TeamsPage() {
       {winners.map((t) => (
         <Link key={t.slug} href={`/teams/${t.slug}`} className={`${c.bar} ${t.titles.length >= 3 ? c.tall : ""}`} style={paint(t)}>
           {t.logo && <Image src={t.logo} alt="" width={420} height={420} sizes="(max-width: 760px) 34vw, 300px" />}
-          <div className={c.body}>
-            <h3>{t.name}</h3>
+          <div className={`fit-box ${c.body}`}>
+            <h3 className="fit" style={fit(t.name)}>{t.name}</h3>
             <p className={c.who}>{t.manager} <span>{fmtRecord(t.w, t.l, t.t)}, {fmtPct(t.pct)}</span></p>
             <p className={c.line}>{t.fact}</p>
           </div>
@@ -59,8 +62,8 @@ export default async function TeamsPage() {
         {hungry.map((t) => (
           <Link key={t.slug} href={`/teams/${t.slug}`} className={`${c.bar} ${c.half}`} style={paint(t)}>
             {t.logo && <Image src={t.logo} alt="" width={420} height={420} sizes="(max-width: 760px) 34vw, 240px" />}
-            <div className={c.body}>
-              <h3>{t.name}</h3>
+            <div className={`fit-box ${c.body}`}>
+              <h3 className="fit" style={fit(t.name)}>{t.name}</h3>
               <p className={c.who}>{t.manager} <span>{fmtRecord(t.w, t.l, t.t)}, {fmtPct(t.pct)}</span></p>
               <p className={c.line}>{t.fact}</p>
             </div>

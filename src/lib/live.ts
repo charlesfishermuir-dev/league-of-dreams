@@ -105,8 +105,11 @@ export type StandingRow = {
   streak: string;
   catFor: number;
   catAgainst: number;
-  lastWeek: { result: "W" | "L" | "T"; score: string; opponentId: number } | null;
+  lastWeek: WeekResult | null;
+  /** Every finished regular-season week, in order. */
+  weeks: WeekResult[];
 };
+export type WeekResult = { period: number | null; result: "W" | "L" | "T"; score: string; opponentId: number };
 
 export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): StandingRow[] {
   const regular = matchups.filter((m) => m.stage === "regular" && m.status === "final" && !m.all_play);
@@ -120,6 +123,7 @@ export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): Standin
       const isHome = m.home_id === ts.franchise_id;
       const [w, l] = isHome ? [m.home_w, m.home_l] : [m.home_l, m.home_w];
       return {
+        period: m.period,
         result: (m.winner_id === null ? "T" : m.winner_id === ts.franchise_id ? "W" : "L") as "W" | "L" | "T",
         score: `${w}-${l}${m.home_t ? `-${m.home_t}` : ""}`,
         opponentId: isHome ? m.away_id : m.home_id,
@@ -139,6 +143,7 @@ export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): Standin
       catFor: ts.wins + ts.ties / 2,
       catAgainst: ts.losses + ts.ties / 2,
       lastWeek: results.at(-1) ?? null,
+      weeks: results,
     };
   });
 }

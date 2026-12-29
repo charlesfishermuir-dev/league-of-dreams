@@ -17,7 +17,7 @@ const LOOKS: Record<string, Look> = {
   mongers:    { color: "#f6cf1c", ink: "#141414", trim: "#c8451b", pos: "50% 40%", logo: "/logos/mongers.webp" },
   gorillas:   { color: "#0b0b0b", ink: "#ffffff", trim: "#ffffff", pos: "50% 50%", logo: "/logos/gorillas.jpg" },
   legends:    { color: "#552583", ink: "#ffffff", trim: "#fdb927", pos: "52% 40%", logo: "/logos/legends.jpg" },
-  hitmen:     { color: "#b9bdc2", ink: "#111214", trim: "#111214", pos: "50% 50%", logo: "/logos/hitmen.jpg" },
+  hitmen:     { color: "#b9bdc2", ink: "#111214", trim: "#111214", pos: "50% 50%", logo: "/logos/hitmen.jpg", whole: "#17181a" },
   steamers:   { color: "#17557f", ink: "#ffffff", trim: "#f0d9a4", pos: "50% 50%", logo: "/logos/steamers.jpg", whole: "#0b1a30" },
   dawgs:      { color: "#cfa04a", ink: "#14192b", trim: "#14192b", pos: "50% 50%", logo: "/logos/dawgs.webp", whole: "#000000" },
   vulcans:    { color: "#262a78", ink: "#ffffff", trim: "#f0a63c", pos: "62% 22%", logo: "/logos/vulcans.webp" },
@@ -27,7 +27,7 @@ export const teamLook = (slug: string): Look => LOOKS[slug] ?? PLAIN;
 
 /** A team's colors as CSS variables, for any element that wears them. */
 export const paint = (t: Look) =>
-  ({ "--c": t.color, "--i": t.ink, "--t": t.trim, "--p": t.pos, "--f": t.whole ? "contain" : "cover", "--b": t.whole ?? "transparent" }) as React.CSSProperties;
+  ({ "--c": t.color, "--i": t.ink, "--t": t.trim, "--p": t.pos, "--f": t.whole ? "contain" : "cover", "--b": t.whole ?? "transparent", "--w": t.whole ? 1 : 0 }) as React.CSSProperties;
 
 export type TeamView = Look & {
   id: number; slug: string; name: string; manager: string; first: number; last: number; seasons: number;

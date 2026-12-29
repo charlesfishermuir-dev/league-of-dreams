@@ -13,16 +13,16 @@ export const revalidate = 3600;
 export default async function OpenGraphImage() {
   const [font, mark, h] = await Promise.all([
     readFile(path.join(process.cwd(), "src/app/fonts/BarlowCondensed-ExtraBoldItalic.ttf")), // OFL-licensed
-    readFile(path.join(process.cwd(), "src/app/icon.svg")),
+    readFile(path.join(process.cwd(), "public/league-badge.png")),
     loadHistory(),
   ]);
   const teams = leagueView(h).active;
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#111316", color: "#fff", fontFamily: "Barlow" }}>
-        <div style={{ display: "flex", flex: 1, alignItems: "center", padding: "0 64px" }}>
-          <img src={`data:image/svg+xml;base64,${mark.toString("base64")}`} width={330} height={330} alt="" />
-          <div style={{ display: "flex", flexDirection: "column", marginLeft: 56, fontSize: 188, lineHeight: 0.86 }}>
+        <div style={{ display: "flex", flex: 1, alignItems: "center", padding: "0 52px" }}>
+          <img src={`data:image/png;base64,${mark.toString("base64")}`} width={447} height={220} alt="" />
+          <div style={{ display: "flex", flexDirection: "column", marginLeft: 48, fontSize: 164, lineHeight: 0.86 }}>
             <div>LEAGUE OF</div><div>DREAMS</div>
           </div>
         </div>

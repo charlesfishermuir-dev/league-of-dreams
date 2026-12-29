@@ -1,6 +1,6 @@
 # League of Dreams design rules
 
-The look is **Broadcast**: a sports TV channel for twelve teams. Picked December 2026, with the **Night ball** logo.
+The look is **Broadcast**: a sports TV channel for twelve teams. Picked December 2026. The logo is the league's original badge (`public/league-badge.png`), kept by the commissioner's choice. Don't redraw or replace it.
 
 ## Ideas that lead every page
 1. **Team color and team logo are the pictures.** Solid blocks of team color, edge to edge. Take colors from `src/lib/teams.ts`, never from a new guess.
@@ -12,6 +12,7 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 ## Type
 - Headlines, names, scores: Barlow Condensed 800 italic, capitals, tight lines (`font-display`; class `.big`).
 - Everything else: Barlow 500 and 700. Never below 13px. Numbers in columns use `.num`.
+- Never split or cut off a word in a name. Use `fit()` from `src/lib/fit.ts`, which sizes a name by its widest word.
 - Sentence case for labels and text. No small label above a heading.
 
 ## Color

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { STAGE_LABEL, type History, type Matchup } from "@/lib/history";
+import { fit } from "@/lib/fit";
 import { categorySplit, leaderOf } from "@/lib/matchup";
 import { paint, teamLook } from "@/lib/teams";
 import c from "./matchup.module.css";
@@ -27,7 +28,7 @@ export function MatchupBar({ m, h, categories, lead = false }: { m: Matchup; h: 
         {[away, home].map((t, i) => (
           <Link key={t.id} href={`/teams/${t.slug}`} style={paint(t.look)} className={`${c.side} ${i ? c.right : ""} ${ahead && ahead !== t.id ? c.behind : ""}`}>
             {t.look.logo && <Image src={t.look.logo} alt="" width={240} height={240} sizes={lead ? "240px" : "110px"} />}
-            <span className={c.name}><strong className="big">{t.name}</strong><span>{t.manager}</span></span>
+            <span className={`fit-box ${c.name}`}><strong className="big fit" style={fit(t.name)}>{t.name}</strong><span>{t.manager}</span></span>
             <span className={`big ${c.score}`}>{m.status === "upcoming" ? "" : t.score}</span>
           </Link>
         ))}
