@@ -1,0 +1,71 @@
+.head { padding: 26px clamp(16px, 3vw, 44px) 20px; }
+.head h1 { font-size: clamp(54px, 8.6vw, 136px); max-width: 9.5em; }
+.head p { margin-top: 12px; font-size: 18px; }
+.pad { padding: 44px clamp(16px, 3vw, 44px) 22px; }
+.h2 { font-size: clamp(38px, 5.2vw, 78px); margin-bottom: 8px; }
+
+/* Twenty champions side by side, cut on the broadcast slant. */
+.wall { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); margin-bottom: 6px; padding: 0 clamp(4px, 1.4vw, 20px); }
+.wall a { display: flex; flex-direction: column; background: var(--c); color: var(--i); height: clamp(128px, 12vw, 170px); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); margin: 0 -3%; }
+.wall b { font-size: clamp(17px, 1.75vw, 27px); padding: 13px 0 9px 6%; text-align: center; }
+.wall img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: var(--p); background: var(--b); }
+.wall i { flex: 1; display: grid; place-items: center; font-size: clamp(22px, 2.4vw, 38px); background: rgb(0 0 0 / .2); }
+.wall a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+.season { display: grid; grid-template-columns: 34% minmax(0, 1fr); background: var(--c); color: var(--i); margin-bottom: 6px; scroll-margin-top: 64px; }
+.pic { position: relative; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); background: var(--b); min-height: 340px; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; object-fit: var(--f); object-position: var(--p); padding: calc(18px * var(--w)) calc(18% * var(--w)) calc(18px * var(--w)) calc(14px * var(--w)); }
+.pic > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(90px, 15vw, 230px); background: rgb(0 0 0 / .22); }
+.tale { margin: 26px clamp(16px, 3vw, 44px) 24px 12px; align-self: center; }
+.year { font-size: clamp(34px, 3.8vw, 58px); }
+.year span { display: inline-block; background: var(--t); color: var(--c); font-size: .56em; padding: 9px 18px 9px 14px; margin-left: 10px; vertical-align: .16em; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.tale h2 { --max: clamp(48px, 6.4vw, 104px); margin: 10px 0 10px; }
+.tale h2 a:hover { text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; }
+.who { font-weight: 700; }
+.lines { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.4; font-weight: 700; max-width: 40em; margin: 12px 0 8px; }
+.notes { max-width: 44em; }
+.full { display: inline-block; padding: 12px 0 4px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+/* The championship, to scale: wins, ties, losses out of twelve. */
+.score { grid-column: 1 / -1; display: flex; border-top: 4px solid #111316; }
+.score > span { flex-basis: 0; background: var(--c); color: var(--i); font-size: 30px; padding: 7px 16px 9px; min-width: 44px; }
+.score > span:last-child { text-align: right; }
+.score .mine { background: var(--t); color: var(--c); }
+.score .level { background: #4a525c; min-width: 0; padding: 0; }
+
+.people { display: grid; gap: 4px; }
+.people a { display: grid; grid-template-columns: 76px minmax(170px, 1.2fr) 90px 130px minmax(0, 2fr) auto; align-items: center; gap: 4px 16px; background: #1a1d21; min-height: 58px; padding-right: clamp(16px, 3vw, 44px); font-variant-numeric: tabular-nums; }
+.people a:hover { background: #323840; }
+.face { align-self: stretch; background: var(--c); position: relative; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--f); object-position: var(--p); background: var(--b); }
+.person strong { display: block; font-size: 19px; line-height: 1.2; }
+.person small { font-size: 14px; color: var(--color-mute); }
+.pct { font-size: 32px; }
+.rec { text-align: right; }
+.trips { color: var(--color-mute); }
+.flags { display: flex; }
+.flags b { background: var(--c); color: var(--i); font-size: 21px; padding: 8px 12px; margin-left: -4px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.gone { opacity: 1; }
+.gone .face { background: #323840; }
+.small { padding: 14px clamp(16px, 3vw, 44px) 0; font-size: 15px; color: var(--color-mute); }
+
+@media (max-width: 1000px) {
+  .people a { grid-template-columns: 60px minmax(0, 1fr) auto; padding-block: 8px; gap: 2px 12px; }
+  .face { grid-row: 1 / 4; margin-block: -8px; }
+  .rec { grid-area: 2 / 3; font-size: 15px; }
+  .trips { grid-area: 2 / 2; font-size: 15px; line-height: 1.3; }
+  .flags { grid-area: 3 / 2 / 4 / 4; padding: 4px 0 2px 4px; }
+  .flags b { font-size: 18px; padding: 6px 11px; }
+}
+@media (max-width: 760px) {
+  .wall { grid-template-columns: repeat(10, minmax(0, 1fr)); row-gap: 5px; }
+  .wall a { height: 92px; }
+  .wall b { font-size: 16px; padding: 9px 0 6px 4%; }
+  .wall i { font-size: 20px; }
+  .season { grid-template-columns: 1fr; }
+  .pic { min-height: 0; height: 200px; clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); }
+  .pic img { padding: calc(10px * var(--w)) 0 calc(28px * var(--w)); }
+  .tale { margin: 2px 16px 16px; }
+  .tale h2 { --max: 60px; margin: 8px 0; }
+  .year { font-size: 40px; }
+  .full { padding: 14px 0 10px; }
+}

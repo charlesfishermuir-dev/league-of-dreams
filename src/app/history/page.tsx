@@ -1,168 +1,107 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, How2020Counts, Note2020, PageTitle, SectionTitle, TeamLink, td, th } from "@/components/ui";
-import { champions, fmtPct, fmtRecord, loadHistory, managerTotals, SHORT_SEASON } from "@/lib/history";
+import Image from "next/image";
+import Link from "next/link";
+import { How2020Counts } from "@/components/ui";
+import { fit } from "@/lib/fit";
+import { fmtPct, fmtRecord, loadHistory, managerTotals, SHORT_SEASON, type History } from "@/lib/history";
+import { chapters, nowCalled, type Chapter } from "@/lib/story";
+import { initials, cap, list, paint, teamLook, word } from "@/lib/teams";
+import c from "./history.module.css";
 
-export const metadata: Metadata = { title: "League History" };
+export const metadata: Metadata = { title: "History", description: "Every League of Dreams season since 2007, champion by champion." };
 export const revalidate = 300;
 
 export default async function HistoryPage() {
   const h = await loadHistory();
-  const slug = (id: number) => h.franchiseById.get(id)!.slug;
-  const years = champions(h).reverse();
-  const managers = managerTotals(h).sort((a, b) => b.rings.length - a.rings.length || b.pct - a.pct);
-  const trophyCase = managers.filter((m) => m.rings.length || m.runnerUps.length);
+  const all = chapters(h);
+  const look = (id: number) => teamLook(h.franchiseById.get(id)!.slug);
+  const teams = new Set(all.map((x) => x.champ.franchise_id)).size;
 
   return (
-    <>
-      <PageTitle kicker={`${h.seasons[0].year}–${h.seasons.at(-1)!.year}`} sub="Every champion, every ring, every manager.">
-        League History
-      </PageTitle>
-
-      <SectionTitle kicker="Year by year">Champions</SectionTitle>
-      <Card className="table-scroll">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className={th}>Year</th>
-              <th className={th}>Champion</th>
-              <th className={th}>Runner-up</th>
-              <th className={th}>Best regular season</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {years.map(({ season, champion, runnerUp, regularSeasonWinner: rs }) => (
-              <tr key={season.year} className="hover:bg-navy-800/60">
-                <td className={`${td} font-display text-lg font-bold`}>
-                  <Link href={`/history/${season.year}`} className="text-gold hover:underline">
-                    {season.year}
-                    {season.year === SHORT_SEASON && <span className="text-mute">*</span>}
-                  </Link>
-                </td>
-                <td className={td}>
-                  {champion && (
-                    <>
-                      <TeamLink slug={slug(champion.franchise_id)}>{champion.team_name}</TeamLink>
-                      <span className="block text-xs text-mute">{champion.manager_label}</span>
-                    </>
-                  )}
-                </td>
-                <td className={td}>
-                  {runnerUp && (
-                    <>
-                      <TeamLink slug={slug(runnerUp.franchise_id)}>{runnerUp.team_name}</TeamLink>
-                      <span className="block text-xs text-mute">{runnerUp.manager_label}</span>
-                    </>
-                  )}
-                </td>
-                <td className={td}>
-                  {rs && (
-                    <>
-                      <TeamLink slug={slug(rs.franchise_id)}>{rs.team_name}</TeamLink>
-                      <span className="block text-xs text-mute num">{fmtRecord(rs.wins, rs.losses, rs.ties)}</span>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <Note2020>{SHORT_SEASON}: COVID-shortened 60-game season, played all-play.</Note2020>
-
-      <SectionTitle kicker="Hardware">Trophy case</SectionTitle>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {trophyCase.map((m) => (
-          <Card key={m.manager} className="p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate font-display text-lg font-bold uppercase">{m.manager}</p>
-                <p className="truncate text-xs text-mute">{m.latestTeam}</p>
-              </div>
-              <p className="shrink-0 text-2xl leading-none" aria-label={`${m.rings.length} championships`}>
-                {"🏆".repeat(m.rings.length)}
-              </p>
-            </div>
-            <dl className="mt-3 space-y-1 text-sm">
-              {m.rings.length > 0 && (
-                <div className="flex gap-2"><dt className="w-24 shrink-0 text-mute">Rings</dt><dd className="num text-gold">{m.rings.join(", ")}</dd></div>
-              )}
-              {m.runnerUps.length > 0 && (
-                <div className="flex gap-2"><dt className="w-24 shrink-0 text-mute">Runner-up</dt><dd className="num">{m.runnerUps.join(", ")}</dd></div>
-              )}
-              <div className="flex gap-2"><dt className="w-24 shrink-0 text-mute">Playoffs</dt><dd className="num">{m.playoffs.length} of {m.seasons} seasons</dd></div>
-            </dl>
-          </Card>
-        ))}
+    <div className="wide">
+      <div className={c.head}>
+        <h1 className="big">{cap(word(all.length))} seasons, {word(teams)} champions</h1>
+        <p>Start at the beginning, or jump to a year.</p>
       </div>
+      <nav aria-label="Seasons">
+        <ol className={c.wall}>
+          {all.map(({ year, champ }) => {
+            const l = look(champ.franchise_id);
+            return (
+              <li key={year} style={paint(l)}>
+                <a href={`#s${year}`} aria-label={`${year}, ${champ.team_name}`}>
+                  <b className="big">{year}</b>
+                  {l.logo ? <Image src={l.logo} alt="" width={160} height={160} sizes="100px" /> : <i className="big" aria-hidden>{initials(champ.team_name)}</i>}
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
-      {h.awards.length > 0 && (
-        <>
-          <SectionTitle kicker="Hardware">Awards</SectionTitle>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[...new Set(h.awards.map((a) => a.name))].map((award) => (
-              <Card key={award}>
-                <p className="border-b border-line px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-gold">{award}</p>
-                <ul className="divide-y divide-line text-sm">
-                  {h.awards.filter((a) => a.name === award).map((a) => {
-                    const team = a.franchise_id ? h.teamSeason.get(`${a.year}:${a.franchise_id}`)?.team_name ?? h.franchiseById.get(a.franchise_id)?.name : null;
-                    return (
-                      <li key={a.id} className="flex gap-3 px-4 py-2">
-                        <span className="w-10 font-display font-bold num">{a.year}</span>
-                        <span className="min-w-0 flex-1">
-                          {a.franchise_id && team ? <TeamLink slug={h.franchiseById.get(a.franchise_id)!.slug}>{team}</TeamLink> : null}
-                          {a.recipient && <span className={team ? "text-mute" : ""}>{team ? " · " : ""}{a.recipient}</span>}
-                          {a.note && <span className="block text-xs text-mute">{a.note}</span>}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </Card>
-            ))}
-          </div>
-        </>
+      {all.map((x) => <Season key={x.year} x={x} h={h} />)}
+      <Everyone h={h} />
+      <div className={c.pad}><How2020Counts /></div>
+    </div>
+  );
+}
+
+
+function Season({ x, h }: { x: Chapter; h: History }) {
+  const { champ, runnerUp, score: [w, l, t] } = x;
+  const f = h.franchiseById.get(champ.franchise_id)!, look = teamLook(f.slug), now = nowCalled(h, champ);
+  const other = runnerUp && teamLook(h.franchiseById.get(runnerUp.franchise_id)!.slug);
+  return (
+    <article id={`s${x.year}`} className={c.season} style={paint(look)}>
+      <div className={c.pic}>
+        {look.logo ? <Image src={look.logo} alt="" width={700} height={700} sizes="(max-width: 760px) 40vw, 420px" /> : <span className="big" aria-hidden>{initials(champ.team_name)}</span>}
+      </div>
+      <div className={`fit-box ${c.tale}`}>
+        <p className={`big ${c.year}`}>{x.year} <span>{x.tag}</span></p>
+        <h2 className="big fit" style={fit(champ.team_name)}><Link href={`/teams/${f.slug}`}>{champ.team_name}</Link></h2>
+        <p className={c.who}>{champ.manager_label}{now && `. The team is now ${now}`}</p>
+        <p className={c.lines}>{x.lines.join(" ")}</p>
+        <p className={c.notes}>{x.notes.join(" ")}</p>
+        <Link href={`/history/${x.year}`} className={c.full}>The full {x.year} season</Link>
+      </div>
+      {runnerUp && other && (
+        <p className={c.score} role="img" aria-label={`Championship: ${champ.team_name} ${w}, ${runnerUp.team_name} ${l}${t ? `, ${t} tied` : ""}`}>
+          <span className={`big ${c.mine}`} style={{ flexGrow: w }}>{w}</span>
+          {t > 0 && <span className={c.level} style={{ flexGrow: t }} />}
+          <span className="big" style={{ ...paint(other), flexGrow: l }}>{l}</span>
+        </p>
       )}
+    </article>
+  );
+}
 
-      <SectionTitle kicker="Since 2007">All-time standings</SectionTitle>
-      <Card className="table-scroll">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="border-b border-line">
-            <tr>
-              <th className={th}>Manager</th>
-              <th className={th}>Yrs</th>
-              <th className={`${th} text-right`}>W-L-T</th>
-              <th className={`${th} text-right`}>Pct</th>
-              <th className={`${th} text-right`}>🏆</th>
-              <th className={`${th} text-right`}>2nd</th>
-              <th className={`${th} text-right`}>Playoffs</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {[...managers].sort((a, b) => b.pct - a.pct).map((m) => (
-              <tr key={m.manager} className={m.active ? "" : "text-mute"}>
-                <td className={td}>
-                  <TeamLink slug={m.franchiseSlugs.at(-1)!}>{m.manager}</TeamLink>
-                  <span className="block text-xs text-mute">{m.first === m.last ? m.first : `${m.first}–${m.last}`}</span>
-                </td>
-                <td className={`${td} num`}>{m.seasons}</td>
-                <td className={`${td} num text-right`}>{fmtRecord(m.w, m.l, m.t)}</td>
-                <td className={`${td} num text-right font-semibold`}>{fmtPct(m.pct)}</td>
-                <td className={`${td} num text-right text-gold`}>{m.rings.length || ""}</td>
-                <td className={`${td} num text-right`}>{m.runnerUps.length || ""}</td>
-                <td className={`${td} num text-right`}>{m.playoffs.length}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <Note2020>
-        2020 counts as one normal season in these totals. Greyed-out names are no longer in the league. Win % counts a tie as half a win.
-      </Note2020>
-
-      <div className="mt-10">
-        <How2020Counts />
+/** Everyone who has ever run a team, by all-time win percentage. */
+function Everyone({ h }: { h: History }) {
+  const everyone = managerTotals(h).sort((a, b) => b.pct - a.pct);
+  return (
+    <section>
+      <div className={c.pad}>
+        <h2 className={`big ${c.h2}`}>Everyone who&apos;s played</h2>
+        <p>Ranked by all-time win percentage. Flags are championships.</p>
       </div>
-    </>
+      <ol className={c.people}>
+        {everyone.map((m) => {
+          const look = teamLook(m.franchiseSlugs.at(-1)!);
+          return (
+            <li key={m.manager} style={paint(look)} className={m.active ? "" : c.gone}>
+              <Link href={`/teams/${m.franchiseSlugs.at(-1)}`}>
+                <span className={c.face}>{look.logo && <Image src={look.logo} alt="" width={120} height={120} sizes="64px" />}</span>
+                <span className={c.person}><strong>{m.manager}</strong><small>{m.first === m.last ? m.first : `${m.first}–${m.last}`}, {m.latestTeam}</small></span>
+                <span className={`big ${c.pct}`}>{fmtPct(m.pct)}</span>
+                <span className={c.rec}>{fmtRecord(m.w, m.l, m.t)}</span>
+                <span className={c.trips}>{m.playoffs.length ? `Playoffs in ${m.playoffs.length} of ${m.seasons} ${m.seasons === 1 ? "season" : "seasons"}` : `No playoffs in ${m.seasons} ${m.seasons === 1 ? "season" : "seasons"}`}{m.runnerUps.length > 0 && `. Lost the final in ${list(m.runnerUps)}`}</span>
+                {m.rings.length > 0 && <span className={c.flags}>{m.rings.map((y) => <b key={y} className="big">{y}</b>)}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={c.small}>{SHORT_SEASON} counts as one normal season in these totals. A tie counts as half a win.</p>
+    </section>
   );
 }

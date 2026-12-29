@@ -96,7 +96,7 @@ export function How2020Counts() {
         <li><span className="font-semibold">Championships, playoff appearances and finishes:</span> count normally. The 2020 title is a full ring.</li>
       </ul>
       <p className="mt-3 text-sm text-mute">
-        The <Link href="/history/2020" className="text-red hover:underline">2020 season page</Link> always shows the actual results as played.
+        The <Link href="/history/2020" className="font-semibold underline underline-offset-4">2020 season page</Link> always shows the actual results as played.
       </p>
     </Card>
   );

@@ -109,7 +109,7 @@ export type StandingRow = {
   /** Every finished regular-season week, in order. */
   weeks: WeekResult[];
 };
-export type WeekResult = { period: number | null; result: "W" | "L" | "T"; score: string; opponentId: number };
+export type WeekResult = { id: number; period: number | null; result: "W" | "L" | "T"; score: string; opponentId: number };
 
 export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): StandingRow[] {
   const regular = matchups.filter((m) => m.stage === "regular" && m.status === "final" && !m.all_play);
@@ -123,6 +123,7 @@ export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): Standin
       const isHome = m.home_id === ts.franchise_id;
       const [w, l] = isHome ? [m.home_w, m.home_l] : [m.home_l, m.home_w];
       return {
+        id: m.id,
         period: m.period,
         result: (m.winner_id === null ? "T" : m.winner_id === ts.franchise_id ? "W" : "L") as "W" | "L" | "T",
         score: `${w}-${l}${m.home_t ? `-${m.home_t}` : ""}`,

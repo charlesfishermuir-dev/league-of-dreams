@@ -36,10 +36,11 @@ export type TeamView = Look & {
   years: { year: number; place: number; finish: Finish }[];
 };
 
-const list = (y: number[]) => (y.length < 2 ? y.join("") : `${y.slice(0, -1).join(", ")} and ${y.at(-1)}`);
+/** "2007, 2008 and 2009" */
+export const list = (y: (number | string)[]) => (y.length < 2 ? y.join("") : `${y.slice(0, -1).join(", ")} and ${y.at(-1)}`);
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-const word = (n: number) => COUNT[n] ?? String(n);
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+export const word = (n: number) => COUNT[n] ?? String(n);
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Runs of back-to-back years, longest first, latest first on a tie. */
 function runs(years: number[]): number[][] {
@@ -138,3 +139,6 @@ export function leagueView(h: History): LeagueView {
     former: views.filter((v) => !isActive.has(v.id)).sort((a, b) => b.titles.length - a.titles.length || b.seasons - a.seasons),
   };
 }
+
+/** Stands in for a logo on teams that never had one: "McPot Mustache Club" is MM. */
+export const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("");
