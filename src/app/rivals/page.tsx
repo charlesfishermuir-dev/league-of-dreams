@@ -5,12 +5,12 @@ import { Picker } from "@/components/rivals/picker";
 import c from "@/components/rivals/rivals.module.css";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
-import { meetings, pairs, people, playoffStory, story, type Pair } from "@/lib/rivals";
+import { meetings, missing, pairs, people, playoffStory, story, type Pair } from "@/lib/rivals";
 import { rivalHref } from "@/lib/rivals-href";
 import { paint } from "@/lib/teams";
 
 export const revalidate = 300;
-export const metadata: Metadata = { title: "Rivalries", description: "Pick any two League of Dreams managers and see every matchup they have played." };
+export const metadata: Metadata = { title: "Rivalries", description: "Pick any two League of Dreams managers and see every matchup on record between them." };
 
 const share = (p: Pair) => (p.w + p.t / 2) / p.met;
 
@@ -28,7 +28,7 @@ export default async function RivalsPage() {
   return (
     <div className="wide">
       <FaceOff a={top.a} b={top.b} w={top.w} l={top.l} met href={rivalHref(top.a.managerSlug, top.b.managerSlug)}
-        line={glue(`${story(top.a.manager, top.b.manager, ms)} ${playoffStory(top.a.manager, top.b.manager, ms)}`)} />
+        line={glue(`${story(top.a.manager, top.b.manager, ms)} ${playoffStory(top.a.manager, top.b.manager, ms)}`)} gap={glue(missing(top.a, top.b, h))} />
       <section className={c.choose}>
         <h2 className={`big ${c.h2}`}>Pick any two managers</h2>
         <Picker people={people(h).map((p) => ({ slug: p.managerSlug, name: p.manager, active: p.active }))} />
@@ -36,7 +36,7 @@ export default async function RivalsPage() {
       <Pairs title="Most playoff meetings" sub="Every playoff matchup since 2007." rows={met.slice(0, 6)} note={(p) => `${p.playoffs} in the playoffs${p.finals ? `, ${p.finals} for the championship` : ""}`} />
       <Pairs title="Too close to call" sub="Current managers with at least 10 meetings, closest to even first." rows={even} note={(p) => `${p.met} meetings${p.t ? `, ${p.t} tied` : ""}`} />
       <Pairs title="One-sided" sub="Current managers with at least 10 meetings, most lopsided first." rows={lopsided} note={(p) => `${p.met} meetings${p.t ? `, ${p.t} tied` : ""}`} />
-      <p className={c.note}>Numbers are matchups won: regular-season meetings since 2019 and every playoff meeting since 2007. The 2020 regular season is left out, because every team played every other team each week.</p>
+      <p className={c.note}>Numbers are matchups won: regular-season meetings since 2019 and every playoff meeting since 2007. We don&apos;t have weekly results from before 2019. The 2020 regular season is left out, because every team played every other team each week.</p>
     </div>
   );
 }

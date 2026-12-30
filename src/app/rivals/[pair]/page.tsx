@@ -8,7 +8,7 @@ import c from "@/components/rivals/rivals.module.css";
 import { glue } from "@/lib/fit";
 import { fmtPct, fmtRecord, fmtStat, loadHistory, STAGE_LABEL, type History } from "@/lib/history";
 import { categorySplit } from "@/lib/matchup";
-import { apart, byCategory, meetings, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
+import { apart, byCategory, meetings, missing, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
 import { rivalHref } from "@/lib/rivals-href";
 import { list, paint } from "@/lib/teams";
 
@@ -45,7 +45,7 @@ export default async function RivalryPage({ params }: Props) {
 
   return (
     <div className="wide">
-      <FaceOff a={a} b={b} w={n.a} l={n.b} met={ms.length > 0} line={glue(ms.length ? story(a.manager, b.manager, ms) : `No meetings on record. ${neverMet(a, b, h)}`)} />
+      <FaceOff a={a} b={b} w={n.a} l={n.b} met={ms.length > 0} line={glue(ms.length ? story(a.manager, b.manager, ms) : `No meetings on record. ${neverMet(a, b, h)}`)} gap={ms.length ? glue(missing(a, b, h)) : undefined} />
       <section className={c.choose}>
         <h2 className="sr-only">Pick any two managers</h2>
         <Picker key={a.managerSlug + b.managerSlug} a={a.managerSlug} b={b.managerSlug} people={all.map((p) => ({ slug: p.managerSlug, name: p.manager, active: p.active }))} />
@@ -101,7 +101,7 @@ export default async function RivalryPage({ params }: Props) {
         <div className={c.pad}><h2 className={`big ${c.h2}`}>Careers</h2></div>
         <Careers a={a} b={b} />
       </section>
-      <p className={c.note}>Meetings are regular-season matchups since 2019 and every playoff matchup since 2007. The 2020 regular season is left out, because every team played every other team each week. <Link href="/rivals">All rivalries</Link></p>
+      <p className={c.note}>Meetings are regular-season matchups since 2019 and every playoff matchup since 2007. We don&apos;t have weekly results from before 2019. The 2020 regular season is left out, because every team played every other team each week. <Link href="/rivals">All rivalries</Link></p>
     </div>
   );
 }

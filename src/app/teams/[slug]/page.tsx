@@ -156,7 +156,7 @@ export default async function TeamPage({ params }: Props) {
         <section>
           <div className={c.pad}>
             <h2 className={`big ${c.h2}`}>{t.manager} against everyone</h2>
-            <p>{rivalLine(h2h)} Each bar is matchups won, tied and lost. Pick a name for the full rivalry.</p>
+            <p>{rivalLine(h2h)} Each bar is matchups won, tied and lost. Pick a name for the full rivalry. Regular-season meetings only count from 2019, because we don&apos;t have weekly results from before then.</p>
           </div>
           <SplitRows me={{ manager: t.manager, look: t }} rows={h2h.map((r) => {
             const o = who.get(r.opponent)!, slug = o.franchiseSlugs.at(-1)!;
