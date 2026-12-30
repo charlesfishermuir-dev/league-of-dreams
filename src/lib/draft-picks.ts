@@ -1,6 +1,7 @@
 import { cache } from "react";
 import saved from "../../data/draft_values.json";
-import { MINUTE_OLD, type DraftPick } from "./draft";
+import early from "../../data/early_drafts.json";
+import { MINUTE_OLD, type Draft, type DraftPick } from "./draft";
 import { fmtStat, ordinal, type History } from "./history";
 import { teamLook, type Look } from "./teams";
 
@@ -9,6 +10,8 @@ export type Outcome = {
   id: number; name: string; pos: string; kind: "hit" | "pit" | null; line: Record<string, number> | null;
   /** Worth that season (0 = not worth a roster spot), where that ranked among all players, and how it compares with a usual pick from that spot. */
   value: number; rank: number | null; edge: number;
+  /** Fell clearly short of a roster spot that season, not just barely. */
+  short: boolean;
   /** Hadn't established himself in the majors yet, so was drafted for later. */
   rookie: boolean;
   /** Worth from the draft through the latest season, and in how many seasons. */
@@ -22,8 +25,28 @@ export const THROUGH = saved.through;
 export const loadAllPicks = cache(async (h: History): Promise<Pick[]> => {
   const { data, error } = await MINUTE_OLD.from("draft_picks").select("*").order("year").order("pick");
   if (error) throw new Error(`Loading draft picks: ${error.message}`);
-  return (data as DraftPick[]).map((p) => pickView(h, p));
+  return [...EARLY_YEARS.flatMap((y) => earlyPicks(h, y)), ...(data as DraftPick[]).map((p) => pickView(h, p))];
 });
+
+/** The league's first draft: every player available, 24 rounds. All the others are keeper drafts of 5 rounds. */
+export const FULL_DRAFT = 2007;
+
+/** Drafts from before 2020. They live in a file made by scripts/early_drafts.py, because the sheet doesn't record their traded picks or lottery. */
+const earlyDrafts = early as Record<string, { player: string | null; team: string; slug: string | null }[]>;
+export const EARLY_YEARS = Object.keys(earlyDrafts).map(Number).sort();
+
+export const withEarly = (drafts: Draft[]): Draft[] =>
+  [...drafts, ...EARLY_YEARS.map((year): Draft => ({ year, based_on: year - 1, source: "sheet", order: [] }))].sort((a, b) => b.year - a.year);
+
+export function earlyPicks(h: History, year: number): Pick[] {
+  return (earlyDrafts[year] ?? []).map((p, i) => {
+    const pick = i + 1, f = h.franchises.find((x) => x.slug === p.slug), out = p.player ? years[year]?.[pick] ?? null : null;
+    return {
+      year, pick, round: Math.ceil(pick / 12), slot: ((pick - 1) % 12) + 1, player: p.player, franchise_id: f?.id ?? null, origin_franchise_id: null,
+      team: p.team, manager: "", slug: p.slug ?? "", look: teamLook(p.slug ?? ""), from: null, name: out?.name ?? p.player, out,
+    };
+  });
+}
 
 export function pickView(h: History, p: DraftPick): Pick {
   const f = p.franchise_id ? h.franchiseById.get(p.franchise_id) : undefined, ts = f && (h.teamSeason.get(`${p.year}:${f.id}`) ?? h.teamSeason.get(`${p.year - 1}:${f.id}`));
@@ -41,8 +64,8 @@ const judged = (picks: Pick[]) => picks.filter((p): p is Judged => !!p.out);
 
 /** After the first round only: a star taken early is not a steal. */
 export const steals = (picks: Pick[]) => judged(picks).filter((p) => p.round > 1 && p.out.value > 0 && p.out.edge > 0).sort((a, b) => b.out.edge - a.out.edge);
-/** Early picks of established players who gave nothing that season or in any season since. The earliest pick is the worst miss. */
-export const busts = (picks: Pick[]) => judged(picks).filter((p) => !p.out.rookie && p.out.total === 0).sort((a, b) => a.pick - b.pick || a.year - b.year);
+/** Early picks of established players who fell well short of a roster spot that season and never earned one since. The earliest pick is the worst miss. */
+export const busts = (picks: Pick[]) => judged(picks).filter((p) => !p.out.rookie && p.out.total === 0 && p.out.short).sort((a, b) => a.pick - b.pick || a.year - b.year);
 /** The most worth since being drafted. A player drafted twice counts once, for whoever took him first. */
 export function longRun(picks: Pick[]) {
   const seen = new Set<number>();

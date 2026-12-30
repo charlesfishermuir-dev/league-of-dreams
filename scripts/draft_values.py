@@ -26,6 +26,7 @@ from match_players import norm
 CACHE = ROOT / "data" / "cache" / "mlb_seasons"
 OUT = ROOT / "data" / "draft_values.json"
 ROSTERED = {"hit": 12 * 18, "pit": 12 * 13}  # what the twelve teams really carried in 2026: 221 and 155
+CLEARLY_SHORT = -1  # this far under the last rostered player is a miss; closer than that is a coin flip
 ROOKIE_LIMIT = {"AB": 130, "IP": 50}  # MLB's own line between a rookie and an established player
 COUNTING = {"hit": ["R", "HR", "RBI", "SB"], "pit": ["W", "SV", "K"]}
 RATES = {"hit": [("AVG", "AB", 1), ("OPS", "PA", 1)], "pit": [("ERA", "IP", -1), ("WHIP", "IP", -1), ("L/IP", "IP", -1)]}
@@ -35,10 +36,24 @@ SPELLING = {
     "Kim Ha-seong": "Ha-Seong Kim", "Thomas Whtie": "Thomas White", "Kazuma Okamato": "Kazuma Okamoto",
     "Chris Sanchez": "Cristopher Sánchez", "Tobias Meyers": "Tobias Myers", "Leodalis de Vries": "Leo De Vries",
     "Christian Pache": "Cristian Pache", "Tristan Casas": "Triston Casas", "Cameron Schlittler": "Cam Schlittler", "Rasiel Iglesias": "Raisel Iglesias", "Jose Miranda": "Jose F Miranda",
+    "Zach Britton": "Zack Britton", "Norchiki Aoiki": "Norichika Aoki", "Yordana Ventura": "Yordano Ventura", "Zach Wheeler": "Zack Wheeler", "Jonathan Singleton": "Jon Singleton",
+    "Avasail Garcia": "Avisail Garcia", "Dee Gordon": "Dee Strange-Gordon", "Marcus Stoman": "Marcus Stroman", "Kolton Wong": "Kolten Wong",
+    "Chris Cater": "Chris Carter", "Kohl Steward": "Kohl Stewart", "Marcel Ozuna": "Marcell Ozuna", "AJ Pollack": "A.J. Pollock", "Jake Magee": "Jake McGee",
+    "Byong-ho Park": "Byung Ho Park", "Kendry Morales": "Kendrys Morales", "Randall Grichuk": "Randal Grichuk", "Colin McHugh": "Collin McHugh",
+    "Brenden Rodgers": "Brendan Rodgers", "Vince Velaquez": "Vince Velasquez", "Jason Groome": "Jay Groome", "Dan Vogelbach": "Daniel Vogelbach",
+    "Vlad Guerrero Jr": "Vladimir Guerrero Jr.", "Shohei Othani": "Shohei Ohtani", "Zach Godley": "Zack Godley", "Felipe Rivero": "Felipe Vazquez",
+    "Chad Greene": "Chad Green", "Mike Soroka": "Michael Soroka", "Willie Adames": "Willy Adames", "Peter Alonso": "Pete Alonso", "Mike Gonzalez": "Michael Gonzalez",
 }
+# Not misspelled: the name the player went by when drafted, so that's the one shown.
+AS_DRAFTED = {"Jose Miranda", "Dee Gordon", "Felipe Rivero", "Mike Soroka", "Mike Gonzalez"}
 # Two players had the name and the sheet doesn't say which. These are left out rather than guessed.
 # Settle one by adding {(year, pick): MLB id}.
-SETTLED: dict[tuple[int, int], int] = {}
+# The ones below are settled by the position on the 2007 list, or because the namesake wasn't playing yet or any more.
+SETTLED: dict[tuple[int, int], int] = {
+    (2007, 11): 115223, (2007, 13): 112020, (2007, 51): 408061, (2007, 96): 432934, (2007, 241): 455759, (2007, 223): 112116, (2007, 273): 430946, (2007, 276): 114935, (2007, 279): 425489,
+    (2013, 4): 594809, (2013, 39): 605228, (2015, 35): 474892, (2015, 58): 593372, (2018, 2): 665489, (2016, 50): 596064, (2017, 18): 605137, (2017, 24): 608070,
+    (2018, 7): 665487, (2018, 17): 622491, (2019, 21): 571970, (2019, 26): 663531, (2023, 57): 691587, (2026, 51): 821270,
+}
 
 
 def innings(ip: str) -> float:
@@ -119,18 +134,22 @@ def main() -> int:
             picks = [tuple(r.values()) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
             cur.execute("select distinct year from team_seasons where finish = 'champion'")
             done = {next(iter(r.values())) if isinstance(r, dict) else r[0] for r in cur.fetchall()}
-    picks = [p for p in picks if p[0] in done]
+    early = json.loads((ROOT / "data" / "early_drafts.json").read_text())
+    picks += [(int(y), n, p["player"]) for y, ps in early.items() for n, p in enumerate(ps, 1) if p["player"]]
+    picks = sorted(p for p in picks if p[0] in done)
     years = range(min(y for y, _, _ in picks), max(done) + 1)
     before = years[0] - 1  # also needed to tell who was still a rookie in the first draft
 
     jobs = {f"{g}-{y}": (lambda y=y, g=g: mlb.season_stats(y, g)) for y in [before, *years] for g in ("hitting", "pitching")}
-    jobs |= {f"players-{s}-{y}": (lambda y=y, s=s: mlb.players(y, s)) for y in years for s in (1, 11, 12, 13, 14) if not (y == 2020 and s != 1)}
+    jobs |= {f"players-{s}-{y}": (lambda y=y, s=s: mlb.players(y, s)) for y in years for s in (1, 11, 12, 13, 14)
+             if not (y == 2020 and s != 1) and not 2008 <= y <= 2012}  # no drafts on record in those years
     with ThreadPoolExecutor(4) as pool:
         data = dict(zip(jobs, pool.map(lambda k: saved(k, jobs[k], fresh), jobs)))
 
     lines: dict[tuple[int, int], dict] = defaultdict(dict)  # (year, id) -> {"hit": line, "pit": line}
     values: dict[tuple[int, int], float] = {}
     ranks: dict[tuple[int, int], int] = {}
+    raw: dict[tuple[int, int], float] = {}  # the same as values, but below 0 for someone who fell short of a roster spot
     for y in [before, *years]:
         both: dict[int, float] = {}
         for kind, group, line in (("hit", "hitting", hit_line), ("pit", "pitching", pit_line)):
@@ -146,7 +165,7 @@ def main() -> int:
             for i, v in score(players, kind).items():
                 both[i] = max(both.get(i, -99.0), v)
         for n, i in enumerate(sorted(both, key=lambda i: -both[i]), 1):
-            values[y, i], ranks[y, i] = max(0.0, both[i]), n
+            values[y, i], ranks[y, i], raw[y, i] = max(0.0, both[i]), n, both[i]
 
     people: dict[int, dict] = {}
     by_name: dict[str, set[int]] = defaultdict(set)
@@ -157,6 +176,11 @@ def main() -> int:
                 old["debut"] = old["debut"] or m.get("mlbDebutDate")
                 for n in {m["fullName"], f"{m.get('useName', '')} {m.get('useLastName', '')}", f"{m.get('nickName', '')} {m.get('lastName', '')}"}:
                     by_name[norm(n)].add(m["id"])
+    for y in [before, *years]:  # someone hurt all season is on no list that year, but was in the stats before
+        for r in data[f"hitting-{y}"] + data[f"pitching-{y}"]:
+            if r["player"]["id"] not in people:
+                people[r["player"]["id"]] = {"name": r["player"]["fullName"], "debut": f"{y}", "pos": r["position"]["abbreviation"]}
+                by_name[norm(r["player"]["fullName"])].add(r["player"]["id"])
 
     rows, unsure, missing = [], [], []
     for y, pick, player in picks:
@@ -172,7 +196,7 @@ def main() -> int:
             (unsure if found else missing).append((y, pick, player, [(i, people[i]["name"], people[i]["pos"], people[i]["debut"]) for i in found]))
             continue
         i = next(iter(found))
-        rows.append({"y": y, "pick": pick, "id": i, "name": player if player == "Jose Miranda" else SPELLING.get(player, player), "v": values.get((y, i), 0.0)})
+        rows.append({"y": y, "pick": pick, "id": i, "name": player if player in AS_DRAFTED else SPELLING.get(player, player), "v": values.get((y, i), 0.0)})
 
     def prospect(y: int, i: int) -> bool:
         """Still a rookie going into the season, so drafted for later."""
@@ -185,7 +209,8 @@ def main() -> int:
         return (sum(l.get("hit", {}).get("AB", 0) for l in old) <= ROOKIE_LIMIT["AB"]
                 and sum(l.get("pit", {}).get("IP", 0) for l in old) <= ROOKIE_LIMIT["IP"])
 
-    curve = expected([(r["pick"], r["v"]) for r in rows])
+    # In 2007 everyone was available, so a pick was worth far more than in the keeper drafts since. It gets its own curve.
+    curves = {full: expected([(r["pick"], r["v"]) for r in rows if (r["y"] == 2007) == full]) for full in (True, False)}
     out: dict[str, dict] = defaultdict(dict)
     for r in rows:
         y, i, p = r["y"], r["id"], people[r["id"]]
@@ -194,7 +219,7 @@ def main() -> int:
         out[str(y)][str(r["pick"])] = {
             "id": i, "name": r["name"], "pos": p["pos"], "kind": kind,
             "line": {k: round(v, 4) for k, v in l[kind].items() if k not in ("PA", "AB", "L/IP")} if kind else None,
-            "value": round(r["v"], 2), "rank": ranks.get((y, i)), "edge": round(r["v"] - curve(r["pick"]), 2),
+            "value": round(r["v"], 2), "short": raw.get((y, i), -99) < CLEARLY_SHORT, "rank": ranks.get((y, i)), "edge": round(r["v"] - curves[y == 2007](r["pick"]), 2),
             "rookie": prospect(y, i),
             "total": round(sum(values.get((z, i), 0.0) for z in years if z >= y), 2),
             "seasons": sum(1 for z in years if z >= y and values.get((z, i), 0) > 0),
