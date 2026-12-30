@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { How2020Counts } from "@/components/ui";
 import { fit, glue } from "@/lib/fit";
-import { fmtPct, fmtRecord, loadHistory, managerTotals, SHORT_SEASON, type History } from "@/lib/history";
+import { fmtSpans, fmtPct, fmtRecord, loadHistory, managerTotals, SHORT_SEASON, type History } from "@/lib/history";
 import { chapters, nowCalled, type Chapter } from "@/lib/story";
 import { initials, cap, list, paint, teamLook, word } from "@/lib/teams";
 import c from "./history.module.css";
@@ -91,7 +91,7 @@ function Everyone({ h }: { h: History }) {
             <li key={m.manager} style={paint(look)} className={m.active ? "" : c.gone}>
               <Link href={`/teams/${m.franchiseSlugs.at(-1)}`}>
                 <span className={c.face}>{look.logo && <Image src={look.logo} alt="" width={120} height={120} sizes="64px" />}</span>
-                <span className={c.person}><strong>{m.manager}</strong><small>{m.first === m.last ? m.first : `${m.first}–${m.last}`}, {m.latestTeam}</small></span>
+                <span className={c.person}><strong>{m.manager}</strong><small>{fmtSpans(m)}, {m.teams.map((t) => t.name).join(", then ")}</small></span>
                 <span className={`big ${c.pct}`}>{fmtPct(m.pct)}</span>
                 <span className={c.rec}>{fmtRecord(m.w, m.l, m.t)}</span>
                 <span className={c.trips}>{m.playoffs.length ? `Playoffs in ${m.playoffs.length} of ${m.seasons} ${m.seasons === 1 ? "season" : "seasons"}` : `No playoffs in ${m.seasons} ${m.seasons === 1 ? "season" : "seasons"}`}{m.runnerUps.length > 0 && `. Lost the final in ${list(m.runnerUps)}`}</span>

@@ -14,6 +14,7 @@
 .flags { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px 4px; }
 .flags a { background: var(--t); color: var(--c); font-size: clamp(28px, 2.7vw, 42px); padding: 9px 19px 11px 17px; margin-left: -4px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 .flags a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.also { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .lower { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; color: #111316; }
 .lower div { padding: 12px clamp(16px, 3vw, 44px) 14px; border-left: 2px solid #d5d8dc; }
 .lower div:first-child { border: 0; }

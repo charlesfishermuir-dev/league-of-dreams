@@ -172,6 +172,10 @@ export type ManagerTotals = {
   seasons: number;
   first: number;
   last: number;
+  /** The years in the league, broken where someone left and came back. */
+  spans: [from: number, to: number][];
+  /** Each team they've run, oldest first, with the last name it had under them. */
+  teams: { slug: string; name: string; from: number; to: number }[];
   w: number;
   l: number;
   t: number;
@@ -193,7 +197,7 @@ export function managerTotals(h: History): ManagerTotals[] {
     if (!m) {
       m = {
         manager: key, managerSlug: managerSlug.get(key) ?? "", franchiseSlugs: [], latestTeam: "",
-        seasons: 0, first: ts.year, last: ts.year, w: 0, l: 0, t: 0, pct: 0,
+        seasons: 0, first: ts.year, last: ts.year, spans: [], teams: [], w: 0, l: 0, t: 0, pct: 0,
         rings: [], runnerUps: [], playoffs: [], active: false,
       };
       byManager.set(key, m);
@@ -201,6 +205,9 @@ export function managerTotals(h: History): ManagerTotals[] {
     m.seasons++;
     m.last = ts.year;
     m.latestTeam = ts.team_name;
+    const span = m.spans.at(-1), team = m.teams.at(-1);
+    if (span?.[1] === ts.year - 1) span[1] = ts.year; else m.spans.push([ts.year, ts.year]);
+    if (team?.slug === f.slug) { team.name = ts.team_name; team.to = ts.year; } else m.teams.push({ slug: f.slug, name: ts.team_name, from: ts.year, to: ts.year });
     const r = countedRecord(ts);
     m.w += r.w;
     m.l += r.l;
@@ -217,6 +224,9 @@ export function managerTotals(h: History): ManagerTotals[] {
   }
   return [...byManager.values()];
 }
+
+/** "2008–2019, 2026" */
+export const fmtSpans = (m: ManagerTotals) => m.spans.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(", ");
 
 export type H2HRow = { opponent: string; w: number; l: number; t: number; meetings: number };
 
