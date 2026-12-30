@@ -72,6 +72,9 @@ export default async function TeamPage({ params }: Props) {
           <p className={c.fact}>{t.fact}</p>
           {t.titles.length > 0 && <p className={c.flags} aria-label={`Championships: ${list(t.titles)}`}>{t.titles.map((y) => <Link key={y} href={`/history/${y}`} className="big">{y}</Link>)}</p>}
           <p>{tenure(seasons)}{names(seasons, t.name)}</p>
+          {[...new Set(seasons.map((s) => s.manager_label))].flatMap((m) => who.get(m)!.teams.filter((x) => x.slug !== t.slug).map((x) => (
+            <p key={m + x.slug}>{m} also ran <Link href={`/teams/${x.slug}`} className={c.also}>{x.name}</Link> {x.from === x.to ? `in ${x.from}` : `from ${x.from} to ${x.to}`}.</p>
+          )))}
         </div>
         <dl className={c.lower}>
           <div><dt>All time</dt><dd>{fmtRecord(t.w, t.l, t.t)}</dd></div>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { fit } from "@/lib/fit";
+import { fmtSpans } from "@/lib/history";
 import type { Person } from "@/lib/rivals";
 import { initials, paint } from "@/lib/teams";
 import c from "./rivals.module.css";
@@ -18,7 +19,7 @@ export function FaceOff({ a, b, w, l, met, line, href }: { a: Person; b: Person;
             <div className={c.who}>
               {met && <b className={`big ${c.wins}`}>{n}</b>}{met && <span className="sr-only">{n === 1 ? "win" : "wins"}</span>}
               <div className="fit-box"><Link href={`/teams/${p.team.slug}`} className="big fit" style={fit(p.manager)}>{p.manager}</Link></div>
-              <small>{p.teamName}{!p.active && `, ${p.first === p.last ? p.first : `${p.first} to ${p.last}`}`}</small>
+              <small>{p.teamName}{(!p.active || p.spans.length > 1) && `, ${fmtSpans(p)}`}</small>
             </div>
           </div>
         ))}
