@@ -36,20 +36,21 @@ export default async function Rankings({ searchParams }: Props) {
     <div className="wide">
       {top && (
         <section className={c.hero} style={paint(best ? teamLook(best.slug) : { color: "#24282d", ink: "#ffffff", trim: "#ffffff", pos: "50% 50%", logo: null })}>
-          <div className={c.pic}>{big && <img src={big} alt="" width={640} height={640} fetchPriority="high" />}</div>
+          <div className={c.pic} data-none={!big || undefined}>{big && <img src={big} alt="" width={640} height={640} fetchPriority="high" />}</div>
           <div className={c.tale}>
             <h1 className={c.h1}>Player rankings</h1>
             <div className="fit-box"><p className="big fit" style={fit(top.player.name)}>{top.player.name}</p></div>
-            <p className={c.why}>The No. 1 {sp.free ? "free agent" : pos === "P" ? "pitcher" : pos ? JOB[pos] : "player"}{best ? `, owned by ${best.name}` : sp.free ? "" : ", and nobody owns him"}. {view === "season" ? "He was" : "We expect him to be"} worth {top.value.toFixed(1)} more category wins {when} than a free agent at his position.</p>
+            <p className={c.why}>The {sp.free ? "best " : "No. 1 "}{pos === "P" ? "pitcher" : pos ? JOB[pos] : "player"}{sp.free ? " nobody owns" : best ? `, owned by ${best.name}` : ", and nobody owns him"}. {view === "season" ? "He was" : "We expect him to be"} worth {top.value.toFixed(1)} more category wins {when} than the usual pickup at his position.</p>
           </div>
         </section>
       )}
-      <nav className={c.tabs} aria-label="Which ranking">{tabs.map(([k, label]) => <Link key={k} prefetch={false} scroll={false} href={link({ view: k === tabs[0][0] ? "" : k })} aria-current={k === view ? "page" : undefined}>{label}</Link>)}<Link href="/players" className={c.stats}>Player stats</Link></nav>
+      <nav className={c.tabs} aria-label="Which ranking">{tabs.map(([k, label]) => <Link key={k} prefetch={false} scroll={false} href={link({ view: k === tabs[0][0] ? "" : k })} aria-current={k === view ? "page" : undefined}>{label}</Link>)}</nav>
       <form action="/players/rankings" className={c.find}>
         {view !== tabs[0][0] && <input type="hidden" name="view" value={view} />}
         <label>Position<select name="pos" defaultValue={pos}>{POS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
         <label className={c.check}><input type="checkbox" name="free" value="1" defaultChecked={!!sp.free} />Only players nobody owns</label>
         <button>Show</button>
+        <Link href="/players" className={c.stats}>Player stats</Link>
       </form>
       <ol className={c.list}>
         {list.map((r) => {
@@ -76,7 +77,7 @@ export default async function Rankings({ searchParams }: Props) {
       <section className={c.how}>
         <h2 className="big">How it works</h2>
         <div>
-          <p>The big number is category wins: how many more of our weekly categories a team would win with him than with the best players nobody owns at his position. The numbers beside it show where those wins come from, and they add up to it.</p>
+          <p>The big number is category wins: how many more of our weekly categories a team would win with him than with the usual pickup at his position, the best players left once every roster is full. The numbers beside it show where those wins come from, and they add up to it.</p>
           <p><strong>Our matchups set the prices.</strong> A stat is worth more when our weekly matchups are usually close in it. Those gaps come from every regular week the league played from 2023 to 2026. Average, OPS, ERA and WHIP count for more the more a player plays.</p>
           <p><strong>Position counts.</strong> A catcher is compared with the catchers left over once twelve teams have filled their rosters, a shortstop with the leftover shortstops. Someone who plays several positions counts where he helps most.</p>
           {data.next && <p><strong>The forecast</strong> uses each player&apos;s last three big-league seasons, his age and his playing time, and expects unusual years to even out.{data.on && " This season counts for more every week."} We tested it on 2022 through 2026: it ordered players better than their previous season did every year. It doesn&apos;t know about injuries, trades or new jobs, and it can&apos;t rate prospects who haven&apos;t played in the majors.</p>}

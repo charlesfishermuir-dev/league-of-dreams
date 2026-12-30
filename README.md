@@ -199,3 +199,10 @@ Only needed on a new computer or if the project is ever rebuilt.
 6. `.venv/bin/python scripts/admins.py add <your email>`
 7. Connect the GitHub repo to Vercel, add the two `NEXT_PUBLIC_…` variables, and set the Supabase URL
    settings and email template above.
+
+## Player rankings
+
+`/players/rankings` rates every big leaguer for this league. The math is in `src/lib/rankings.ts` (`node --test tests/rankings.test.ts`), and
+this season's ratings follow the stats on their own. The forecast is `data/outlook.json`. Remake it once a year when the season is over:
+run `scripts/draft_values.py`, change `LAST` in `scripts/outlook.ts` to that year, then run `node scripts/outlook.ts`.
+`node scripts/outlook.ts --test` shows how well it would have called past seasons.
