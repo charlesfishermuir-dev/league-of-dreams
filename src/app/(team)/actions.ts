@@ -22,11 +22,13 @@ async function run(fn: string, args: Record<string, unknown>, back: string, done
   redirect(url(done, { done: message }));
 }
 
-export async function saveLineup(f: FormData) {
-  const day = String(f.get("day"));
-  const slots: Record<string, string> = {};
-  for (const [k, v] of f.entries()) if (k.startsWith("slot:")) slots[k.slice(5)] = String(v);
-  await run("set_lineup", { p_day: day, p_slots: slots }, `/my-team?day=${day}`, `/my-team?day=${day}`, "Lineup saved.");
+/** Moves players on the lineup page, where an answer comes back without leaving the page. Only the players who move are sent. */
+export async function moveLineup(day: string, slots: Record<string, string>): Promise<{ error?: string }> {
+  const { supabase, team } = await requireManager();
+  const { error } = await supabase.rpc("set_lineup", { p_team: team, p_day: day, p_slots: slots });
+  if (error && error.code !== "P0001") console.error("set_lineup", error);
+  revalidatePath("/my-team");
+  return error ? { error: error.code === "P0001" ? error.message : "Something went wrong and nothing was changed. Try again." } : {};
 }
 
 export async function dropPlayer(f: FormData) {

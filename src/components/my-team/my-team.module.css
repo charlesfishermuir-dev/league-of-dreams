@@ -1,0 +1,119 @@
+.pad { padding: 40px clamp(16px, 3vw, 44px); }
+.h2 { font-size: clamp(34px, 4vw, 56px); padding: 0 clamp(16px, 3vw, 44px) 14px; }
+.small { padding: 10px clamp(16px, 3vw, 44px); color: var(--color-mute); font-size: 15px; }
+
+/* What needs doing, first and biggest. */
+.top { background: #fff; color: #111316; padding: 26px clamp(16px, 3vw, 44px) 24px; }
+.top h1 { font-size: clamp(50px, 7vw, 104px); }
+.top p { margin-top: 12px; font-size: 17px; }
+.top p a { display: inline-block; padding: 10px 0; margin: -10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.top ul { margin-top: 16px; border-top: 2px solid #111316; }
+.top li { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 8px 0; border-bottom: 1px solid #c5cad1; font-size: 17px; line-height: 1.35; }
+.top button { flex: none; min-height: 46px; padding: 8px 18px; background: #111316; color: #fff; font-weight: 700; }
+.top button:hover { background: #323840; }
+.top .fill { margin-top: 16px; }
+
+.days { display: flex; overflow-x: auto; scrollbar-width: none; background: #1a1d21; padding: 0 clamp(4px, 2.2vw, 32px); }
+.days a { flex: 1 0 auto; min-width: 84px; padding: 9px 12px 10px; display: grid; }
+.days b { font-size: 17px; }
+.days span { font-size: 14px; color: var(--color-mute); }
+.days a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.days a[aria-current] { background: var(--c); color: var(--i); }
+.days a[aria-current] span { color: inherit; }
+
+.bar { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 34px clamp(16px, 3vw, 44px) 12px; }
+.bar h2 { font-size: clamp(34px, 4vw, 56px); }
+.bar div { display: flex; }
+.bar button { min-height: 44px; padding: 0 14px; background: #24282d; font-weight: 700; font-size: 15px; }
+.bar button[aria-pressed="true"] { background: #fff; color: #111316; }
+
+/* One player: where he plays, who he is, today, and his numbers. The slot button stretches over the whole row. */
+.list { display: grid; gap: 3px; }
+.row { position: relative; display: grid; grid-template-columns: 78px 64px minmax(170px, 1.1fr) minmax(190px, 1.2fr) minmax(400px, 1.7fr); align-items: center; column-gap: 14px; min-height: 64px; background: #1a1d21; padding-right: clamp(16px, 3vw, 44px); }
+.row[data-off] strong, .row[data-off] .stats { opacity: .72; }
+[data-quiet] .row[data-off] :is(strong, .stats) { opacity: 1; }
+.slot { align-self: stretch; display: grid; place-content: center; justify-items: center; background: #323840; color: #fff; }
+.slot b { font-size: 30px; }
+.slot small { font-size: 13px; font-weight: 700; margin-top: 3px; }
+button.slot { background: var(--c); color: var(--i); cursor: pointer; }
+button.slot::after { content: ""; position: absolute; inset: 0; }
+.row:has(button.slot:hover) { background: #2b3036; }
+button.slot:focus-visible { outline: none; }
+.row:has(button.slot:focus-visible) { outline: 3px solid var(--color-gold); outline-offset: -3px; }
+.face { width: 64px; height: 64px; overflow: hidden; background: #24282d; }
+.face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.who { min-width: 0; display: grid; line-height: 1.25; }
+.who strong { font-size: 19px; }
+.who small { font-size: 15px; color: var(--color-mute); }
+.who a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.now { font-size: 16px; line-height: 1.35; }
+.now > * { display: block; }
+.now .warn { display: table; background: #fff; color: #111316; padding: 1px 9px; margin-bottom: 3px; font-size: 15px; }
+.now .live { color: var(--color-red); }
+.stats { display: grid; grid-template-columns: 27fr 36fr 46fr 36fr 61fr 66fr; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats b { font-size: 17px; }
+.stats small { font-size: 13px; color: var(--color-mute); }
+.none { font-size: 15px; color: var(--color-mute); }
+.row[data-open] { background: none; border-bottom: 1px solid var(--color-line); }
+.row[data-open] .who { grid-column: 2 / -1; }
+
+/* The answer to a move, always in view. */
+.said { position: fixed; z-index: 25; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 4px; background: #fff; color: #111316; border-top: 3px solid #111316; padding: 6px clamp(8px, 3vw, 44px) calc(6px + env(safe-area-inset-bottom)) clamp(16px, 3vw, 44px); }
+.said p { flex: 1; font-weight: 700; line-height: 1.3; padding: 8px 0; }
+.said button { min-height: 46px; padding: 0 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.said[data-bad] { background: #a8141c; color: #fff; }
+
+.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 760px; max-height: 86dvh; padding: 0; border: 0; background: #111316; color: #fff; overflow-y: auto; overscroll-behavior: contain; animation: rise .18s ease-out; }
+.sheet::backdrop { background: rgb(0 0 0 / .72); }
+.sheet header { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; background: var(--c); color: var(--i); padding: 14px 16px; }
+.sheet h2 { font-size: 40px; }
+.sheet header button { min-height: 44px; margin: -6px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.sheet header .stats, .sheet header .now, .sheet header .none { grid-column: 1 / -1; }
+.sheet header small, .sheet header .none, .sheet header .live { color: inherit; }
+.sheet h3 { padding: 18px 16px 8px; font-size: 17px; font-weight: 700; }
+.sheet footer { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; }
+.sheet footer a, .sheet footer button { min-height: 44px; padding: 11px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.sheet footer form { flex-basis: 100%; background: #24282d; padding: 14px 16px; }
+.sheet footer form button { margin-right: 24px; }
+.sheet footer .sure { background: #fff; color: #111316; padding: 11px 18px; text-decoration: none; }
+@keyframes rise { from { transform: translateY(40px); } }
+@media (min-width: 761px) { .sheet { inset: 0; margin: auto; } }
+
+.week { padding-top: 52px; }
+.more { padding: 44px clamp(16px, 3vw, 44px) 60px; }
+.more details { border-top: 1px solid var(--color-line); }
+.more details:last-child { border-bottom: 1px solid var(--color-line); }
+.more summary { cursor: pointer; padding: 13px 0; font-weight: 700; }
+.more form { display: flex; gap: 4px; max-width: 480px; padding-bottom: 16px; }
+.more input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; background: #fff; color: #111316; font-size: 17px; }
+.more form button { min-height: 46px; padding: 0 18px; background: var(--color-navy-700); font-weight: 700; }
+.more li { padding: 7px 0; font-size: 16px; }
+.more b { margin-right: 8px; }
+
+/* Phones and the sheet: name and game on top, numbers along the bottom. */
+@media (max-width: 1100px) {
+  .row { grid-template-columns: 62px minmax(0, 1fr) auto; column-gap: 12px; padding: 0 14px 0 0; }
+  .slot { grid-row: 1 / 4; }
+  .slot b { font-size: 25px; }
+  .face { display: none; }
+  .who { grid-column: 2 / -1; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+  .now { grid-column: 2 / -1; }
+  .stats, .none { grid-column: 2 / -1; padding: 3px 0 9px; }
+  .row[data-open] .who { padding: 0; align-self: center; grid-row: 1 / 4; }
+}
+.sheet .row { grid-template-columns: 62px minmax(0, 1fr) auto; column-gap: 12px; padding: 0 14px 0 0; }
+.sheet .slot { grid-row: 1 / 4; }
+.sheet .slot b { font-size: 25px; }
+.sheet .face { display: none; }
+.sheet .who { grid-column: 2 / -1; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.sheet .who:last-child { padding: 0; align-self: center; grid-row: 1 / 4; }
+.sheet .now, .sheet .row .stats, .sheet .row .none { grid-column: 2 / -1; }
+.sheet .row .stats, .sheet .row .none { padding: 3px 0 9px; }
+@media (max-width: 760px) {
+  .top { padding: 20px 16px; }
+  .top li { flex-wrap: wrap; padding: 12px 0; }
+  .top li button, .top .fill { width: 100%; }
+  .bar { padding: 28px 16px 10px; }
+  .bar button { padding: 0 11px; }
+  .stats b { font-size: 15px; }
+}

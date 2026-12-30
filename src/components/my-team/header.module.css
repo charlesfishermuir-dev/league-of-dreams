@@ -1,0 +1,11 @@
+.team { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; background: var(--c); color: var(--i); padding-right: clamp(16px, 3vw, 44px); }
+.team img { width: 92px; height: 78px; object-fit: var(--f); object-position: var(--p); background: var(--b); clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+.team > p:first-child { padding-left: clamp(16px, 3vw, 44px); }
+.team strong { --max: clamp(34px, 4vw, 56px); display: block; }
+.team button { padding: 13px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.tabs { display: flex; overflow-x: auto; scrollbar-width: none; background: #24282d; padding: 0 clamp(4px, 2.2vw, 32px); }
+.tabs a { flex: none; padding: 12px; font-weight: 700; }
+.tabs a:hover { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.tabs a[aria-current] { background: #fff; color: #111316; }
+.trial { padding: 10px clamp(16px, 3vw, 44px); border-bottom: 1px solid var(--color-line); font-size: 15px; }
+@media (max-width: 760px) { .team { gap: 12px; } .team img { width: 74px; height: 62px; } }
