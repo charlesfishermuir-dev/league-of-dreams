@@ -1,0 +1,37 @@
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 46%; background: var(--c, #fff); color: var(--i, #111316); min-height: min(560px, 64vh); overflow: hidden; }
+.stage[data-waiting] { grid-template-columns: 1fr; }
+.text { align-self: center; padding: 30px 8px 34px clamp(16px, 3vw, 44px); animation: in .35s ease-out; }
+.name { --max: clamp(64px, 9.4vw, 156px); display: block; }
+.lead { font-size: clamp(19px, 1.8vw, 26px); font-weight: 700; line-height: 1.35; margin: 18px 0 20px; max-width: 27em; }
+.next { font-size: clamp(120px, 25vw, 400px); line-height: .78; margin-bottom: 34px; white-space: nowrap; }
+.btn { min-height: 48px; padding: 0 20px; font-weight: 700; font-size: 17px; background: #111316; color: #fff; border: 2px solid #fff; cursor: pointer; }
+.btn:hover { background: #fff; color: #111316; border-color: #111316; }
+.pic { position: relative; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); background: var(--b); animation: slide .35s ease-out; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; object-fit: var(--f); object-position: var(--p); padding: calc(24px * var(--w)) calc(20px * var(--w)) calc(24px * var(--w)) calc(20% * var(--w)); }
+.pic i { position: absolute; inset: 0; display: grid; place-items: center; font-size: 240px; background: rgb(0 0 0 / .22); }
+
+.slots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.slots li { min-height: 176px; background: var(--c, #24282d); color: var(--i, #6d7681); padding: 8px 10px 14px 12px; }
+.slots b { display: block; font-size: 60px; padding-bottom: 10px; }
+.slots strong { --max: 27px; display: block; margin-bottom: 7px; }
+.slots small { font-size: 14px; line-height: 1.3; display: block; }
+.slots li[data-known] > span { display: block; animation: in .35s ease-out; }
+
+@keyframes in { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes slide { from { transform: translateX(60px); } }
+
+@media (max-width: 1100px) { .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .stage { grid-template-columns: 1fr; min-height: 556px; }
+  .stage[data-waiting] { align-items: center; }
+  .pic { grid-row: 1; height: 230px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 86%); }
+  .pic img { padding: calc(12px * var(--w)) 0 calc(36px * var(--w)); }
+  .text { padding: 8px 16px 24px; }
+  .name { --max: 72px; }
+  .slots { grid-template-columns: 1fr; }
+  .slots li { display: flex; align-items: center; min-height: 68px; padding: 4px 14px 6px 0; }
+  .slots b { width: 68px; text-align: center; font-size: 46px; padding: 0 0 4px; flex: none; }
+  .slots li[data-known] > span { flex: 1; }
+  .slots strong { --max: 28px; margin-bottom: 3px; }
+  .slots small { font-size: 15px; }
+}

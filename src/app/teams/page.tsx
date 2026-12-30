@@ -1,81 +1,88 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, Note2020, PageTitle, SectionTitle } from "@/components/ui";
-import { allTimeRecord, fmtPct, fmtRecord, loadHistory, type History } from "@/lib/history";
+import Image from "next/image";
+import Link from "next/link";
+import { fit } from "@/lib/fit";
+import { fmtPct, fmtRecord, loadHistory } from "@/lib/history";
+import { leagueView, paint, type TeamView } from "@/lib/teams";
+import c from "./teams.module.css";
 
-export const metadata: Metadata = { title: "Teams" };
+export const metadata: Metadata = { title: "Teams", description: "All twelve League of Dreams teams, their titles and their records since 2007." };
 export const revalidate = 300;
 
-function franchiseSummary(h: History, franchiseId: number) {
-  const seasons = h.teamSeasons.filter((t) => t.franchise_id === franchiseId).sort((a, b) => a.year - b.year);
-  const r = allTimeRecord(seasons);
-  return {
-    latest: seasons.at(-1),
-    first: seasons[0]?.year,
-    count: seasons.length,
-    record: fmtRecord(r.w, r.l, r.t),
-    pct: r.pct,
-    rings: seasons.filter((x) => x.finish === "champion").length,
-  };
+
+function Flags({ t }: { t: TeamView }) {
+  if (!t.titles.length) return null;
+  return <ul className={c.flags} aria-label="Championships">{t.titles.map((y) => <li key={y}>{y}</li>)}</ul>;
 }
 
 export default async function TeamsPage() {
-  const h = await loadHistory();
-  const active = h.franchises.filter((f) => f.active);
-  const former = h.franchises.filter((f) => !f.active);
+  const v = leagueView(await loadHistory());
+  const champ = v.champion;
+  const winners = v.active.filter((t) => t !== champ && t.titles.length);
+  const hungry = v.active.filter((t) => t !== champ && !t.titles.length);
 
   return (
-    <>
-      <PageTitle kicker="The league" sub="Twelve franchises. Tap a team for its full history.">Teams</PageTitle>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {active
-          .map((f) => ({ f, s: franchiseSummary(h, f.id) }))
-          .sort((a, b) => b.s.rings - a.s.rings || b.s.pct - a.s.pct)
-          .map(({ f, s }) => (
-            <Link key={f.id} href={`/teams/${f.slug}`} className="group">
-              <Card className="relative h-full overflow-hidden p-4 transition group-hover:border-red">
-                <div className="absolute inset-y-0 left-0 w-1 bg-red opacity-0 transition group-hover:opacity-100" aria-hidden />
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-xl font-bold uppercase">{f.name}</p>
-                    <p className="truncate text-sm text-mute">{s.latest?.manager_label}</p>
-                  </div>
-                  {s.rings > 0 && <p className="shrink-0 text-lg leading-none">{"🏆".repeat(s.rings)}</p>}
-                </div>
-                <div className="mt-3 flex gap-4 text-sm">
-                  <span><span className="text-mute">Since </span><span className="num">{s.first}</span></span>
-                  <span className="num">{s.record}</span>
-                  <span className="num font-semibold">{fmtPct(s.pct)}</span>
-                </div>
-              </Card>
-            </Link>
-          ))}
+    <div className={`wide ${c.page}`}>
+      <h1 className={c.sr}>Teams</h1>
+      {champ && (
+        <Link href={`/teams/${champ.slug}`} className={c.champ} style={paint(champ)}>
+          {champ.logo && <Image src={champ.logo} alt="" width={900} height={900} sizes="(max-width: 760px) 100vw, 50vw" priority />}
+          <div className={c.lead}>
+            <div className="fit-box">
+            <p className={c.reign}>{v.streak > 1 ? `Champions ${v.streak} years running` : `${v.championYear} champions`}</p>
+            <h2 className="fit" style={fit(champ.name)}>{champ.name}</h2>
+            </div>
+            <p className={c.fact}>{champ.fact}</p>
+            <Flags t={champ} />
+          </div>
+          <dl className={c.lower}>
+            <div><dt>Manager</dt><dd>{champ.manager}</dd></div>
+            <div><dt>All time</dt><dd>{fmtRecord(champ.w, champ.l, champ.t)}</dd></div>
+            <div><dt>Win pct</dt><dd>{fmtPct(champ.pct)}</dd></div>
+            <div><dt>Playoffs</dt><dd>{champ.playoffs} of {champ.seasons} seasons</dd></div>
+          </dl>
+        </Link>
+      )}
+
+      <h2 className={c.break}>Champions</h2>
+      {winners.map((t) => (
+        <Link key={t.slug} href={`/teams/${t.slug}`} className={`${c.bar} ${t.titles.length >= 3 ? c.tall : ""}`} style={paint(t)}>
+          {t.logo && <Image src={t.logo} alt="" width={420} height={420} sizes="(max-width: 760px) 34vw, 300px" />}
+          <div className={`fit-box ${c.body}`}>
+            <h3 className="fit" style={fit(t.name)}>{t.name}</h3>
+            <p className={c.who}>{t.manager} <span>{fmtRecord(t.w, t.l, t.t)}, {fmtPct(t.pct)}</span></p>
+            <p className={c.line}>{t.fact}</p>
+          </div>
+          <Flags t={t} />
+        </Link>
+      ))}
+
+      <h2 className={c.break}>No title yet</h2>
+      <div className={c.pairs}>
+        {hungry.map((t) => (
+          <Link key={t.slug} href={`/teams/${t.slug}`} className={`${c.bar} ${c.half}`} style={paint(t)}>
+            {t.logo && <Image src={t.logo} alt="" width={420} height={420} sizes="(max-width: 760px) 34vw, 240px" />}
+            <div className={`fit-box ${c.body}`}>
+              <h3 className="fit" style={fit(t.name)}>{t.name}</h3>
+              <p className={c.who}>{t.manager} <span>{fmtRecord(t.w, t.l, t.t)}, {fmtPct(t.pct)}</span></p>
+              <p className={c.line}>{t.fact}</p>
+            </div>
+          </Link>
+        ))}
       </div>
 
-      <Note2020>All-time records count 2020 as one normal season.</Note2020>
-
-      <SectionTitle kicker="Gone but not forgotten">Former franchises</SectionTitle>
-      <Card>
-        <ul className="divide-y divide-line">
-          {former.map((f) => {
-            const s = franchiseSummary(h, f.id);
-            return (
-              <li key={f.id}>
-                <Link href={`/teams/${f.slug}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-navy-800/60">
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="font-medium">{f.name}</span>
-                    <span className="text-sm text-mute"> · {s.latest?.manager_label}</span>
-                  </span>
-                  <span className="text-sm text-mute num">
-                    {s.first === s.latest?.year ? s.first : `${s.first}–${s.latest?.year}`}
-                  </span>
-                  {s.rings > 0 && <span>{"🏆".repeat(s.rings)}</span>}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
-    </>
+      <h2 className={c.break}>Former teams</h2>
+      <ul className={c.former}>
+        {v.former.map((t) => (
+          <li key={t.slug}>
+            <Link href={`/teams/${t.slug}`}>
+              <strong>{t.name}</strong> <span>{t.manager}</span> <span>{t.first === t.last ? t.first : `${t.first}–${t.last}`}</span>
+              {t.titles.length > 0 && <em>Champion {t.titles.join(", ")}</em>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className={c.note}>All-time records count 2020 as one normal season. <Link href="/history#how-2020-counts">How 2020 is counted</Link></p>
+    </div>
   );
 }

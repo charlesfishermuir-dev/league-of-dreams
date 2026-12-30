@@ -1,0 +1,96 @@
+.pad { padding: 44px clamp(16px, 3vw, 44px); }
+.h2 { font-size: clamp(38px, 5.2vw, 78px); max-width: 17em; margin-bottom: 14px; }
+.more, .moreIn { font-weight: 700; }
+.more { padding: 6px clamp(16px, 3vw, 44px) 0; }
+.more a, .moreIn a { display: inline-block; padding: 12px 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* Champion: the picture on the left, the name running across the cut. */
+.champ { position: relative; display: flex; align-items: flex-end; min-height: min(640px, 74vh); background: var(--c); color: var(--i); overflow: hidden; }
+.champ > img { position: absolute; left: 0; top: 0; width: 46%; height: 100%; object-fit: var(--f); object-position: var(--p); background: var(--b); clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%); }
+.champ > div { position: relative; margin-left: 41%; padding: 40px clamp(16px, 3vw, 44px) 40px 0; }
+.year { font-size: clamp(32px, 4vw, 62px); color: var(--t); }
+.champName { --max: clamp(72px, 11.4vw, 196px); margin: 10px 0 20px; }
+.how { font-size: clamp(19px, 1.8vw, 25px); font-weight: 700; max-width: 27em; line-height: 1.35; }
+
+.weekHead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 24px; padding: 26px clamp(16px, 3vw, 44px) 18px; }
+.weekHead h2 { font-size: clamp(64px, 9vw, 140px); }
+.weekHead p { font-weight: 700; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 6px; margin-top: 6px; }
+.games > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* First round: twelve doors in draft order. */
+.draft { background: #fff; color: #111316; margin-top: 6px; padding-bottom: 20px; }
+.draft .pad { padding-bottom: 24px; font-size: 18px; }
+.picks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.picks a { display: flex; flex-direction: column; height: 100%; background: var(--c); color: var(--i); }
+.picks b { font-size: 52px; padding: 10px 10px 8px; }
+.picks img { width: 100%; aspect-ratio: 3 / 4; object-fit: var(--f); object-position: var(--p); background: var(--b); }
+.picks span { margin: 12px 6px 16px 10px; }
+.picks strong { --max: 21px; display: block; font-weight: 800; }
+.picks small { display: block; font-size: 14px; line-height: 1.25; margin-top: 6px; }
+.picks a:hover strong { text-decoration: underline; }
+
+.trophy { display: grid; grid-template-columns: 1fr 1fr; background: #1a1d21; }
+.cup { height: 620px; background: #24282d; }
+.room { padding: 44px clamp(16px, 3vw, 44px); }
+.rings { margin-top: 22px; }
+.rings li { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--c); color: var(--i); margin-bottom: 4px; padding: 9px 12px 9px 16px; }
+.rings li > span:first-child { font-size: 26px; }
+.flags { display: flex; }
+.flags b { background: var(--t); color: var(--c); font-size: 21px; padding: 8px 12px; margin-left: -4px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.stars { grid-column: 1 / -1; background: var(--c); color: var(--i); padding: 34px clamp(16px, 3vw, 44px) 22px; }
+.stars h2 { font-size: clamp(30px, 3.6vw, 52px); }
+.stars ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 18px 0 12px; }
+.stars li { display: flex; align-items: flex-end; gap: 10px; border-bottom: 3px solid var(--t); }
+.stars img { width: 112px; height: 112px; object-fit: contain; object-position: bottom; flex: none; }
+.stars li span { padding-bottom: 12px; line-height: 1.2; }
+.stars b { display: block; font-size: 62px; }
+.stars strong { display: block; }
+
+.race { columns: 2; column-gap: 6px; }
+.race li { break-inside: avoid; margin-bottom: 4px; }
+.race a { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto 40px; gap: 10px; align-items: center; background: #1a1d21; padding-right: 14px; min-height: 54px; }
+.race a:hover { background: #323840; }
+.race b { background: var(--c); color: var(--i); font-size: 30px; align-self: stretch; display: grid; place-items: center; }
+.race .cut { border-top: 4px solid #f0b13c; padding-top: 4px; }
+
+.news { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.news a { display: block; border-top: 3px solid #fff; padding: 14px 0 20px; }
+.news strong { display: block; font-size: 32px; font-weight: 800; }
+.news span { color: var(--color-mute); }
+.moves { columns: 3 300px; column-gap: 32px; }
+.moves li { break-inside: avoid; border-top: 1px solid var(--color-line); padding: 12px 0; }
+.moves span { color: var(--color-mute); }
+
+/* Below this, twelve across squeezes the names: use two rows of six. */
+@media (max-width: 1399px) {
+  .picks { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .picks img { aspect-ratio: 5 / 4; }
+  .picks strong { --max: 26px; }
+}
+@media (max-width: 1000px) {
+  .stars ul { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .pad { padding-block: 34px; }
+  .champ { display: block; min-height: 0; }
+  .champ > img { position: static; width: 100%; height: 300px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 84%); }
+  .champ > div { margin: -26px 0 0; padding: 0 16px 24px; }
+  .champName { --max: clamp(60px, 20vw, 120px); margin: 8px 0 14px; }
+  /* Phones: the first round reads down the page like a real draft board. */
+  .picks { grid-template-columns: 1fr; }
+  .picks a { flex-direction: row; align-items: center; min-height: 72px; }
+  .picks b { width: 62px; font-size: 44px; text-align: center; padding: 0 0 4px; }
+  .picks img { width: 72px; aspect-ratio: auto; align-self: stretch; contain: size; height: auto; }
+  .picks span { flex: 1; margin: 8px 12px; }
+  .picks strong { --max: 25px; }
+  .picks small { margin-top: 2px; font-size: 15px; }
+  .trophy { grid-template-columns: 1fr; }
+  .cup { height: 516px; }
+  .rings li { flex-wrap: wrap; gap: 6px 12px; }
+  .flags b { font-size: 19px; padding: 7px 10px; }
+  .stars ul { gap: 14px; }
+  .stars li { flex-direction: column; align-items: flex-start; gap: 0; }
+  .stars img { width: 96px; height: 96px; }
+  .race { columns: 1; }
+}

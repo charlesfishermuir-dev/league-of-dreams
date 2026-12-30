@@ -1,0 +1,33 @@
+.head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; padding: 26px clamp(16px, 3vw, 44px) 20px; }
+.head h1 { font-size: clamp(min(64px, 16vw), 9vw, 140px); }
+.head > div { max-width: 34em; font-size: 18px; line-height: 1.4; }
+.dates { font-weight: 700; font-size: 20px; }
+.empty { font-size: clamp(48px, 7vw, 110px); padding: 40px clamp(16px, 3vw, 44px); }
+
+.weeks { display: flex; gap: 3px; padding: 0 clamp(16px, 3vw, 44px) 14px; }
+.weeks li { flex: 1 1 0; min-width: 0; }
+.weeks .playoffs { flex-grow: 1.5; }
+.weeks a { position: relative; display: grid; place-items: center; min-height: 46px; background: #24282d; font-weight: 700; font-variant-numeric: tabular-nums; }
+.weeks a:hover { background: #4a525c; }
+.weeks a[aria-current] { background: #fff; color: #111316; }
+.weeks .now::after { content: ""; position: absolute; inset: auto 0 0; height: 5px; background: #d3222a; }
+
+.games { display: grid; gap: 14px; }
+.none { padding: 40px clamp(16px, 3vw, 44px); font-size: 19px; font-weight: 700; }
+.key { padding: 14px clamp(16px, 3vw, 44px) 0; font-size: 15px; color: var(--color-mute); }
+
+.turn { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 40px clamp(16px, 3vw, 44px) 30px; font-weight: 700; }
+.turn a { padding: 12px 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.turn a:global(.big) { font-size: 48px; text-decoration-thickness: 4px; }
+
+@media (max-width: 1250px) {
+  .weeks { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); }
+  .weeks .playoffs { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .head { padding-block: 20px 16px; }
+  .head > div { font-size: 17px; }
+  .weeks { grid-template-columns: repeat(8, minmax(0, 1fr)); padding-inline: 8px; }
+  .weeks .playoffs { grid-column: auto; font-size: 14px; }
+  .turn a:global(.big) { font-size: 30px; }
+}

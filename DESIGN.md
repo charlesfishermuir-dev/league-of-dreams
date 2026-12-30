@@ -1,0 +1,34 @@
+# League of Dreams design rules
+
+The look is **Broadcast**: a sports TV channel for twelve teams. Picked December 2026. The logo is the league's original badge (`public/league-badge.png`), kept by the commissioner's choice. Don't redraw or replace it.
+
+## Ideas that lead every page
+1. **Team color and team logo are the pictures.** Solid blocks of team color, edge to edge. Take colors from `src/lib/teams.ts`, never from a new guess.
+2. **One big thing first.** Every page opens with its most important fact at the largest size, not with the page's name.
+3. **Different content, different shape.** Bars for teams, split bars for matchups, boards for drafts, tables for stats. Never a grid of identical cards.
+4. **Championships are years on flags**, slanted, in team colors. Never an emoji, never a bare count alone.
+5. **The reigning champion is worked out from the data** (`leagueView().champion`). Nothing about a season is typed in by hand.
+
+## Type
+- Headlines, names, scores: Barlow Condensed 800 italic, capitals, tight lines (`font-display`; class `.big`).
+- Everything else: Barlow 500 and 700. Never below 13px. Numbers in columns use `.num`.
+- Never split or cut off a word in a name. Use `fit()` from `src/lib/fit.ts`, which sizes a name by its widest word.
+- Sentence case for labels and text. No small label above a heading.
+
+## Color
+- Ground `ink` #111316. Panels `navy-900` and `navy-800` (kept old names, now neutral greys). White panels for key figures.
+- `red` is for live games and links only. `gold` is for titles only.
+- Text on a team color always uses that team's `ink`.
+
+## Shape
+- Slanted cuts (about 8 degrees) join a picture to a color block. Square corners.
+- No gradients, glows, blur, glass, drop shadows, rounded cards, emoji or generic icons.
+
+## Words
+- Plain and specific. Facts come from our data. No taglines, no filler, no invented quotes.
+- Say "championship", "playoffs", "last place". Say what happened, with the year.
+
+## Phones first
+- Works at 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
+- The 3D trophy loads only when someone scrolls near it.
+- Motion is short and stops under reduced-motion.

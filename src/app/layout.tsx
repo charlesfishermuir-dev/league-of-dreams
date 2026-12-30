@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Oswald } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { SiteNav } from "@/components/site-nav";
 import { loadConfig } from "@/lib/league";
 import "./globals.css";
 
-const oswald = Oswald({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-oswald" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const display = Barlow_Condensed({ subsets: ["latin"], weight: "800", style: ["normal", "italic"], variable: "--font-barlow-condensed" });
+const text = Barlow({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-barlow" });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
   ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: { title: "LOD", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#070c1f" };
+export const viewport: Viewport = { themeColor: "#111316" };
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -28,6 +29,7 @@ const NAV = [
   { href: "/teams", label: "Teams" },
   { href: "/history", label: "History" },
   { href: "/records", label: "Records" },
+  { href: "/rivals", label: "Rivals" },
   { href: "/draft", label: "Draft" },
   { href: "/news", label: "News" },
   { href: "/rules", label: "Rules" },
@@ -37,36 +39,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const league = await loadConfig();
   const nav = league?.visible ? [NAV[0], { href: "/my-team", label: "My Team" }, ...NAV.slice(1)] : NAV;
   return (
-    <html lang="en" className={`${oswald.variable} ${inter.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
       <body className="font-sans antialiased">
-        <header className="sticky top-0 z-30 border-b-4 border-red bg-navy-900/95 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-            <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="League of Dreams home">
-              <Image src="/league-badge.png" alt="" width={62} height={30} className="rounded-[5px]" priority />
-              <span className="font-display text-xl font-bold uppercase leading-none tracking-wide sm:text-2xl">
-                League <span className="text-red">of</span> Dreams
-              </span>
-            </Link>
-          </div>
-          <nav className="mx-auto max-w-6xl overflow-x-auto px-2" aria-label="Main">
-            <ul className="flex gap-1 whitespace-nowrap pb-1.5">
-              {nav.map((n) => (
-                <li key={n.href}>
-                  <Link
-                    href={n.href}
-                    className="block rounded px-3 py-1.5 font-display text-sm font-semibold uppercase tracking-wider text-mute hover:bg-navy-700 hover:text-chalk"
-                  >
-                    {n.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        <a href="#main" className="skip">Skip to content</a>
+        <header className="site-head">
+          <Link href="/" className="site-logo" aria-label="League of Dreams home">
+            <Image src="/league-badge.png" alt="" width={496} height={244} sizes="90px" priority />
+            <span className="big">League of Dreams</span>
+          </Link>
+          <SiteNav items={nav} />
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>
-        <footer className="border-t border-line py-6 text-center text-xs text-mute">
-          League of Dreams · est. 2007 ·{" "}
-          <Link href="/login" className="hover:text-chalk">Sign in</Link>
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>
+        <footer className="site-foot">
+          <span>League of Dreams, since 2007</span>
+          <Link href="/login">Sign in</Link>
         </footer>
       </body>
     </html>

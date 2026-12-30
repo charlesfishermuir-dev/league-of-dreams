@@ -1,0 +1,97 @@
+.head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; padding: 26px clamp(16px, 3vw, 44px) 20px; }
+.head h1 { font-size: clamp(54px, 7.4vw, 112px); }
+.story { font-size: 19px; font-weight: 700; max-width: 27em; line-height: 1.35; }
+
+.table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table th { font-weight: 700; text-align: right; }
+.table thead th { padding: 6px 12px 8px; font-size: 15px; color: var(--color-mute); }
+.table thead .teamHead { text-align: left; padding-left: clamp(16px, 3vw, 44px); }
+.table thead .formHead { text-align: center; }
+.row { background: #1a1d21; border-bottom: 4px solid #111316; }
+.row td { text-align: right; padding: 0 12px; font-size: 18px; white-space: nowrap; }
+
+/* The team block: color, place, logo and name, cut on a slant into the numbers. */
+.table .team { width: 50%; padding: 0; text-align: left; }
+.team a { display: flex; align-items: center; height: 68px; background: var(--c); color: var(--i); clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 0 100%); }
+.place { width: clamp(52px, 5.6vw, 84px); text-align: center; font-size: 44px; flex: none; padding-bottom: 4px; }
+.team img { aspect-ratio: auto; width: 84px; align-self: stretch; contain: size; height: auto; object-fit: var(--f); object-position: var(--p); background: var(--b); flex: none; }
+.initials { display: grid; place-items: center; width: 84px; align-self: stretch; flex: none; font-size: 32px; background: rgb(0 0 0 / .22); }
+.name { flex: 1; margin: 0 28px 0 14px; }
+.name strong { --max: clamp(24px, 2.5vw, 34px); display: block; font-weight: 800; white-space: nowrap; }
+.who { display: flex; white-space: nowrap; align-items: center; gap: 0 7px; font-size: 15px; font-weight: 500; line-height: 1.3; }
+.who b { font-weight: 700; }
+.who b::before { content: "/ "; font-weight: 500; }
+.who .won { background: #f0b13c; color: #111316; padding: 0 8px; }
+.who .won::before { content: none; }
+.team a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.row .pct { font-size: 34px; }
+.gb span { display: none; }
+
+.form ol { display: flex; justify-content: center; gap: 4px; }
+.form button { position: relative; width: 27px; height: 27px; display: grid; place-items: center; font-weight: 700; font-size: 15px; border: 2px solid #6d7681; color: #c5cad1; }
+.form .W { background: #fff; border-color: #fff; color: #111316; }
+/* Every week: a mark up for a win, down for a loss, in the middle for a tie. */
+.season { width: 21%; padding-right: clamp(16px, 3vw, 44px) !important; }
+.season ol { display: grid; gap: 2px; height: 40px; background: linear-gradient(#4a525c, #4a525c) center / 100% 1px no-repeat; }
+.season li, .season button { display: block; width: 100%; height: 40px; }
+/* The whole height is clickable; only the mark is painted. */
+.season button::before { content: ""; display: block; height: 18px; background: #7d8690; }
+.season .W::before { background: #fff; }
+.season .L::before { margin-top: 22px; }
+.season .T::before { margin-top: 17px; height: 6px; }
+.season button:hover::before, .form button:hover { background: #f0b13c; border-color: #f0b13c; color: #111316; }
+/* A taller invisible tap area around each box. */
+.form button::after { content: ""; position: absolute; inset: -10px -3px; }
+.table button { cursor: pointer; }
+/* Seasons without weekly results: give the names the room. */
+.plain .team { width: 62%; }
+
+.cut td { background: #f0b13c; color: #111316; padding: 9px clamp(16px, 3vw, 44px); font-weight: 700; border-bottom: 4px solid #111316; }
+.cut td > span:first-child { font-size: 25px; margin-right: 14px; }
+.note { padding: 16px clamp(16px, 3vw, 44px) 40px; max-width: 60em; color: var(--color-mute); font-size: 15px; }
+
+@media (max-width: 1099px) {
+  .seasonCol { display: none; }
+  .place { width: 44px; font-size: 34px; }
+  .team img, .initials { width: 58px; }
+  .name { margin: 0 24px 0 10px; }
+  .who { font-size: 14px; gap: 0 5px; }
+  .row td:nth-last-child(2) { padding-right: clamp(16px, 3vw, 44px); }
+}
+/* Phones: one solid bar per team. Place, logo, name and record on the left; win pct and form on the right. */
+@media (max-width: 760px) {
+  .head { padding-block: 20px 14px; }
+  .story { font-size: 17px; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .row { display: grid; grid-template-columns: 96px auto auto 1fr auto; grid-template-rows: 1fr auto; height: 85px; background: var(--c); color: var(--i); border: 0; border-bottom: 3px solid #111316; }
+  .row td { padding: 0; font-size: 15px; }
+  .table .team { grid-area: 1 / 1 / 3 / 5; width: auto; min-width: 0; }
+  .team a { height: 100%; clip-path: none; align-items: stretch; }
+  .place { width: 40px; font-size: 32px; align-self: center; }
+  .team img, .initials { width: 52px; font-size: 24px; }
+  .name { margin: 9px 0 0 10px; }
+  .name strong { --max: 23px; }
+  .who { font-size: 14px; }
+  .record { grid-area: 2 / 2; margin: 0 6px 7px 6px; font-weight: 700; pointer-events: none; }
+  .gb { grid-area: 2 / 3; margin-bottom: 7px; pointer-events: none; }
+  .gb span { display: inline; }
+  .row .pct { grid-area: 1 / 5; font-size: 30px; padding: 9px 8px 0 4px; }
+  .form { grid-area: 2 / 5; align-self: end; padding: 0 8px 8px 0 !important; }
+  .form ol { gap: 1px; }
+  .form button { width: 24px; height: 24px; font-size: 12px; border: 1px solid; color: inherit; }
+  .form button::after { inset: -16px -1px -9px; }
+  .form .W { background: var(--i); border-color: var(--i); color: var(--c); }
+  .cut, .cut td { display: block; }
+  .cut td { padding: 8px 16px; }
+  .cut td > span { display: block; }
+  .cut td > span:first-child { font-size: 22px; }
+}
+
+/* The smallest phones: the last three weeks instead of five. */
+@media (max-width: 359px) {
+  .form li:nth-last-child(n + 4) { display: none; }
+  .gb { display: none; }
+  .row .pct { display: none; }
+  .name strong { --max: 21px; }
+}

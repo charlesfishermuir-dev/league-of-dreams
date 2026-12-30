@@ -58,7 +58,7 @@ export default async function LoginPage({ searchParams }: Props) {
             autoComplete="email"
             className="w-full rounded-md border border-line bg-ink px-3 py-2 text-base outline-none focus:border-red"
           />
-          <button className="w-full rounded-md bg-red px-4 py-2 font-display font-semibold uppercase tracking-wider text-white hover:bg-red-dark">
+          <button className="w-full rounded-md bg-white px-4 py-3 font-display font-semibold uppercase tracking-wider text-[#111316] hover:bg-[#d5d8dc]">
             Email me a sign-in link
           </button>
         </form>

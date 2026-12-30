@@ -1,35 +1,38 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
-import { Card, PageTitle, SectionTitle, TeamLink, td, th } from "@/components/ui";
+import { Fragment } from "react";
+import { Board } from "@/components/draft/board";
 import { LotteryReveal, type RevealPick } from "@/components/lottery-reveal";
-import { loadHistory } from "@/lib/history";
-import { loadCurrentSeason } from "@/lib/live";
 import { draftTeamName, fmtChance, loadDraftPicks, loadDrafts, pickProbabilities, ROUNDS } from "@/lib/draft";
+import { busts, earlyPicks, EARLY_YEARS, longRun, pickView, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
+import { fit, glue } from "@/lib/fit";
+import { loadHistory } from "@/lib/history";
+import { cap, initials, paint, teamLook, word } from "@/lib/teams";
+import c from "@/components/draft/draft.module.css";
 
 export const dynamic = "force-dynamic"; // results appear the moment the lottery is drawn
 
 type Props = { params: Promise<{ year: string }>; searchParams: Promise<{ reveal?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `${(await params).year} Draft` };
+  const { year } = await params;
+  return { title: `${year} draft`, description: `Every pick of the ${year} League of Dreams draft.` };
 }
 
 export default async function DraftYearPage({ params, searchParams }: Props) {
   const year = Number((await params).year);
-  const [h, { drafts, lotteries }, cur, picks] = await Promise.all([loadHistory(), loadDrafts(), loadCurrentSeason(), loadDraftPicks(year)]);
+  if (!Number.isInteger(year)) notFound();
+  const early = EARLY_YEARS.includes(year);
+  const [h, { drafts: recent, lotteries }, raw] = await Promise.all([loadHistory(), loadDrafts(), early ? [] : loadDraftPicks(year)]), drafts = withEarly(recent);
   const draft = drafts.find((d) => d.year === year);
   if (!draft) notFound();
-  const lottery = lotteries.get(year);
-  const name = (id: number | null) => (id ? draftTeamName(h, draft, id) : "—");
-  const slug = (id: number) => h.franchiseById.get(id)!.slug;
-  const manager = (id: number) => h.teamSeason.get(`${draft.based_on}:${id}`)?.manager_label ?? "";
-  const years = drafts.map((d) => d.year).sort();
-  // A draft run on the site whose picks haven't all been made: the board shows who holds each pick.
-  const upcoming = draft.source === "site" && picks.some((p) => !p.player);
-  const traded = picks.filter((p) => p.franchise_id && p.origin_franchise_id && p.franchise_id !== p.origin_franchise_id);
-  const prev = years[years.indexOf(year) - 1];
-  const next = years[years.indexOf(year) + 1];
+  const picks = early ? earlyPicks(h, year) : raw.map((p) => pickView(h, p)), lottery = lotteries.get(year);
+  const name = (id: number) => draftTeamName(h, draft, id), look = (id: number) => teamLook(h.franchiseById.get(id)!.slug, draft.year);
+  const ahead = picks.length > 0 && picks.every((p) => !p.player); // the draft hasn't happened yet
+  const traded = picks.filter((p) => p.from).length;
+  const years = drafts.map((d) => d.year).sort(), at = years.indexOf(year), prev = years[at - 1], next = years[at + 1];
 
   let reveal: RevealPick[] | null = null;
   if (lottery) {
@@ -37,160 +40,88 @@ export default async function DraftYearPage({ params, searchParams }: Props) {
     reveal = lottery.draws.map((d) => {
       const i = lottery.entrants.findIndex((e) => e.franchise_id === d.franchise_id);
       return {
-        pick: d.pick, teamName: name(d.franchise_id), manager: manager(d.franchise_id),
-        logo: cur.logo.get(d.franchise_id) ?? null, seed: lottery.entrants[i].seed, chance: fmtChance(probs[i][d.pick - 1]),
+        pick: d.pick, teamName: name(d.franchise_id), manager: h.teamSeason.get(`${draft.based_on}:${d.franchise_id}`)?.manager_label ?? "",
+        look: look(d.franchise_id), seed: lottery.entrants[i].seed, chance: fmtChance(probs[i][d.pick - 1]),
+        owner: picks.find((p) => p.pick === d.pick && p.from)?.team ?? null,
       };
     });
   }
+  const last4 = draft.order.filter((o) => o.how === "playoffs");
+
+  const rest = (
+    <>
+      {ahead && last4.length === 4 && (
+        <p className={c.last4}>
+          The playoff teams pick after the lottery: {last4.map((o, i) => <Fragment key={o.slot}>{i > 0 && ", "}<span><b>{o.slot}</b> {name(o.franchise_id)}</span></Fragment>)}.
+        </p>
+      )}
+      {picks.length > 0 && (
+        <section>
+          <div className={c.pad}>
+            <h2 className={`big ${c.h2}`}>{ahead ? `Who owns each pick in ${year}` : "The board"}</h2>
+            <p>
+              {ahead ? `${traded} of the ${picks.length} picks have changed hands. This updates as trades happen.`
+                : `${cap(word(ROUNDS))} rounds. ${early ? "Our records don't say which picks were traded." : `${traded} picks were traded.`} Under each player is that season's stat line. A steal came after the first round and gave far more than that spot usually does. A miss was an established player who, by our scoring, fell well short of a roster spot and never earned one since.`}
+            </p>
+          </div>
+          <Board picks={picks} ahead={ahead} />
+        </section>
+      )}
+      {draft.order.length > 0 && <section className={c.order}>
+        <h2 className={`big ${c.h3}`}>{lottery ? "The lottery numbers" : `How the ${year} order came out`}</h2>
+        {lottery ? (
+          <>
+            <p>
+              Drawn {new Date(lottery.run_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" })}. For each pick, a random number was drawn from 0 up to the balls left, times 1,000.
+              Teams fill that range from the worst record to the best, each taking a share the size of its balls. The team whose share holds the number gets the pick.
+            </p>
+            <ol className={c.draws}>
+              {lottery.draws.map((d) => <li key={d.pick}><b className="big">{d.pick}</b><strong>{name(d.franchise_id)}</strong><span>{d.roll.toLocaleString("en-US")} of {d.out_of.toLocaleString("en-US")}</span></li>)}
+            </ol>
+            <p>Balls at the start, worst record first: {lottery.entrants.map((e) => `${e.team_name} ${e.balls}`).join(", ")}.</p>
+          </>
+        ) : (
+          <ol className={c.draws}>
+            {draft.order.map((o) => {
+              const moved = o.seed ? o.seed - o.slot : 0;
+              return <li key={o.slot}><b className="big">{o.slot}</b><strong>{name(o.franchise_id)}</strong><span>{o.how === "lottery" ? (moved > 0 ? `Lottery, up ${moved}` : moved < 0 ? `Lottery, down ${-moved}` : "Lottery, held its spot") : ["Lost in the semifinals", "Lost in the semifinals", "Runner-up", "Champion"][o.slot - 9]}</span></li>;
+            })}
+          </ol>
+        )}
+        <p className={c.mute}>Order from the {draft.based_on} season. Shown before trades.</p>
+      </section>}
+      <nav className={c.turn} aria-label="Other drafts">
+        {prev && <Link href={`/draft/${prev}`} className="big">{prev} draft</Link>}
+        <Link href="/draft" className="big">All drafts</Link>
+        {next && <Link href={`/draft/${next}`} className="big">{next} draft</Link>}
+      </nav>
+    </>
+  );
 
   return (
-    <>
-      <div className="mb-4 flex justify-between text-sm font-semibold">
-        {prev ? <Link href={`/draft/${prev}`} className="text-mute hover:text-chalk">← {prev}</Link> : <Link href="/draft" className="text-mute hover:text-chalk">← Draft Lottery</Link>}
-        {next && <Link href={`/draft/${next}`} className="text-mute hover:text-chalk">{next} →</Link>}
+    <div className="wide">
+      {reveal ? <LotteryReveal year={year} picks={reveal} autoStart={(await searchParams).reveal === "1"}>{rest}</LotteryReveal> : <><First year={year} picks={picks} />{rest}</>}
+    </div>
+  );
+}
+
+/** A finished draft opens with its first pick, then the best and worst of it. */
+function First({ year, picks }: { year: number; picks: Pick[] }) {
+  const p = picks[0];
+  if (!p) return <div className={c.pad}><h1 className={`big ${c.h2}`}>{year} draft</h1><p>No picks are recorded for this draft yet.</p></div>;
+  const steal = steals(picks)[0], miss = busts(picks)[0], long = year < THROUGH ? longRun(picks)[0] : undefined;
+  return (
+    <section className={c.one} style={paint(p.look)}>
+      <div className={c.oneText}>
+        <h1><span className={`big ${c.oneYear}`}>{year} draft</span>{p.name && <span className="fit-box"><span className={`big fit ${c.oneName}`} style={fit(p.name)}>{p.name}</span></span>}</h1>
+        <p className={c.lead}>First pick, by {p.team}{p.from ? ` with a pick from ${p.from}` : ""}. {p.out && (p.out.line ? `${glue(statLine(p.out))} that season.` : "No major-league games that season.")}{p.out && p.out.rank && p.out.value > 0 && p.out.rank <= 100 ? ` The ${ranked(p.out.rank)} by our categories.` : ""}</p>
       </div>
-      <PageTitle kicker={`Order from the ${draft.based_on} season`} sub="5-round keeper draft. The order is the same every round; traded picks are marked.">
-        {year} Draft
-      </PageTitle>
-
-      {reveal && (
-        <>
-          <SectionTitle kicker={`Drawn ${new Date(lottery!.run_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" })}`}>
-            Lottery reveal
-          </SectionTitle>
-          <LotteryReveal picks={reveal} autoStart={(await searchParams).reveal === "1"} />
-        </>
-      )}
-
-      {/* With a reveal, picks 1-8 appear in the reveal itself, so they aren't spoiled here. */}
-      <SectionTitle kicker={reveal ? "Picks 9–12" : "Picks 1–12"}>{reveal ? "Playoff teams" : "Draft order"}</SectionTitle>
-      <Card>
-        <ol className="divide-y divide-line text-sm">
-          {draft.order.filter((o) => !reveal || o.how !== "lottery").map((o) => {
-            const moved = o.seed ? o.seed - o.slot : 0;
-            return (
-              <li key={o.slot} className="flex items-center gap-3 px-4 py-2">
-                <span className={`w-8 font-display text-lg font-bold num ${o.slot === 1 ? "text-gold" : ""}`}>{o.slot}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate"><TeamLink slug={slug(o.franchise_id)}>{name(o.franchise_id)}</TeamLink></span>
-                  <span className="block text-xs text-mute">
-                    {o.how === "lottery" ? `Lottery · seed ${o.seed}` : ["", "Semifinal loser", "Semifinal loser", "Runner-up", "Champion"][o.slot - 8]}
-                  </span>
-                </span>
-                {moved !== 0 && (
-                  <span className={`rounded px-1.5 font-display text-xs font-bold ${moved > 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-red/20 text-red"}`}>
-                    {moved > 0 ? `▲${moved}` : `▼${-moved}`}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
-
-      {picks.length > 0 && (
-        <>
-          <SectionTitle kicker={upcoming ? `Every pick · ${traded.length} traded` : "Every pick"}>{upcoming ? "Full draft order" : "Draft board"}</SectionTitle>
-          {upcoming && (
-            <p className="-mt-2 mb-3 text-sm text-mute">
-              Who holds each pick right now, updated from Fantrax as trades happen. <span className="text-gold">Via</span> shows the team the pick originally belonged to.
-            </p>
-          )}
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: ROUNDS }, (_, r) => (
-              <Card key={r}>
-                <p className="border-b border-line px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-mute">Round {r + 1}</p>
-                <ol className="divide-y divide-line/60 text-sm">
-                  {picks.filter((p) => p.round === r + 1).map((p) => {
-                    const traded = p.franchise_id && p.origin_franchise_id && p.franchise_id !== p.origin_franchise_id;
-                    const via = traded && <span className="text-gold">via {name(p.origin_franchise_id)}</span>;
-                    return (
-                      <li key={p.pick} className="flex items-baseline gap-2 px-4 py-1.5">
-                        <span className="w-6 shrink-0 text-right text-xs text-mute num">{p.pick}</span>
-                        {upcoming && !p.player ? (
-                          // Not drafted yet: who holds the pick, and whose pick it was originally.
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">
-                              {p.franchise_id ? <TeamLink slug={slug(p.franchise_id)}>{name(p.franchise_id)}</TeamLink> : "—"}
-                            </span>
-                            <span className="block truncate text-xs text-mute">{via || "Own pick"}</span>
-                          </span>
-                        ) : (
-                          <span className="min-w-0 flex-1">
-                            <span className={`block truncate ${p.player ? "font-medium" : "italic text-mute"}`}>{p.player ?? "Forfeited"}</span>
-                            <span className="block truncate text-xs text-mute">
-                              {name(p.franchise_id)}
-                              {via && <> · {via}</>}
-                            </span>
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
-
-      {upcoming && (
-        <>
-          <SectionTitle kicker="Who holds what">Picks by team</SectionTitle>
-          <Card>
-            <ul className="divide-y divide-line text-sm">
-              {[...new Set(picks.map((p) => p.franchise_id!))]
-                .map((id) => ({ id, mine: picks.filter((p) => p.franchise_id === id) }))
-                .sort((a, b) => b.mine.length - a.mine.length || a.mine[0].pick - b.mine[0].pick)
-                .map(({ id, mine }) => (
-                  <li key={id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2">
-                    <span className="min-w-0 flex-1 truncate font-medium"><TeamLink slug={slug(id)}>{name(id)}</TeamLink></span>
-                    <span className="text-xs text-mute num">
-                      {mine.length} {mine.length === 1 ? "pick" : "picks"}:{" "}
-                      {mine.map((p, i) => (
-                        <span key={p.pick} className={p.origin_franchise_id !== id ? "text-gold" : ""}>
-                          {i > 0 && ", "}#{p.pick}
-                        </span>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-            </ul>
-          </Card>
-          <p className="mt-2 text-xs text-mute">Picks in <span className="text-gold">gold</span> came by trade.</p>
-        </>
-      )}
-
-      {lottery && (
-        <>
-          <SectionTitle kicker="For the record">How it was drawn</SectionTitle>
-          <Card className="table-scroll">
-            <table className="w-full text-sm">
-              <thead className="border-b border-line">
-                <tr>
-                  <th className={th}>Pick</th>
-                  <th className={th}>Team drawn</th>
-                  <th className={`${th} text-right`}>Random number</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {lottery.draws.map((d) => (
-                  <tr key={d.pick}>
-                    <td className={`${td} font-display font-bold num`}>#{d.pick}</td>
-                    <td className={td}>{name(d.franchise_id)}</td>
-                    <td className={`${td} num text-right text-mute`}>{d.roll.toLocaleString()} of {d.out_of.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-          <p className="mt-2 text-xs text-mute">
-            For each pick, a random number was drawn from 0 up to the remaining teams&apos; total balls (×1,000). Teams fill that range in seed order,
-            each taking a share the size of its balls, and the team whose share contains the number gets the pick. Odds used:{" "}
-            {lottery.entrants.map((e) => `seed ${e.seed} ${e.balls}`).join(", ")}.
-          </p>
-        </>
-      )}
-    </>
+      <div className={c.pic}>{p.look.logo ? <Image src={p.look.logo} alt="" width={800} height={800} sizes="(max-width: 1000px) 100vw, 34vw" priority /> : <i className="big">{initials(p.team)}</i>}</div>
+      <dl className={c.lower}>
+        {steal && <div><dt>Best steal</dt><dd>{steal.name}, pick {steal.pick}</dd><dd>{glue(statLine(steal.out))}. {steal.team}.</dd></div>}
+        {long && long.out.total > 0 && <div><dt>Most value since</dt><dd>{long.name}, pick {long.pick}</dd><dd>{cap(word(long.out.seasons))} good {long.out.seasons === 1 ? "season" : "seasons"} through {THROUGH}. {long.team}.</dd></div>}
+        {miss && <div><dt>Biggest miss</dt><dd>{miss.name}, pick {miss.pick}</dd><dd>{glue(statLine(miss.out))}. {miss.team}.</dd></div>}
+      </dl>
+    </section>
   );
 }
