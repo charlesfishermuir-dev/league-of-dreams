@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatBadge } from "./chat/badge";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -21,12 +22,12 @@ export function SiteNav({ items }: { items: { href: string; label: string }[] })
 
   const list = items.map((n) => {
     const here = n.href === "/" ? path === "/" : path === n.href || path.startsWith(`${n.href}/`);
-    return <li key={n.href}><Link href={n.href} aria-current={here ? "page" : undefined}>{n.label}</Link></li>;
+    return <li key={n.href}><Link href={n.href} prefetch={n.href === "/chat" ? false : undefined} aria-current={here ? "page" : undefined}>{n.label}{n.href === "/chat" && <ChatBadge />}</Link></li>;
   });
   return (
     <nav aria-label="Main" className="site-nav">
       <ul className="site-nav-wide">{list}</ul>
-      <details ref={menu}><summary>Menu</summary><ul>{list}</ul></details>
+      <details ref={menu}><summary>Menu<ChatBadge /></summary><ul>{list}</ul></details>
     </nav>
   );
 }

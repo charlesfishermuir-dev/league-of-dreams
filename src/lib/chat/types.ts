@@ -18,4 +18,4 @@ export type Waiting = {
   image?: { path: string | null; w: number; h: number; preview: string } | null; error?: string;
 };
 
-export const MESSAGE = "id,channel_id,author_id,client_id,franchise_id,author,body,image_path,image_w,image_h,reply_to,created_at,edited_at,deleted_at,pinned_at,rev,chat_reactions(emoji,franchise_id,user_id),reply:chat_messages!reply_to(id,author,body,image_path,deleted_at)";
+export const MESSAGE = "id,channel_id,author_id,client_id,franchise_id,author,body,image_path,image_w,image_h,reply_to,created_at,edited_at,deleted_at,pinned_at,rev,chat_reactions(emoji,franchise_id,user_id),reply:reply_to(id,author,body,image_path,deleted_at)";
