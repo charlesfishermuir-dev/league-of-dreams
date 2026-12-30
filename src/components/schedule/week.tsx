@@ -3,6 +3,8 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { UpdatedLine } from "@/components/live";
 import { glue } from "@/lib/fit";
 import type { History, Matchup } from "@/lib/history";
+import { loadConfig } from "@/lib/league";
+import { hasLineups } from "@/lib/matchday";
 import { fmtDateRange, loadCurrentSeason, type Period } from "@/lib/live";
 import { Scoreboard } from "./scoreboard";
 import c from "./week.module.css";
@@ -11,11 +13,12 @@ import c from "./week.module.css";
 export const weekName = (p: Period, games: Matchup[]) =>
   games.some((m) => m.stage === "final") ? "Championship" : games.some((m) => m.stage === "semifinal") ? "Semifinals" : p.label;
 
-/** One week of the season. `pretend` shows a finished week as if it were still going or yet to start (only for the design preview). */
-export async function ScheduleWeek({ week, pretend }: { week?: number; pretend?: Matchup["status"] }) {
+/** One week of the season. */
+export async function ScheduleWeek({ week }: { week?: number }) {
   const { h, season, periods, matchups, currentPeriod, sync } = await loadCurrentSeason();
+  const players = hasLineups(season.year, await loadConfig());
   const at = Math.max(0, periods.findIndex((p) => p.period === (week ?? currentPeriod))), p = periods[at];
-  const of = (n: number) => matchups.filter((m) => m.period === n).map((m) => (pretend && n === p.period ? { ...m, status: pretend } : m));
+  const of = (n: number) => matchups.filter((m) => m.period === n);
   if (!p) return <div className="wide"><h1 className={`big ${c.empty}`}>The {season.year} schedule isn&apos;t set yet</h1></div>;
   // Games still going come first, then the closest.
   const rank = (m: Matchup) => (m.stage === "final" ? 0 : m.status === "live" ? 1 : 2) * 100 + Math.abs(m.home_w - m.home_l);
@@ -26,13 +29,13 @@ export async function ScheduleWeek({ week, pretend }: { week?: number; pretend?:
 
   return (
     <div className="wide">
-      {live && !pretend && <AutoRefresh />}
+      {live && <AutoRefresh />}
       <div className={c.head}>
         <h1 className="big">{weekName(p, games)}</h1>
         <div>
           <p className={c.dates}>{fmtDateRange(p)}, {season.year}</p>
           {games.length > 1 && p.is_playoffs === false && done && <p>{glue(recap(games, h))}</p>}
-          {!pretend && p.period === currentPeriod && <UpdatedLine status={sync.get("matchups")} live={live} />}
+          {p.period === currentPeriod && <UpdatedLine status={sync.get("matchups")} live={live} />}
         </div>
       </div>
 
@@ -52,12 +55,13 @@ export async function ScheduleWeek({ week, pretend }: { week?: number; pretend?:
       </nav>
 
       {games.length === 0 ? <p className={c.none}>{p.is_playoffs ? "The playoff matchups aren't set yet." : "No matchups this week."}</p> : (
-        <div className={c.games}>{games.map((m) => <Scoreboard key={m.id} m={m} h={h} categories={season.categories} />)}</div>
+        <div className={c.games}>{games.map((m) => <Scoreboard key={m.id} m={m} h={h} categories={season.categories} href={players ? `/schedule/${p.period}/${h.franchiseById.get(m.home_id)!.slug}` : undefined} />)}</div>
       )}
       {games.some((m) => m.status !== "upcoming") && <p className={c.key}>Each category is in the color of the team {live ? "winning" : "that won"} it. Lighter grey is a tie.</p>}
 
       <nav className={c.turn} aria-label="Nearby weeks">
         {prev ? <Link href={link(prev)} className="big">{weekName(prev, of(prev.period))}</Link> : <span />}
+        <Link href="/scores">MLB scores</Link>
         <Link href="/history">Past seasons</Link>
         {next ? <Link href={link(next)} className="big">{weekName(next, of(next.period))}</Link> : <span />}
       </nav>

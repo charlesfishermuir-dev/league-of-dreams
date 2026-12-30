@@ -9,6 +9,8 @@ import { bigHeadshot, fmtDateRange, fmtDay, loadCurrentSeason, loadRecentTransac
 import { loadDraftPicks, loadLotterySchedule, MINUTE_OLD, ROUNDS, type DraftPick } from "@/lib/draft";
 import { fit } from "@/lib/fit";
 import { loadConfig } from "@/lib/league";
+import { playerHref } from "@/lib/player-href";
+import { mlbId } from "@/lib/players";
 import { excerpt, fmtNewsDate, loadNews } from "@/lib/news";
 import { leagueView, paint, teamLook } from "@/lib/teams";
 import c from "./home.module.css";
@@ -16,13 +18,12 @@ import c from "./home.module.css";
 const DAY = 86_400_000;
 const PLAYOFF_SPOTS = 4;
 
-/** `pretendWeek` shows an old week as if it were being played (only for the design preview). */
-export async function Home({ pretendWeek }: { pretendWeek?: number }) {
+export async function Home() {
   const cur = await loadCurrentSeason();
   const { h, season, periods } = cur;
-  const week = pretendWeek ?? cur.currentPeriod;
+  const week = cur.currentPeriod;
   const period = periods.find((p) => p.period === week);
-  const games = cur.matchups.filter((m) => m.period === week).map((m) => (pretendWeek ? { ...m, status: "live" as const } : m));
+  const games = cur.matchups.filter((m) => m.period === week);
   const live = games.some((m) => m.status === "live");
   const over = !live && week === periods.at(-1)?.period && games.length > 0 && games.every((m) => m.status === "final");
   const v = leagueView(h);
@@ -35,14 +36,14 @@ export async function Home({ pretendWeek }: { pretendWeek?: number }) {
     v.champion && v.championYear ? loadRoster(v.championYear, v.champion.id) : Promise.resolve([]),
   ]);
   const lotterySoon = lottery?.status === "scheduled" && new Date(lottery.run_at).getTime() - Date.now() < 14 * DAY;
-  const movesFresh = pretendWeek || (moves[0]?.[0].occurred_at && Date.now() - new Date(moves[0][0].occurred_at).getTime() < 21 * DAY);
+  const movesFresh = (moves[0]?.[0].occurred_at && Date.now() - new Date(moves[0][0].occurred_at).getTime() < 21 * DAY);
 
   return (
     <div className="wide">
       <h1 className="sr-only">League of Dreams</h1>
       {over ? <Champion h={h} matchups={cur.matchups} categories={season.categories} /> : (
         <Week games={games} h={h} categories={season.categories} title={period?.label ?? "This week"} dates={fmtDateRange(period)} week={week}>
-          {!pretendWeek && <UpdatedLine status={cur.sync.get("matchups")} live={live} />}
+          <UpdatedLine status={cur.sync.get("matchups")} live={live} />
         </Week>
       )}
       {lotterySoon && <div className={c.pad}><LotteryCountdown year={season.year + 1} runAt={lottery!.run_at} lastError={lottery!.last_error} /></div>}
@@ -191,7 +192,7 @@ function TrophyRoom({ h, roster }: { h: History; roster: RosterPlayer[] }) {
               <li key={label}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- headshots come from Fantrax's server */}
                 {p.headshot_url && <img src={bigHeadshot(p.headshot_url)} alt="" width={120} height={120} loading="lazy" />}
-                <span><b className="big">{value}</b> {label}<strong>{p.name}</strong></span>
+                <span><b className="big">{value}</b> {label}<strong>{mlbId(p.player_id) ? <Link prefetch={false} href={playerHref(mlbId(p.player_id)!, p.name)}>{p.name}</Link> : p.name}</strong></span>
               </li>
             ))}
           </ul>
@@ -235,7 +236,7 @@ function Moves({ h, groups }: { h: History; groups: Transaction[][] }) {
         {groups.map((g) => (
           <li key={g[0].fantrax_set_id}>
             <p><strong>{g.some((t) => t.type === "trade") ? "Trade" : team(g[0].franchise_id)}</strong> <span>{fmtDay(g[0].occurred_at)}</span></p>
-            {g.map((t) => <p key={t.id}><span>{MOVE[t.type] ?? t.type}</span> {t.player_name}{t.type === "trade" && ` to ${team(t.franchise_id)}`}</p>)}
+            {g.map((t) => <p key={t.id}><span>{MOVE[t.type] ?? t.type}</span> {(() => { const id = mlbId(t.player_id); return id ? <Link prefetch={false} href={playerHref(id, t.player_name)}>{t.player_name}</Link> : t.player_name; })()}{t.type === "trade" && ` to ${team(t.franchise_id)}`}</p>)}
           </li>
         ))}
       </ul>

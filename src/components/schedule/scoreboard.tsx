@@ -3,11 +3,12 @@ import Link from "next/link";
 import { fit } from "@/lib/fit";
 import { fmtRecord, fmtStat, headToHead, type History, type Matchup } from "@/lib/history";
 import { categorySplit, leaderOf } from "@/lib/matchup";
+import { counted, meetings, people } from "@/lib/rivals";
 import { initials, paint, teamLook } from "@/lib/teams";
 import c from "./scoreboard.module.css";
 
 /** One matchup as a line score: a row per team, a column per category, each category filled in with the color of the team winning it. */
-export function Scoreboard({ m, h, categories }: { m: Matchup; h: History; categories: string[] }) {
+export function Scoreboard({ m, h, categories, href }: { m: Matchup; h: History; categories: string[]; href?: string }) {
   const side = (id: number, score: number) => {
     const f = h.franchiseById.get(id)!, ts = h.teamSeason.get(`${m.year}:${id}`);
     return { id, score, slug: f.slug, look: teamLook(f.slug, m.year), name: ts?.team_name ?? f.name, manager: ts?.manager_label ?? "", ts };
@@ -25,7 +26,7 @@ export function Scoreboard({ m, h, categories }: { m: Matchup; h: History; categ
   return (
     <article className={`${c.game} ${upcoming ? c.upcoming : ""}`} aria-label={`${away.name} against ${home.name}`}>
       <p className={c.status}>
-        <b className={m.status === "live" ? c.live : ""}>{m.status === "live" ? "Live" : upcoming ? "Upcoming" : "Final"}</b> <span>{story}</span>
+        <b className={m.status === "live" ? c.live : ""}>{m.status === "live" ? "Live" : upcoming ? "Upcoming" : "Final"}</b> <span>{story}</span>{href && <Link href={href} prefetch={false} aria-label={`Player by player, ${away.name} against ${home.name}`}>Player by player</Link>}
       </p>
       <div className={c.board}>
         {[away, home].map((t, i) => (
@@ -59,8 +60,10 @@ export function Scoreboard({ m, h, categories }: { m: Matchup; h: History; categ
 
 /** How two managers have done against each other, for games that haven't started. */
 function series(h: History, a: string, b: string) {
-  const r = headToHead(h, a).find((x) => x.opponent === b);
-  if (!r) return "First meeting";
+  const r = headToHead(h, a).find((x) => x.opponent === b), all = people(h), one = all.find((p) => p.manager === a), two = all.find((p) => p.manager === b);
+  const since = one && two ? counted(one, two, h, meetings(h, a, b)) : "";
+  if (!r) return since ? "First meeting on record" : "First meeting";
   const say = (w: number, l: number) => `${w}-${l}${r.t ? `-${r.t}` : ""}`;
-  return r.w === r.l ? `All-time matchups are level, ${say(r.w, r.l)}` : r.w > r.l ? `${a} leads the all-time matchups ${say(r.w, r.l)}` : `${b} leads the all-time matchups ${say(r.l, r.w)}`;
+  const lead = r.w === r.l ? `Level at ${say(r.w, r.l)}` : r.w > r.l ? `${a} leads ${say(r.w, r.l)}` : `${b} leads ${say(r.l, r.w)}`;
+  return `${lead} ${since ? since[0].toLowerCase() + since.slice(1) : "all time"}`;
 }

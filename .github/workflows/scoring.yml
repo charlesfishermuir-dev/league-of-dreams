@@ -28,6 +28,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Score
+        continue-on-error: true   # watchdog.yml sends the alert
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python scripts/live.py --loop 330

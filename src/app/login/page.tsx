@@ -62,9 +62,9 @@ export default async function LoginPage({ searchParams }: Props) {
         {problem && <p className={c.problem} role="alert">{problem}</p>}
         {sent ? (
           <>
-            <p>Open the link in the email, or type the code from it here. Either one works once, for an hour.</p>
+            <p>Open the link in the email. It works once, for an hour. If it isn&apos;t there in a minute or two, look in your spam folder.</p>
             <form action={useCode}>
-              <label htmlFor="code">Code from the email</label>
+              <label htmlFor="code">If the email shows a code, you can type it here instead</label>
               <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" maxLength={12} required className={c.code} />
               <button>Sign in</button>
             </form>

@@ -86,7 +86,7 @@
   .picks strong { --max: 25px; }
   .picks small { margin-top: 2px; font-size: 15px; }
   .trophy { grid-template-columns: 1fr; }
-  .cup { height: 460px; }
+  .cup { height: 516px; }
   .rings li { flex-wrap: wrap; gap: 6px 12px; }
   .flags b { font-size: 19px; padding: 7px 10px; }
   .stars ul { gap: 14px; }
@@ -94,3 +94,4 @@
   .stars img { width: 96px; height: 96px; }
   .race { columns: 1; }
 }
+.moves a:hover, .stars a:hover { text-decoration: underline; text-underline-offset: 3px; }

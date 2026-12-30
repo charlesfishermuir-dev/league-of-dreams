@@ -160,6 +160,15 @@ switching: draft picks appear on the public draft page as they're made.
 **Tests.** `tests/test_league_rules.py` tries every rule, and `tests/replay_2026.py` replays all of 2026 through the database and compares it with
 Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scoring alone (`scripts/backtest_fetch.py lineups` and `boxes` download its data).
 
+**Dress rehearsal** (`tests/rehearsal/`). Plays a real season again on a private copy, never touching the real league:
+
+1. `private_copy.py postgresql://postgres@127.0.0.1:PORT season` copies the league to a local Postgres, without emails or chat.
+2. `season.py postgresql://postgres@127.0.0.1:PORT/season` plays all of 2026 as twelve managers and a commissioner (about two minutes) and
+   compares every matchup with what really happened. Add a day (`2026-08-18`) or `draft` to stop there.
+3. `node time_machine.mjs 54340` answers like MLB's feed at any past minute, and `evening.py` runs the real scoring script through that night.
+4. To see the site itself that night, build and start it with `NODE_OPTIONS="--require ./tests/rehearsal/then.cjs"`, `REHEARSAL_NOW` and
+   `REHEARSAL_MLB`, pointed at a local PostgREST.
+
 ### The scheduled sync stopped
 
 GitHub pauses scheduled workflows in a public repo after **60 days with no commits**. If live scores stop updating

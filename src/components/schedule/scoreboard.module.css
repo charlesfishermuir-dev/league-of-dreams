@@ -1,6 +1,7 @@
 .game { background: #1a1d21; }
 .status { display: flex; align-items: center; gap: 12px; padding: 10px clamp(12px, 3vw, 44px); font-weight: 700; }
 .status b { background: #fff; color: #111316; padding: 1px 10px; flex: none; }
+.status a { margin-left: auto; flex: none; padding: 10px 0; margin-block: -10px; text-decoration: underline; text-underline-offset: 4px; }
 .status .live { background: #d3222a; color: #fff; }
 .upcoming .status b { background: #4a525c; color: #fff; }
 

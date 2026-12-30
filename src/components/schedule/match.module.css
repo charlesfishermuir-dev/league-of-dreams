@@ -1,0 +1,54 @@
+.head { padding: 26px clamp(16px, 3vw, 44px) 18px; }
+.head h1 { --max: clamp(54px, 8vw, 124px); }
+.head p { margin-top: 14px; font-size: 17px; line-height: 1.45; max-width: 60em; }
+.small { padding: 16px clamp(16px, 3vw, 44px) 0; font-size: 15px; color: var(--color-mute); }
+
+/* Days on top, then the two teams' colors, which stay in view while the players scroll. */
+.tabs { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; margin-top: 34px; padding: 0 clamp(16px, 3vw, 44px); }
+.tabs button { flex: 1 0 auto; min-height: 48px; padding: 0 14px; background: #24282d; font-weight: 700; }
+.tabs button:hover { background: #4a525c; }
+.tabs button[aria-pressed="true"] { background: #fff; color: #111316; }
+.teams { position: sticky; top: 63px; z-index: 5; display: grid; grid-template-columns: 1fr 1fr; margin-top: 3px; }
+.teams span { background: var(--c); color: var(--i); padding: 9px clamp(12px, 3vw, 44px) 10px; font-size: clamp(19px, 2.4vw, 34px); display: flex; align-items: center; }
+.teams span + span { justify-content: flex-end; text-align: right; }
+
+.h2 { font-size: clamp(34px, 4vw, 56px); padding: 30px clamp(16px, 3vw, 44px) 12px; }
+.sum { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; padding-bottom: 3px; }
+.sum div { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; background: #24282d; text-align: center; }
+.sum div > * { padding: 9px 4px; font-variant-numeric: tabular-nums; }
+.sum span { color: var(--color-mute); font-size: 19px; }
+.sum b { font-size: 15px; align-self: center; }
+.sum .won { background: var(--c); color: var(--i); font-weight: 700; }
+
+.rows { display: grid; gap: 3px; }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); background: #1a1d21; }
+.rows[data-week] li { grid-template-columns: 1fr 1fr; gap: 3px; background: none; }
+.rows[data-week] .man { background: #1a1d21; }
+.slot { display: grid; place-items: center; background: #323840; font-size: 26px; }
+.man { display: grid; align-content: center; justify-items: start; gap: 1px; min-height: 58px; padding: 8px clamp(12px, 3vw, 44px); line-height: 1.3; min-width: 0; }
+.man strong { font-size: 18px; }
+.man span { font-size: 16px; }
+.man small { font-size: 15px; color: var(--color-mute); }
+.man i { font-style: normal; font-size: 15px; color: var(--color-mute); }
+a.man:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.right { justify-items: end; text-align: right; }
+.live { color: var(--color-red); }
+.sat .man { background: none !important; border-bottom: 1px solid var(--color-line); }
+
+@media (max-width: 1000px) {
+  .sum { gap: 3px 2px; }
+  .sum div { grid-template-columns: 1fr; }
+  .sum div > * { padding: 5px 2px; }
+  .sum span { font-size: 16px; }
+  .sum b { font-size: 14px; padding: 0; }
+}
+@media (max-width: 760px) {
+  .head { padding: 20px 16px 14px; }
+  .tabs { padding: 0 8px; margin-top: 26px; }
+  .rows li { grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); }
+  .slot { font-size: 18px; }
+  .man { padding: 8px 10px; }
+  .man strong { font-size: 16px; }
+  .man span { font-size: 15px; }
+  .man small, .man i { font-size: 14px; }
+}

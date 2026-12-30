@@ -1,9 +1,14 @@
 "use client";
 
 import { ChatBadge } from "./chat/badge";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+
+/** A line under the tapped link while its page is on the way, if that takes more than a moment. */
+function Going() {
+  return <i aria-hidden className="going" data-on={useLinkStatus().pending || undefined} />;
+}
 
 export function SiteNav({ items }: { items: { href: string; label: string }[] }) {
   const path = usePathname();
@@ -22,7 +27,7 @@ export function SiteNav({ items }: { items: { href: string; label: string }[] })
 
   const list = items.map((n) => {
     const here = n.href === "/" ? path === "/" : path === n.href || path.startsWith(`${n.href}/`);
-    return <li key={n.href}><Link href={n.href} prefetch={n.href === "/chat" ? false : undefined} aria-current={here ? "page" : undefined}>{n.label}{n.href === "/chat" && <ChatBadge />}</Link></li>;
+    return <li key={n.href}><Link href={n.href} prefetch={n.href === "/chat" ? false : undefined} aria-current={here ? "page" : undefined}>{n.label}{n.href === "/chat" && <ChatBadge />}<Going /></Link></li>;
   });
   return (
     <nav aria-label="Main" className="site-nav">

@@ -28,7 +28,24 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - Plain and specific. Facts come from our data. No taglines, no filler, no invented quotes.
 - Say "championship", "playoffs", "last place". Say what happened, with the year.
 
+## Players
+- Any player name on the site links to `playerHref(id, name)`. Stats come from MLB (`src/lib/mlb.ts`) and are never saved.
+- A player wears the color of the team that owns him, neutral grey when nobody does. Photos: MLB when it has them, otherwise Fantrax, otherwise his position in big type.
+
 ## Phones first
 - Works at 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
 - The 3D trophy loads only when someone scrolls near it.
 - Motion is short and stops under reduced-motion.
+
+## Managers' pages
+- The page opens with what needs doing ("2 spots to fix") and a button that does it. White tags are for warnings about starters only.
+- Tap a row and a sheet slides up with every legal move. A move shows at once, saves by itself, says what it did and can be undone. If the database refuses it, everything goes back and its reason is shown.
+- The moving rules live in `src/lib/lineup.ts`, tested by `node --test tests/lineup.test.ts`. The database has the last word.
+
+## Matchups
+- `/schedule/12/kame` is one matchup player by player. Left and right always match the scoreboard above: away left, home right. Slots sit in the middle, days are tabs, and it opens on today while the week is live.
+- The official score always wins. If the players' numbers don't add up to it, the page says so.
+- 2026 lineups come from `data/lineups_2026.json` (`scripts/season_lineups.py`). From 2027 they come from the database.
+- `/scores` is every MLB game with our players in it, in their teams' colors.
+- Pickups, Trades, Keepers and the Draft room list players the same way: the chip in front is the button for the whole row, and it takes the team's color when he's chosen. Whatever is being put together (an offer, a keeper list) stays in a white bar at the bottom with its button.
+- If a move would overfill the roster, the page asks who goes before it can be sent.

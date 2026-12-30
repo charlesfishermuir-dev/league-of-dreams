@@ -7,6 +7,7 @@ Each test runs in a transaction that is rolled back. Skipped when TEST_TEMPLATE_
 """
 import json
 import os
+import re
 import unittest
 from datetime import date
 
@@ -109,6 +110,17 @@ class Rules(unittest.TestCase):
                      "save_league_config('{}')", "force_move(1, 2, 'x')", "create_season('2027-03-24', '2027-07-12')"):
             self.refuse("Only the commissioner", "a@x.co", f"select {call}")
 
+    def test_every_change_says_which_rows(self):
+        """Supabase blocks website updates and deletes without a WHERE. This database doesn't, so read the code instead."""
+        for name, src in self.q("select p.proname, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'"):
+            for part in re.sub(r"--[^\n]*", "", src).split(";"):
+                # Leave out anything in brackets, so a WHERE inside a subquery doesn't count.
+                flat = part
+                while (less := re.sub(r"\([^()]*\)", " ", flat)) != flat:
+                    flat = less
+                for change in re.findall(r"(?is)(?<!do )(?<!for )\b(?:update\s+(?!set\b)\w+|delete\s+from\s+\w+)\b.*", flat):
+                    self.assertRegex(change, r"(?i)\bwhere\b", f"{name}: {' '.join(change.split())[:120]}")
+
     def test_private_things_stay_private(self):
         self.assertEqual(self.as_("a@x.co", "select count(*) from team_managers"), 0)
         self.as_("a@x.co", "select save_queue(2, %s)", self.free[:3])
@@ -188,13 +200,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.as_("a@x.co", "select claim_player(2, %s, %s)", add, drop), date(2027, 4, 14))
         self.assertEqual([self.slot(2, d, p) for d in ("2027-04-13", "2027-04-14") for p in (drop, add)], ["1B", None, None, "BN"])
 
-    def test_seven_pickups_a_week_reset_monday(self):
+    def test_seven_pickups_a_week_reset_sunday_night(self):
         for p in self.free[:7]:
             self.as_("a@x.co", "select claim_player(2, %s)", p)
         self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
-        self.clock("2027-04-18 23:59")
+        self.clock("2027-04-18 22:59")
         self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
-        self.clock("2027-04-19 00:01")
+        self.clock("2027-04-18 23:01")
         self.as_("a@x.co", "select claim_player(2, %s)", self.free[7])
 
     def test_roster_limit(self):

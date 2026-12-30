@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { paint, type Look } from "@/lib/teams";
+import { paint, unlike, type Look } from "@/lib/teams";
 import c from "./head-to-head.module.css";
 
 export type SplitRow = { key: string | number; label: string; note?: string; href: string; look: Look; w: number; l: number; t: number };
@@ -14,7 +14,7 @@ export function SplitRows({ me, rows }: { me: { manager: string; look: Look }; r
           <p role="img" aria-label={`${me.manager} won ${r.w}, lost ${r.l}, tied ${r.t}`}>
             {r.w > 0 && <span className="big" style={{ ...paint(me.look), flexGrow: r.w }}>{r.w}</span>}
             {r.t > 0 && <span className={`big ${c.tied}`} style={{ flexGrow: r.t }}>{r.t}</span>}
-            {r.l > 0 && <span className="big" style={{ ...paint(r.look), flexGrow: r.l }}>{r.l}</span>}
+            {r.l > 0 && <span className="big" style={{ ...paint(unlike(r.look, me.look)), flexGrow: r.l }}>{r.l}</span>}
           </p>
         </li>
       ))}

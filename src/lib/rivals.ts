@@ -1,6 +1,6 @@
 import { managerTotals, type Franchise, type History, type ManagerTotals, type Matchup } from "./history";
 import { categorySplit } from "./matchup";
-import { list, teamLook, word, type Look } from "./teams";
+import { list, teamLook, unlike, word, type Look } from "./teams";
 
 export type Person = ManagerTotals & { look: Look; team: Franchise; /** The team now, or the last name they played under. */ teamName: string };
 /** One meeting, always told with the first manager on the left ("away") and the second on the right ("home"). */
@@ -17,7 +17,7 @@ export function people(h: History): Person[] {
 /** Two people who ran the same team would wear the same color, so whoever isn't there now goes neutral. */
 export function apart(a: Person, b: Person): [Person, Person] {
   if (a.look.color !== b.look.color) return [a, b];
-  const plain = (p: Person): Person => ({ ...p, look: { ...p.look, color: "#6d7075", ink: "#ffffff", trim: "#ffffff" } });
+  const plain = (p: Person): Person => ({ ...p, look: unlike(p.look, p.look) });
   return a.active ? [a, plain(b)] : [plain(a), b];
 }
 
@@ -94,6 +94,13 @@ function shared(a: Person, b: Person, h: History): number[] {
   const seasons = (p: Person) => new Set(h.teamSeasons.filter((t) => t.manager_label === p.manager).map((t) => t.year));
   const mine = seasons(a);
   return [...seasons(b)].filter((y) => mine.has(y)).sort();
+}
+
+/** "Since 2019", for any pair whose record starts partway through their time together. */
+export function counted(a: Person, b: Person, h: History, ms: Meeting[]): string {
+  if (!missing(a, b, h)) return "";
+  const from = Math.min(...h.matchups.filter((m) => m.stage === "regular").map((m) => m.year));
+  return ms.some((m) => m.year < from) ? `Since ${from}, plus earlier playoffs` : `Since ${from}`;
 }
 
 /** What the record can't show: seasons together from before weekly results were kept. Empty when nothing is missing. */

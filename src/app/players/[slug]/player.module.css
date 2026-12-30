@@ -1,0 +1,109 @@
+.pad { padding: 52px clamp(16px, 3vw, 44px) 18px; }
+.pad p { font-size: 18px; margin-top: 8px; }
+.h2 { font-size: clamp(40px, 5.6vw, 84px); }
+.h3 { font-size: clamp(30px, 3vw, 46px); padding: 0 0 6px; }
+.note { padding: 14px clamp(16px, 3vw, 44px) 0; color: var(--color-mute); font-size: 15px; max-width: 64em; }
+
+/* His photo stands on a darker slant of the color of the team that owns him. */
+.hero { display: grid; grid-template-columns: 42% minmax(0, 1fr); background: var(--c); color: var(--i); }
+.pic { position: relative; min-height: min(520px, 60vh); background: rgb(0 0 0 / .26); clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.pic[data-cut] img { inset: 6% 12% 0 0; width: 88%; height: 94%; object-fit: contain; object-position: 50% 100%; }
+.pic > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(120px, 20vw, 320px); }
+.tale { align-self: center; margin: 32px clamp(16px, 3vw, 44px) 32px 8px; line-height: 1.45; font-size: 18px; }
+.tale h1 { --max: clamp(56px, 8.4vw, 140px); }
+.fact { font-size: clamp(20px, 1.9vw, 28px); font-weight: 700; line-height: 1.3; margin: 18px 0 10px; max-width: 28em; }
+.go { display: inline-block; padding: 12px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.il { display: inline-block; background: #fff; color: #a8141c; font-weight: 700; padding: 3px 12px; margin-top: 10px; }
+.lower { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr repeat(6, 1fr); background: #fff; color: #111316; border-top: 3px solid #111316; }
+.lower div { padding: 12px 8px 14px clamp(12px, 1.6vw, 24px); border-left: 2px solid #d5d8dc; }
+.lower .when { border: 0; padding-left: clamp(16px, 3vw, 44px); }
+.lower dt { font-size: 15px; }
+.lower dd { font-size: clamp(34px, 4vw, 60px); font-variant-numeric: tabular-nums; }
+.lower .when dt { font: italic 800 clamp(34px, 4vw, 60px)/.88 var(--font-display); }
+.lower .when dd { font-size: 15px; margin-top: 4px; }
+
+.scroll { overflow-x: auto; }
+.spans, .seasons, .log { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.spans th, .spans td, .seasons th, .seasons td, .log th, .log td { text-align: right; padding: 0 10px; height: 46px; }
+.spans thead th, .seasons thead th, .log thead th { color: var(--color-mute); height: 34px; font-size: 15px; }
+.spans th:first-child, .seasons th:first-child, .log th:first-child { text-align: left; padding-left: clamp(16px, 3vw, 44px); white-space: nowrap; }
+.spans tr > :last-child, .seasons tr > :last-child { padding-right: clamp(16px, 3vw, 44px); }
+.spans tbody tr { background: #1a1d21; border-bottom: 3px solid #111316; }
+.spans td { font-size: 20px; }
+.spans tbody tr:last-child { background: #fff; color: #111316; font-weight: 700; }
+
+.form { padding: 22px clamp(16px, 3vw, 44px) 0; }
+.form div { display: flex; align-items: end; height: clamp(110px, 12vw, 180px); border-bottom: 3px solid #fff; }
+.form i { flex: 1 1 0; max-width: 40px; background: #7d8690; }
+.form i[data-big] { background: #fff; }
+.form figcaption { padding-top: 8px; color: var(--color-mute); font-size: 15px; }
+
+.games { padding: 40px clamp(16px, 3vw, 44px) 0; }
+.log { table-layout: fixed; }
+.log th:first-child { padding-left: 0; width: 17%; }
+.log th:nth-child(2), .log td:nth-child(2) { text-align: left; width: 19%; }
+.log tr > :last-child { padding-right: 0; }
+.log tbody tr { border-bottom: 1px solid var(--color-line); }
+.log tbody th { font-weight: 700; }
+.log td[data-none] { color: #8b929b; }
+.games summary { cursor: pointer; list-style: none; }
+.games summary::-webkit-details-marker { display: none; }
+.games summary span { display: inline-block; margin: 16px 0; padding: 12px 22px; background: #fff; color: #111316; font-weight: 700; }
+.games details[open] summary { display: none; }
+
+.next { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 0 clamp(16px, 3vw, 44px); }
+.next li { background: #1a1d21; padding: 12px 14px 14px; display: grid; gap: 6px; align-content: start; }
+.next b { font-size: clamp(26px, 2.6vw, 38px); }
+.next span { font-size: 15px; color: var(--color-mute); }
+
+.seasons tbody tr { border-bottom: 1px solid var(--color-line); }
+.seasons tbody td:nth-child(2), .seasons thead th:nth-child(2) { text-align: left; }
+.seasons [data-minors] { color: var(--color-mute); }
+.seasons [data-minors] th { font-weight: 500; }
+.seasons tfoot tr { background: #fff; color: #111316; font-weight: 700; }
+
+.stints { display: grid; gap: 4px; }
+.stints a { display: grid; grid-template-columns: minmax(150px, 20%) minmax(0, 1fr) auto; align-items: center; gap: 20px; background: var(--c); color: var(--i); padding: 16px clamp(16px, 3vw, 44px) 18px; }
+.stints b { font-size: clamp(24px, 2.6vw, 38px); font-variant-numeric: tabular-nums; }
+.stints strong { --max: clamp(30px, 4vw, 60px); display: block; }
+.stints small { font-size: 16px; font-weight: 700; }
+.stints a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.moves { padding: 18px clamp(16px, 3vw, 44px) 40px; }
+.moves li { padding: 9px 0; border-bottom: 1px solid var(--color-line); }
+.moves b { display: inline-block; min-width: 9em; }
+.moves a { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 1000px) {
+  .lower { grid-template-columns: repeat(6, 1fr); }
+  .lower .when { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; padding-bottom: 0; }
+  .lower div:nth-child(2) { border-left: 0; padding-left: clamp(16px, 3vw, 44px); }
+  .next { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pad { padding: 44px 16px 14px; }
+  .hero { grid-template-columns: 1fr; }
+  .pic { min-height: 0; height: 290px; clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%); }
+  .pic[data-old] { height: 390px; }
+  .pic[data-none] { height: 150px; }
+  .pic > span { font-size: 110px; }
+  .tale { margin: 6px 16px 22px; font-size: 17px; }
+  .tale h1 { --max: 84px; }
+  .lower { grid-template-columns: repeat(3, 1fr); }
+  .lower div { padding: 8px 6px 10px 16px; }
+  .lower div:nth-child(5) { border-left: 0; }
+  .lower dt { font-size: 14px; }
+  .lower dd { font-size: 40px; }
+  .spans th, .spans td { padding: 0 4px; }
+  .spans td { font-size: 16px; }
+  .spans th:first-child { font-size: 15px; }
+  .spans thead th, .seasons thead th, .log thead th { font-size: 14px; }
+  .seasons th, .seasons td { padding: 0 4px; font-size: 15px; }
+  .seasons tbody td:nth-child(2) { font-size: 14px; }
+  .log th, .log td { padding: 0 4px; font-size: 16px; }
+  .log th:first-child { width: 19%; } .log th:nth-child(2) { width: 20%; }
+  .next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stints a { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 16px 14px; }
+  .stints b { grid-column: 1; } .stints small { grid-area: 1 / 2; } .stints a > span { grid-column: 1 / -1; }
+  .moves b { display: block; }
+}

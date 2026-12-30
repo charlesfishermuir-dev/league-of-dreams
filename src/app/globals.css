@@ -24,7 +24,7 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 80px;
 }
-body { min-height: 100dvh; font-weight: 500; overflow-x: clip; }
+body { min-height: 100dvh; font-weight: 500; overflow-x: clip; word-break: keep-all; }
 strong, b { font-weight: 700; }
 :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
 
@@ -42,9 +42,11 @@ strong, b { font-weight: 700; }
 .site-logo { display: flex; align-items: center; gap: 12px; flex: none; min-height: 48px; }
 .site-logo img { width: 78px; height: auto; }
 .site-logo span { font-size: 25px; width: min-content; min-width: 4.2em; }
-.site-nav ul a { display: block; padding: 13px 11px; font-weight: 700; }
+.site-nav ul a { display: block; position: relative; padding: 13px 11px; font-weight: 700; }
 .site-nav ul a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .site-nav ul a[aria-current] { background: #fff; color: #111316; }
+.going { position: absolute; inset: auto 11px 6px; height: 3px; background: var(--color-gold); opacity: 0; }
+.going[data-on] { opacity: 1; transition: opacity 0s .15s; }
 .site-nav-wide { display: flex; }
 .site-nav details { display: none; }
 @media (max-width: 1139px) {
@@ -61,6 +63,11 @@ strong, b { font-weight: 700; }
 .site-foot a:hover { color: #fff; text-decoration: underline; }
 /* Pages built edge to edge take the whole width. */
 main:has(> .wide) { max-width: none; padding: 0; }
+/* Under the team header, a manager's page is edge to edge or a normal column. */
+.team-page { max-width: 72rem; margin: 0 auto; padding: 24px 16px 64px; }
+.team-page:has(> .wide) { max-width: none; padding: 0; }
+/* Slanted capitals lean a hair past the edge on the smallest phones. */
+@media (max-width: 359px) { .wide { overflow-x: clip; } }
 
 /* Stats line up in columns. */
 .num {

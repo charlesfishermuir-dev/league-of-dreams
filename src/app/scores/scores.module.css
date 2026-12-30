@@ -1,0 +1,28 @@
+.head { padding: 26px clamp(16px, 3vw, 44px) 18px; }
+.head h1 { font-size: clamp(50px, 8vw, 124px); }
+.head p { margin-top: 12px; font-size: 18px; }
+.head a { display: inline-block; padding: 11px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.days { display: flex; justify-content: space-between; gap: 3px; padding: 0 clamp(16px, 3vw, 44px) 16px; }
+.days a { flex: 1; min-height: 48px; display: grid; place-items: center; background: #24282d; font-weight: 700; }
+.days a:hover { background: #4a525c; }
+.games { display: grid; gap: 14px; }
+.games > li { display: grid; grid-template-columns: minmax(360px, 34%) minmax(0, 1fr); background: #1a1d21; }
+.game { background: #fff; color: #111316; padding: 10px 16px 14px clamp(16px, 3vw, 44px); }
+.game p { font-weight: 700; font-size: 16px; padding-bottom: 6px; }
+.game .live { background: #d3222a; color: #fff; padding: 1px 9px; margin-right: 6px; }
+.game div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; }
+.game div span { min-width: 0; }
+.game b:global(.big) { font-size: 27px; }
+.game div > b:global(.big) { font-size: 44px; font-variant-numeric: tabular-nums; }
+.game small { display: block; font-size: 15px; margin-top: 3px; }
+.game div[data-lost] { color: #5a6169; }
+.ours { columns: 2; column-gap: 20px; padding: 12px clamp(16px, 3vw, 44px) 12px 18px; }
+.ours li { break-inside: avoid; display: flex; gap: 10px; padding: 5px 0; font-size: 16px; line-height: 1.35; }
+.ours i { flex: none; width: 12px; background: var(--c); border: 1px solid #ffffff40; }
+.ours a { font-weight: 700; padding: 8px 0; }
+.ours a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ours small { font-size: 14px; color: var(--color-mute); }
+.ours .none { color: var(--color-mute); }
+.small { padding: 16px clamp(16px, 3vw, 44px); font-size: 15px; color: var(--color-mute); }
+@media (max-width: 1000px) { .games > li { grid-template-columns: 1fr; } .ours { padding: 10px 16px 12px; } }
+@media (max-width: 760px) { .ours { columns: 1; } }

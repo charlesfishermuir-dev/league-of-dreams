@@ -128,7 +128,8 @@ export default async function LeagueAdmin({ searchParams }: Props) {
           {(!room || room.status === "setup") && <><label>Hours per pick <input name="hours" type="number" min="0.1" step="any" defaultValue={room?.hours_per_pick ?? 12} className="field !w-24" /></label><button name="op" value="start" className="btn">Start draft</button></>}
           {room?.status === "live" && <><button name="op" value="pause" className="btn-quiet">Pause</button><button name="op" value="skip" className="btn-quiet">Skip this pick</button></>}
           {room?.status === "paused" && <button name="op" value="resume" className="btn">Resume</button>}
-          {room && room.status !== "setup" && <button name="op" value="undo" className="btn-quiet">Undo last pick</button>}
+          {/* Once the season is on, taking back a pick would drop a player and close pickups for everyone. */}
+          {room && room.status !== "setup" && !(room.status === "done" && periods[0] && periods[0].start_date <= today()) && <button name="op" value="undo" className="btn-quiet">Undo last pick</button>}
         </form>
       </Card>
 

@@ -31,6 +31,7 @@ export default async function DraftYearPage({ params, searchParams }: Props) {
   const picks = early ? earlyPicks(h, year) : raw.map((p) => pickView(h, p)), lottery = lotteries.get(year);
   const name = (id: number) => draftTeamName(h, draft, id), look = (id: number) => teamLook(h.franchiseById.get(id)!.slug, draft.year);
   const ahead = picks.length > 0 && picks.every((p) => !p.player); // the draft hasn't happened yet
+  const fresh = !ahead && !early && picks.every((p) => !p.out), made = Math.max(0, ...picks.filter((p) => p.player).map((p) => p.pick)); // going on now, or no games since
   const traded = picks.filter((p) => p.from).length;
   const years = drafts.map((d) => d.year).sort(), at = years.indexOf(year), prev = years[at - 1], next = years[at + 1];
 
@@ -61,10 +62,10 @@ export default async function DraftYearPage({ params, searchParams }: Props) {
             <h2 className={`big ${c.h2}`}>{ahead ? `Who owns each pick in ${year}` : "The board"}</h2>
             <p>
               {ahead ? `${traded} of the ${picks.length} picks have changed hands. This updates as trades happen.`
-                : `${cap(word(ROUNDS))} rounds. ${early ? "Our records don't say which picks were traded." : `${traded} picks were traded.`} Under each player is that season's stat line. A steal came after the first round and gave far more than that spot usually does. A miss was an established player who, by our scoring, fell well short of a roster spot and never earned one since.`}
+                : `${cap(word(ROUNDS))} rounds. ${early ? "Our records don't say which picks were traded." : `${traded} picks were traded.`}${fresh ? (made < picks.length ? ` Pick ${made} is in. The rest fill in as they're made.` : "") : " Under each player is that season's stat line. A steal came after the first round and gave far more than that spot usually does. A miss was an established player who, by our scoring, fell well short of a roster spot and never earned one since."}`}
             </p>
           </div>
-          <Board picks={picks} ahead={ahead} />
+          <Board picks={picks} ahead={ahead} from={fresh ? made + 1 : Infinity} />
         </section>
       )}
       {draft.order.length > 0 && <section className={c.order}>

@@ -101,6 +101,12 @@ function teamFact(s: TeamSeason[], lastYear: number, size: Map<number, number>, 
   return trips ? `${cap(word(trips))} playoff ${trips === 1 ? "trip" : "trips"} in ${word(s.length)} ${s.length === 1 ? "season" : "seasons"}.` : `Never made the playoffs.`;
 }
 
+/** Says when the current manager arrived, so an earlier manager's seasons aren't read as theirs. */
+function tookOver(s: TeamSeason[]): string {
+  const now = s.at(-1)!.manager_label, before = s.findLastIndex((x) => x.manager_label !== now);
+  return before < 0 ? "" : ` ${now} took over in ${s[before + 1].year}.`;
+}
+
 export type LeagueView = {
   years: number[];
   active: TeamView[];
@@ -126,7 +132,7 @@ export function leagueView(h: History): LeagueView {
       first: s[0].year, last: s.at(-1)!.year, seasons: s.length, ...allTimeRecord(s), titles,
       finals: s.filter((x) => x.finish === "champion" || x.finish === "runner_up").length,
       playoffs: s.filter((x) => x.finish).length,
-      fact: teamFact(s, years.at(-1)!, size, years[0]),
+      fact: teamFact(s, years.at(-1)!, size, years[0]) + tookOver(s),
       years: s.map(({ year, place, finish }) => ({ year, place, finish })),
     };
   }).filter((x): x is TeamView => !!x);
@@ -144,6 +150,12 @@ export function leagueView(h: History): LeagueView {
     active: views.filter((v) => isActive.has(v.id)).sort(order),
     former: views.filter((v) => !isActive.has(v.id)).sort((a, b) => b.titles.length - a.titles.length || b.seasons - a.seasons),
   };
+}
+
+/** The same look in a neutral color, for when two sides would otherwise wear the same one. */
+export function unlike(look: Look, other: Look): Look {
+  if (look.color !== other.color) return look;
+  return look.color === PLAIN.color ? { ...look, color: "#d5d8dc", ink: "#111316", trim: "#111316" } : { ...look, color: PLAIN.color, ink: "#ffffff", trim: "#ffffff" };
 }
 
 /** Stands in for a logo on teams that never had one: "McPot Mustache Club" is MM. */

@@ -502,7 +502,7 @@ export function Trophy({ champions, stars = [] }: { champions: Engraving[]; star
 
   return (
     <div className="relative h-full w-full">
-      <div ref={mount} className="absolute inset-0" role="img"
+      <div ref={mount} className="absolute inset-0 max-md:top-14" role="img"
         aria-label="The League of Dreams trophy, engraved with every champion" />
       {/* Tap to celebrate: the stars' photos rise up on either side of the trophy. */}
       {stars.slice(0, 2).map((p, i) => (

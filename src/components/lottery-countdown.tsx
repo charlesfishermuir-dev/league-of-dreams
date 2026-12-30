@@ -33,6 +33,7 @@ export function LotteryCountdown({ year, runAt, lastError, compact = false }: {
         const r = await fetch(`/api/lottery/${year}`, { cache: "no-store" });
         const j = await r.json();
         if (j.drawn) {
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full reload, so the reveal starts from fresh results
           window.location.href = `/draft/${year}?reveal=1`;
           return;
         }
