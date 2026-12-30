@@ -5,6 +5,7 @@ import { draftTeamName, fmtChance, LOTTERY_SPOTS, loadDrafts, loadLotterySchedul
 import { best as bestPicks, busts, loadAllPicks, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory, type History } from "@/lib/history";
+import { playerHref } from "@/lib/player-href";
 import { cap, initials, list, paint, teamLook, word, type Look } from "@/lib/teams";
 import c from "./draft.module.css";
 
@@ -41,7 +42,7 @@ export async function DraftHome() {
         <ol className={c.steals}>
           {more.slice(0, 9).map((p) => (
             <li key={`${p.year}-${p.pick}`} style={paint(p.look)}>
-              <Link href={`/draft/${p.year}`}>
+              <Link prefetch={false} href={playerHref(p.out!.id, p.name!)}>
                 <span className={c.at}><small>Pick</small><b className="big">{p.pick}</b></span>
                 <span className={`fit-box ${c.who}`}>
                   <strong className="big fit" style={fit(p.name!)}>{p.name}</strong>
@@ -65,7 +66,7 @@ export async function DraftHome() {
         <ol className={c.misses}>
           {missed.map((p) => (
             <li key={`${p.year}-${p.pick}`}>
-              <Link href={`/draft/${p.year}`}>
+              <Link prefetch={false} href={playerHref(p.out!.id, p.name!)}>
                 <b className="big">{p.pick}</b>
                 <strong className="big">{p.name}</strong>
                 <span className={c.how}>{glue(statLine(p.out))}</span>
@@ -108,7 +109,7 @@ function Hero({ p, since }: { p: ReturnType<typeof steals>[number]; since: numbe
   return (
     <section className={c.hero} style={paint(p.look)}>
       <div className={c.tale}>
-        <h1 className="fit-box"><span className={`big fit ${c.star}`} style={fit(p.name!)}>{p.name}</span></h1>
+        <h1 className="fit-box"><span className={`big fit ${c.star}`} style={fit(p.name!)}><Link href={playerHref(p.out.id, p.name!)}>{p.name}</Link></span></h1>
         <p className={c.lead}>The best steal since {since}. {p.team} waited until pick {p.pick} in {p.year}, then got the {ranked(p.out.rank!)} in baseball by our categories.</p>
         <p className={c.nums}>{statLine(p.out).split(", ").map((s) => { const [n, ...unit] = s.split(" "); return <span key={s}><b className="big">{glue(n)}</b> {unit.join(" ") || (n.includes("-") ? "record" : "average")}</span>; })}</p>
       </div>
@@ -132,7 +133,7 @@ function Best({ picks }: { picks: Pick[] }) {
           const { good, still } = p.out!.since;
           return (
             <li key={`${p.year}-${p.pick}`} style={paint(p.look)}>
-              <Link href={`/draft/${p.year}`}>
+              <Link prefetch={false} href={playerHref(p.out!.id, p.name!)}>
                 <b className="big">{i + 1}</b>
                 <span className={`fit-box ${c.who}`}>
                   <strong className="big fit" style={fit(p.name!)}>{p.name}</strong>

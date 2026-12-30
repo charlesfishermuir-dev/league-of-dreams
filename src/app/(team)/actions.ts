@@ -34,7 +34,7 @@ export async function dropPlayer(f: FormData) {
 }
 
 export async function claimPlayer(f: FormData) {
-  await run("claim_player", { p_add: num(f, "add"), p_drop: num(f, "drop") }, `/players?add=${num(f, "add")}`, "/my-team", "Player added. He's on your bench.");
+  await run("claim_player", { p_add: num(f, "add"), p_drop: num(f, "drop") }, `/pickups?add=${num(f, "add")}`, "/my-team", "Player added. He's on your bench.");
 }
 
 export async function renameTeam(f: FormData) {

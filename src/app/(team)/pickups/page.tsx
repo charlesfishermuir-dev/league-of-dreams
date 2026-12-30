@@ -23,7 +23,7 @@ export default async function Players({ searchParams }: Props) {
   const adding = addId && !owned.has(addId) ? (await must<Player[]>(supabase.from("players").select(PLAYER_COLUMNS).eq("id", addId)))[0] : undefined;
   const mine = adding ? await loadTeamPlayers(supabase, team) : [];
   const inIl = new Set(adding ? (await loadLineup(supabase, team, addDays(today(), 1))).filter((l) => l.slot === "IL").map((l) => l.player.id) : []);
-  const link = (o: Record<string, string>) => `/players?${new URLSearchParams({ q: sp.q ?? "", pos: sp.pos ?? "", sort, all: sp.all ?? "", ...o })}`;
+  const link = (o: Record<string, string>) => `/pickups?${new URLSearchParams({ q: sp.q ?? "", pos: sp.pos ?? "", sort, all: sp.all ?? "", ...o })}`;
 
   return (
     <>
@@ -35,15 +35,15 @@ export default async function Players({ searchParams }: Props) {
           <form action={claimPlayer} className="max-w-md space-y-3">
             <input type="hidden" name="add" value={adding.id} />
             <DropSelect players={mine} inIl={inIl} label={`Drop someone? (${mine.length - inIl.size} of ${config?.max_roster} roster spots used, plus ${inIl.size} on the IL)`} />
-            <div className="flex gap-2"><button className="btn">Add him</button><Link href="/players" className="btn-quiet">Cancel</Link></div>
+            <div className="flex gap-2"><button className="btn">Add him</button><Link href="/pickups" className="btn-quiet">Cancel</Link></div>
           </form>
         </Card>
       )}
-      <SectionTitle kicker={sp.all ? "Everyone" : "Free agents"}>Players</SectionTitle>
+      <SectionTitle kicker={sp.all ? "Everyone" : "Free agents"}>Pickups</SectionTitle>
       <p className="mb-3 text-sm text-mute">
         {config?.claims_open ? `First come, first served, up to ${config.max_weekly_claims} pickups a week (resets Monday). If his game has started, he joins you tomorrow.` : "Pickups are closed right now. You can still look around."}
       </p>
-      <form className="mb-4 flex flex-wrap items-end gap-2" action="/players">
+      <form className="mb-4 flex flex-wrap items-end gap-2" action="/pickups">
         <label className="grow text-sm sm:max-w-xs"><span className="mb-1 block font-semibold">Name</span><input name="q" defaultValue={sp.q} className="field" placeholder="Search, minors too" /></label>
         <label className="text-sm"><span className="mb-1 block font-semibold">Position</span>
           <select name="pos" defaultValue={sp.pos ?? "UT"} className="field">{["UT", "C", "1B", "2B", "3B", "SS", "OF", "SP", "RP"].map((p) => <option key={p} value={p}>{p === "UT" ? "All hitters" : p}</option>)}<option value="">Everyone</option></select>

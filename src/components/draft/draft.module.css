@@ -222,3 +222,4 @@
   .cell > span:not(.rd) { padding: 2px 2px 6px 4px; }
   .cell small { font-size: 13px; }
 }
+.star a:hover, .board strong a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }

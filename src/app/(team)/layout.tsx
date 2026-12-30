@@ -12,7 +12,7 @@ export default async function TeamLayout({ children }: { children: React.ReactNo
   const [config, teams, { data: isAdmin }] = await Promise.all([loadConfig(supabase), loadFranchises(supabase), supabase.rpc("is_admin")]);
   const links = [
     { href: "/my-team", label: "Lineup" },
-    { href: "/players", label: "Players" },
+    { href: "/pickups", label: "Pickups" },
     { href: "/trades", label: "Trades" },
     ...(config && !config.keepers_final ? [{ href: "/keepers", label: "Keepers" }] : []),
     { href: "/draft-room", label: "Draft room" },
