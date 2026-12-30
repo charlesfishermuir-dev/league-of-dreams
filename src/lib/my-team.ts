@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { fmtStat } from "./history";
 import { addDays, loadLineup, must, posLabel, slotsFor, type Game, type Player } from "./league";
 import type { Places, Plays, Spot } from "./lineup";
-import { cat, loadForm, loadStatSeason, type Line, type SlateGame, type SlateSide } from "./mlb";
+import { cat, loadForm, loadPhotos, loadStatSeason, type Line, type SlateGame, type SlateSide } from "./mlb";
 import { playerHref } from "./player-href";
 import { loadHeadshots } from "./players";
 
@@ -37,7 +37,8 @@ export async function loadMyDay(db: Db, team: number, day: string, now: number, 
   ]);
   const places: Places = Object.fromEntries(slots.map((s) => [s.slot, s.places])), abbr = new Map(clubs.map((c) => [c.team_id, c.team]));
   const until = season?.over ? season.end : day < today ? day : today;
-  const [form, faces] = await Promise.all([
+  const [mlb, form, faces] = await Promise.all([
+    loadPhotos(),
     season ? loadForm(lineup.map((l) => l.player.id), addDays(until, -14), until).catch(() => null) : null,
     loadHeadshots(Number(today.slice(0, 4))).then((m) => (m.size ? m : loadHeadshots(Number(today.slice(0, 4)) - 1))),
   ]);
@@ -52,7 +53,7 @@ export async function loadMyDay(db: Db, team: number, day: string, now: number, 
     const line = lines.filter((l) => l.player_id === p.id);
     return {
       id: p.id, name: p.name, slot, fits: slotsFor(p), locked, il: p.on_il, plays: p.on_il ? "no" : s.plays,
-      href: playerHref(p.id, p.name), pos: posLabel(p).replaceAll(",", "/"), club: p.team ?? "No team", photo: faces.get(p.id) ?? null, pit: pitcher, minors: p.level > 1,
+      href: playerHref(p.id, p.name), pos: posLabel(p).replaceAll(",", "/"), club: p.team ?? "No team", photo: mlb ? mlb(p.id, 120) : faces.get(p.id) ?? null, pit: pitcher, minors: p.level > 1,
       game: on.length ? on.map((g) => gameText(g, slate?.get(g.pk), p.team_id!, abbr)).join(". Then ") : mine.length ? "Postponed" : "No game",
       live: on.some((g) => (slate?.get(g.pk)?.state ?? g.state) === "Live"),
       note: p.on_il || s.bad ? "" : s.note, warn: p.on_il ? "Injured list" : p.level > 1 ? "In the minors" : s.bad ? s.note : "",

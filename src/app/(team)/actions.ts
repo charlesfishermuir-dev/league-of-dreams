@@ -36,7 +36,7 @@ export async function dropPlayer(f: FormData) {
 }
 
 export async function claimPlayer(f: FormData) {
-  await run("claim_player", { p_add: num(f, "add"), p_drop: num(f, "drop") }, `/pickups?add=${num(f, "add")}`, "/my-team", "Player added. He's on your bench.");
+  await run("claim_player", { p_add: num(f, "add"), p_drop: num(f, "drop") }, "/pickups", "/my-team", "Player added. He's on your bench.");
 }
 
 export async function renameTeam(f: FormData) {
@@ -62,7 +62,7 @@ export async function saveKeepers(f: FormData) {
 }
 
 export async function draftPlayer(f: FormData) {
-  await run("draft_player", { p_player: num(f, "player"), p_drop: num(f, "drop") }, `/draft-room?pick=${num(f, "player")}`, "/draft-room", "Pick made.");
+  await run("draft_player", { p_player: num(f, "player"), p_drop: num(f, "drop") }, "/draft-room", "/draft-room", "Pick made.");
 }
 
 /** The queue is saved whole: the current order plus one change (add, remove, up). */
@@ -74,5 +74,7 @@ export async function changeQueue(f: FormData) {
   if (op === "add" && i < 0) list.push(id);
   if (op === "remove" && i >= 0) list.splice(i, 1);
   if (op === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
-  await run("save_queue", { p_players: list }, "/draft-room", "/draft-room", "Queue saved.");
+  // Back to the same search, never to another page.
+  const from = String(f.get("back") ?? ""), back = /^\/draft-room(\?|$)/.test(from) ? from : "/draft-room";
+  await run("save_queue", { p_players: list }, back, back, "Queue saved.");
 }
