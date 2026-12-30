@@ -43,12 +43,16 @@ export async function decideTrade(f: FormData) {
   await run("decide_trade", { p_trade: num(f, "trade"), p_approve: approve }, approve ? "Trade approved and done." : "Trade not approved.");
 }
 
-export async function createSeason(f: FormData) {
-  await run("create_season", { p_opening: text(f, "opening"), p_break_monday: text(f, "break") }, "Schedule created.");
-}
-
 function confirmed(f: FormData, word: string) {
   if (text(f, "confirm") !== word) redirect(`/admin/league?${new URLSearchParams({ error: `Type ${word} in the box to confirm.` })}`);
+}
+
+/** Building a schedule over an existing one replaces every matchup, so that needs the typed word. Checked here, not just on the page. */
+export async function createSeason(f: FormData) {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("own_periods").select("period").eq("year", Number(text(f, "opening").slice(0, 4))).limit(1);
+  if (error || data.length) confirmed(f, "REBUILD");
+  await run("create_season", { p_opening: text(f, "opening"), p_break_monday: text(f, "break") }, "Schedule created.");
 }
 
 export async function finalizeKeepers(f: FormData) {

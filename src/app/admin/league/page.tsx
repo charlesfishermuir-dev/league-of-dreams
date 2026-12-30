@@ -110,9 +110,10 @@ export default async function LeagueAdmin({ searchParams }: Props) {
         <form action={createSeason} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label><span className="mb-1 block font-semibold">MLB opening day</span><input type="date" name="opening" required defaultValue={config.year === 2027 ? "2027-03-24" : ""} className="field" /></label>
           <label><span className="mb-1 block font-semibold">Monday of All-Star week</span><input type="date" name="break" required defaultValue={config.year === 2027 ? "2027-07-12" : ""} className="field" /></label>
-          <button className="btn">{periods.length ? "Rebuild" : "Create"} schedule</button>
+          {periods.length > 0 && <label className="sm:order-1 sm:col-span-2"><span className="mb-1 block font-semibold">To replace the schedule, type REBUILD</span><input name="confirm" required pattern="REBUILD" title="Type REBUILD in capitals" autoComplete="off" className="field" /></label>}
+          <button className={periods.length ? "btn sm:order-2" : "btn"}>{periods.length ? "Rebuild" : "Create"} schedule</button>
         </form>
-        <p className="mt-2 text-mute">Same shape as 2026: a long week 1, a two-week All-Star week, everyone twice, then two playoff weeks. Opponents are drawn at random, so rebuilding changes them.</p>
+        <p className="mt-2 text-mute">Same shape as 2026: a long week 1, a two-week All-Star week, everyone twice, then two playoff weeks. {periods.length ? "Rebuilding throws away every matchup set now and draws new opponents at random." : "Opponents are drawn at random."}</p>
       </Card>
 
       <SectionTitle>Keepers and draft</SectionTitle>
