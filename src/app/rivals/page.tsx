@@ -5,7 +5,7 @@ import { Picker } from "@/components/rivals/picker";
 import c from "@/components/rivals/rivals.module.css";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
-import { meetings, missing, pairs, people, playoffStory, story, type Pair } from "@/lib/rivals";
+import { counted, meetings, missing, pairs, people, playoffStory, story, type Pair } from "@/lib/rivals";
 import { rivalHref } from "@/lib/rivals-href";
 import { paint } from "@/lib/teams";
 
@@ -28,7 +28,7 @@ export default async function RivalsPage() {
   return (
     <div className="wide">
       <FaceOff a={top.a} b={top.b} w={top.w} l={top.l} met href={rivalHref(top.a.managerSlug, top.b.managerSlug)}
-        line={glue(`${story(top.a.manager, top.b.manager, ms)} ${playoffStory(top.a.manager, top.b.manager, ms)}`)} gap={glue(missing(top.a, top.b, h))} />
+        line={glue(`${story(top.a.manager, top.b.manager, ms)} ${playoffStory(top.a.manager, top.b.manager, ms)}`)} since={counted(top.a, top.b, h, ms)} gap={glue(missing(top.a, top.b, h))} />
       <section className={c.choose}>
         <h2 className={`big ${c.h2}`}>Pick any two managers</h2>
         <Picker people={people(h).map((p) => ({ slug: p.managerSlug, name: p.manager, active: p.active }))} />

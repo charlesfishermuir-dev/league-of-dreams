@@ -96,6 +96,13 @@ function shared(a: Person, b: Person, h: History): number[] {
   return [...seasons(b)].filter((y) => mine.has(y)).sort();
 }
 
+/** "Since 2019", for any pair whose record starts partway through their time together. */
+export function counted(a: Person, b: Person, h: History, ms: Meeting[]): string {
+  if (!missing(a, b, h)) return "";
+  const from = Math.min(...h.matchups.filter((m) => m.stage === "regular").map((m) => m.year));
+  return ms.some((m) => m.year < from) ? `Since ${from}, plus earlier playoffs` : `Since ${from}`;
+}
+
 /** What the record can't show: seasons together from before weekly results were kept. Empty when nothing is missing. */
 export function missing(a: Person, b: Person, h: History): string {
   const from = Math.min(...h.matchups.filter((m) => m.stage === "regular").map((m) => m.year));

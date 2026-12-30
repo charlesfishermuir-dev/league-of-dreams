@@ -5,7 +5,7 @@ const W: Record<string, number> = {
   N: .506, O: .464, P: .459, Q: .453, R: .467, S: .441, T: .47, U: .466, V: .49, W: .685, X: .475, Y: .477, Z: .406,
   "&": .605, ".": .228, "'": .182, "-": .327, " ": .2, "/": .431,
 };
-const width = (word: string) => [...word.toUpperCase()].reduce((n, ch) => n + (W[ch] ?? 1), 0);
+export const width = (word: string) => [...word.toUpperCase()].reduce((n, ch) => n + (W[ch] ?? 1), 0);
 
 /**
  * For names in headline type: how wide the widest word is. With the `fit` class inside

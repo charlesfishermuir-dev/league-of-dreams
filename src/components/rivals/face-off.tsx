@@ -7,7 +7,7 @@ import { initials, paint } from "@/lib/teams";
 import c from "./rivals.module.css";
 
 /** Two managers in their teams' colors, split down the middle, with matchups won as large as the screen allows. */
-export function FaceOff({ a, b, w, l, met, line, gap, href }: { a: Person; b: Person; w: number; l: number; met: boolean; line: string; /** Meetings the record can't count. */ gap?: string; href?: string }) {
+export function FaceOff({ a, b, w, l, met, line, since, gap, href }: { a: Person; b: Person; w: number; l: number; met: boolean; line: string; /** What the score covers, when it isn't everything. */ since?: string; /** Meetings the record can't count. */ gap?: string; href?: string }) {
   const names = <>{a.manager} <span className="sr-only">against</span> {b.manager}</>;
   return (
     <section className={c.face}>
@@ -25,6 +25,7 @@ export function FaceOff({ a, b, w, l, met, line, gap, href }: { a: Person; b: Pe
         ))}
       </div>
       <p className={c.line}>
+        {since && <b className={`big ${c.since}`}>{since}</b>}
         <strong>{line}</strong>
         {gap && <span className={c.gap}>{gap}</span>}
         {href && <Link href={href}>See the whole rivalry</Link>}

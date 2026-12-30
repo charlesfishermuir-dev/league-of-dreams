@@ -8,7 +8,7 @@ import c from "@/components/rivals/rivals.module.css";
 import { glue } from "@/lib/fit";
 import { fmtPct, fmtRecord, fmtStat, loadHistory, STAGE_LABEL, type History } from "@/lib/history";
 import { categorySplit } from "@/lib/matchup";
-import { apart, byCategory, meetings, missing, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
+import { apart, byCategory, counted, meetings, missing, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
 import { rivalHref } from "@/lib/rivals-href";
 import { list, paint } from "@/lib/teams";
 
@@ -45,7 +45,7 @@ export default async function RivalryPage({ params }: Props) {
 
   return (
     <div className="wide">
-      <FaceOff a={a} b={b} w={n.a} l={n.b} met={ms.length > 0} line={glue(ms.length ? story(a.manager, b.manager, ms) : `No meetings on record. ${neverMet(a, b, h)}`)} gap={ms.length ? glue(missing(a, b, h)) : undefined} />
+      <FaceOff a={a} b={b} w={n.a} l={n.b} met={ms.length > 0} line={glue(ms.length ? story(a.manager, b.manager, ms) : `No meetings on record. ${neverMet(a, b, h)}`)} since={ms.length ? counted(a, b, h, ms) : undefined} gap={ms.length ? glue(missing(a, b, h)) : undefined} />
       <section className={c.choose}>
         <h2 className="sr-only">Pick any two managers</h2>
         <Picker key={a.managerSlug + b.managerSlug} a={a.managerSlug} b={b.managerSlug} people={all.map((p) => ({ slug: p.managerSlug, name: p.manager, active: p.active }))} />
