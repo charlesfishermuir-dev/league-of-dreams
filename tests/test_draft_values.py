@@ -47,17 +47,21 @@ class DraftValues(unittest.TestCase):
         self.assertGreaterEqual(curve(20), curve(60))
         self.assertGreaterEqual(curve(60), 0)
 
-    def test_keeper_value_only_counts_seasons_with_the_team(self):
+    def test_two_way_seasons_count_twice(self):
+        self.assertEqual(dv.both_ways(12.0, 5.0), 17.0)
+        self.assertEqual(dv.both_ways(12.0, -20.0), 12.0)
+        self.assertEqual(dv.both_ways(-3.0, -20.0), -3.0)
+
+    def test_value_since_the_draft(self):
         data = json.loads((Path(dv.ROOT) / "data" / "draft_values.json").read_text())
-        for year, picks in data["years"].items():
-            for n, p in picks.items():
-                k = p["kept"]
-                if int(year) < 2019:
-                    self.assertIsNone(k)
-                elif k:
-                    self.assertLessEqual(k["value"], p["total"] + .01, f"{p['name']}, pick {n} in {year}")
-                    self.assertLessEqual(k["good"], k["seasons"])
-                    self.assertEqual(k["still"], int(year) + k["seasons"] - 1 == data["through"])
+        rows = [(int(y), p) for y, picks in data["years"].items() for p in picks.values()]
+        for year, p in rows:
+            s = p["since"]
+            self.assertLessEqual(s["value"], p["total"] + .01, f"{p['name']} in {year}")
+            self.assertTrue(all(year <= z <= data["through"] for z in s["good"]))
+            again = [y for y, x in rows if x["id"] == p["id"] and y > year]
+            if again and s["good"]:  # a season only counts for the latest team to draft him
+                self.assertLess(max(s["good"]), min(again), f"{p['name']} in {year}")
 
 
 if __name__ == "__main__":

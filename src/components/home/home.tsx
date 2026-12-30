@@ -16,13 +16,12 @@ import c from "./home.module.css";
 const DAY = 86_400_000;
 const PLAYOFF_SPOTS = 4;
 
-/** `pretendWeek` shows an old week as if it were being played (only for the design preview). */
-export async function Home({ pretendWeek }: { pretendWeek?: number }) {
+export async function Home() {
   const cur = await loadCurrentSeason();
   const { h, season, periods } = cur;
-  const week = pretendWeek ?? cur.currentPeriod;
+  const week = cur.currentPeriod;
   const period = periods.find((p) => p.period === week);
-  const games = cur.matchups.filter((m) => m.period === week).map((m) => (pretendWeek ? { ...m, status: "live" as const } : m));
+  const games = cur.matchups.filter((m) => m.period === week);
   const live = games.some((m) => m.status === "live");
   const over = !live && week === periods.at(-1)?.period && games.length > 0 && games.every((m) => m.status === "final");
   const v = leagueView(h);
@@ -35,14 +34,14 @@ export async function Home({ pretendWeek }: { pretendWeek?: number }) {
     v.champion && v.championYear ? loadRoster(v.championYear, v.champion.id) : Promise.resolve([]),
   ]);
   const lotterySoon = lottery?.status === "scheduled" && new Date(lottery.run_at).getTime() - Date.now() < 14 * DAY;
-  const movesFresh = pretendWeek || (moves[0]?.[0].occurred_at && Date.now() - new Date(moves[0][0].occurred_at).getTime() < 21 * DAY);
+  const movesFresh = (moves[0]?.[0].occurred_at && Date.now() - new Date(moves[0][0].occurred_at).getTime() < 21 * DAY);
 
   return (
     <div className="wide">
       <h1 className="sr-only">League of Dreams</h1>
       {over ? <Champion h={h} matchups={cur.matchups} categories={season.categories} /> : (
         <Week games={games} h={h} categories={season.categories} title={period?.label ?? "This week"} dates={fmtDateRange(period)} week={week}>
-          {!pretendWeek && <UpdatedLine status={cur.sync.get("matchups")} live={live} />}
+          <UpdatedLine status={cur.sync.get("matchups")} live={live} />
         </Week>
       )}
       {lotterySoon && <div className={c.pad}><LotteryCountdown year={season.year + 1} runAt={lottery!.run_at} lastError={lottery!.last_error} /></div>}

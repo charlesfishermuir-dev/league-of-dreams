@@ -1,6 +1,6 @@
 import { managerTotals, type Franchise, type History, type ManagerTotals, type Matchup } from "./history";
 import { categorySplit } from "./matchup";
-import { list, teamLook, word, type Look } from "./teams";
+import { list, teamLook, unlike, word, type Look } from "./teams";
 
 export type Person = ManagerTotals & { look: Look; team: Franchise; /** The team now, or the last name they played under. */ teamName: string };
 /** One meeting, always told with the first manager on the left ("away") and the second on the right ("home"). */
@@ -17,7 +17,7 @@ export function people(h: History): Person[] {
 /** Two people who ran the same team would wear the same color, so whoever isn't there now goes neutral. */
 export function apart(a: Person, b: Person): [Person, Person] {
   if (a.look.color !== b.look.color) return [a, b];
-  const plain = (p: Person): Person => ({ ...p, look: { ...p.look, color: "#6d7075", ink: "#ffffff", trim: "#ffffff" } });
+  const plain = (p: Person): Person => ({ ...p, look: unlike(p.look, p.look) });
   return a.active ? [a, plain(b)] : [plain(a), b];
 }
 

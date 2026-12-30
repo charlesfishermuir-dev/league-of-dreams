@@ -53,7 +53,7 @@
 .who strong { --max: 38px; display: block; margin-bottom: 9px; }
 .who > span { display: block; line-height: 1.35; font-size: 16px; }
 .who > span:last-child { font-weight: 700; margin-top: 4px; }
-.steals a:hover strong, .misses a:hover strong, .long a:hover strong, .years a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.steals a:hover strong, .misses a:hover strong, .years a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 
 /* Misses on white, like the worst records */
 .worst { background: #fff; color: #111316; margin-top: 60px; padding-bottom: 44px; }
@@ -66,11 +66,6 @@
 .by { background: var(--c); color: var(--i); font-weight: 700; padding: 8px 14px; line-height: 1.25; box-shadow: 0 0 0 1px #c5cad1; }
 
 /* Value over the years */
-.long { display: grid; gap: 4px; }
-.long a { display: block; background: #2c3238; }
-.bar { display: block; height: 40px; width: calc(var(--len) * 100%); background: var(--c); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-.paid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; padding: 10px clamp(16px, 3vw, 44px) 14px; }
-.paid strong { font-size: 34px; }
 
 .years { display: grid; gap: 4px; }
 .years a { display: grid; grid-template-columns: clamp(150px, 17vw, 250px) minmax(0, 1fr) minmax(0, 34%); align-items: center; gap: 0 20px; background: var(--c); color: var(--i); min-height: 92px; padding: 8px clamp(16px, 3vw, 44px) 10px; }
@@ -201,7 +196,7 @@
   .draws { columns: 1; }
 }
 
-/* Best picks as keepers: rank, player, and a block for every season he was kept. */
+/* Best picks: rank, player, and a block for every season, filled in for the good ones. */
 .kept { display: grid; gap: 4px; }
 .kept li { display: grid; grid-template-columns: minmax(0, 1fr) 44%; background: #1a1d21; }
 .kept a { display: flex; align-items: center; background: var(--c); color: var(--i); min-height: 104px; padding: 12px 16px 14px clamp(16px, 3vw, 44px); gap: 18px; }
@@ -211,14 +206,16 @@
 .kept a > span > span { display: block; line-height: 1.35; }
 .kept a:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .held { display: grid; gap: 4px; padding: 0 clamp(16px, 3vw, 44px) 0 4px; }
-.held i { display: grid; place-items: center; font-style: normal; font-weight: 700; color: var(--color-mute); font-variant-numeric: tabular-nums; }
+.held i { display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 700; color: var(--color-mute); font-variant-numeric: tabular-nums; }
 .held i[data-on] { background: var(--c); color: var(--i); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4); }
 @media (max-width: 760px) {
   .kept li { grid-template-columns: 1fr; }
   .kept a { min-height: 88px; gap: 10px; }
   .kept a > b { font-size: 44px; }
   .held { padding: 4px 0 0; }
-  .held i { height: 34px; font-size: 15px; }
+  .held { gap: 2px; }
+  .held i { height: 34px; font-size: 14px; }
+  .held i > span { display: none; }
 }
 
 @media (max-width: 359px) {

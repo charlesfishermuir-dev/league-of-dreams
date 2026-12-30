@@ -11,9 +11,10 @@ players, so someone who wasn't worth a roster spot is worth 0. Average, OPS, ERA
 count for more with more playing time (otherwise a pitcher who never pitched would win the losses category). "expected" is what a pick from that spot has usually been worth, so score minus expected says
 how good or bad the pick was.
 
-"kept" is the keeper-league version. A pick costs nothing to keep and can be kept for as long as the team likes, so it's worth
-every season the team that made the pick still had the player at the end, up to the first season it didn't. That needs the end-of-season
-rosters in data/season_rosters.json (scripts/season_rosters.py, run that first), so it covers drafts from 2019 on.
+"since" is the keeper-league version: a pick can be kept or traded for as long as he plays, so it's worth everything the player
+went on to do, for whichever team had him, up to the year someone drafted him again (which means he had been let go).
+"still" says whether he finished the latest season on the team that drafted him, from data/season_rosters.json
+(scripts/season_rosters.py, run that first).
 """
 import json
 import math
@@ -97,6 +98,11 @@ def score(players: dict[int, dict], kind: str) -> dict[int, float]:
     return {i: v - floor for i, v in total.items()}
 
 
+def both_ways(a: float, b: float) -> float:
+    """One player's hitting and pitching. The league counts both for a two-way player, so both add up when each was worth a roster spot."""
+    return a + b if a > 0 and b > 0 else max(a, b)
+
+
 def expected(points: list[tuple[int, float]]):
     """A smooth curve of value by pick number (straight line on the log of the pick, never below 0)."""
     xs, ys = [math.log(p) for p, _ in points], [v for _, v in points]
@@ -170,7 +176,7 @@ def main() -> int:
             for i, p in players.items():
                 lines[y, i][kind] = p
             for i, v in score(players, kind).items():
-                both[i] = max(both.get(i, -99.0), v)
+                both[i] = both_ways(both[i], v) if i in both else v
         for n, i in enumerate(sorted(both, key=lambda i: -both[i]), 1):
             values[y, i], ranks[y, i], raw[y, i] = max(0.0, both[i]), n, both[i]
 
@@ -216,24 +222,17 @@ def main() -> int:
         return (sum(l.get("hit", {}).get("AB", 0) for l in old) <= ROOKIE_LIMIT["AB"]
                 and sum(l.get("pit", {}).get("IP", 0) for l in old) <= ROOKIE_LIMIT["IP"])
 
-    def kept(y: int, pick: int, i: int, name: str) -> list[int] | None:
-        """The seasons, in a row from the draft, that the team that took him finished with him. None when we can't know."""
-        if str(y) not in rosters or not taken_by.get((y, pick)):
-            return None
+    def still(y: int, pick: int, i: int, name: str) -> bool:
+        """Finished the latest season on the team that drafted him."""
         names = {norm(name), norm(people[i]["name"])} | {n for n, who in by_name.items() if i in who}
-        held = []
-        for z in range(y, max(years) + 1):
-            team = rosters.get(str(z), {}).get(taken_by[y, pick], [])
-            if not any(mlb_id == i if mlb_id else norm(n) in names for n, mlb_id in team):
-                break
-            held.append(z)
-        return held
+        team = rosters[str(max(years))].get(taken_by.get((y, pick)), [])
+        return any(mlb_id == i if mlb_id else norm(n) in names for n, mlb_id in team)
 
     for r in rows:
-        held = kept(r["y"], r["pick"], r["id"], r["name"])
-        r["kept"] = None if held is None else {"seasons": len(held), "value": sum(values.get((z, r["id"]), 0.0) for z in held),
-                                               "good": sum(1 for z in held if values.get((z, r["id"]), 0) > 0), "still": bool(held) and held[-1] == max(years)}
-    keeper_curve = expected([(r["pick"], r["kept"]["value"]) for r in rows if r["kept"]])
+        again = min((x["y"] for x in rows if x["id"] == r["id"] and x["y"] > r["y"]), default=max(years) + 1)
+        good = [z for z in range(r["y"], again) if values.get((z, r["id"]), 0) > 0]
+        r["since"] = {"value": sum(values[z, r["id"]] for z in good), "good": good, "still": still(r["y"], r["pick"], r["id"], r["name"])}
+    since_curve = expected([(r["pick"], r["since"]["value"]) for r in rows])
     curve = expected([(r["pick"], r["v"]) for r in rows])
     out: dict[str, dict] = defaultdict(dict)
     for r in rows:
@@ -247,7 +246,7 @@ def main() -> int:
             "rookie": prospect(y, i),
             "total": round(sum(values.get((z, i), 0.0) for z in years if z >= y), 2),
             "seasons": sum(1 for z in years if z >= y and values.get((z, i), 0) > 0),
-            "kept": r["kept"] and {**r["kept"], "value": round(r["kept"]["value"], 2), "edge": round(r["kept"]["value"] - keeper_curve(r["pick"]), 2)},
+            "since": {**r["since"], "value": round(r["since"]["value"], 2), "edge": round(r["since"]["value"] - since_curve(r["pick"]), 2)},
         }
     OUT.write_text(json.dumps({"through": max(years), "years": out}, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{len(rows)} picks scored, {len(unsure)} unclear, {len(missing)} not found")
