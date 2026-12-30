@@ -9,6 +9,7 @@ import { Scoreboard } from "@/components/schedule/scoreboard";
 import { SplitRows } from "@/components/split-rows";
 import { loadDraftPicks, MINUTE_OLD } from "@/lib/draft";
 import { fit, glue } from "@/lib/fit";
+import { hasLineups } from "@/lib/matchday";
 import { fmtPct, fmtRecord, headToHead, loadHistory, managerTotals, ordinal, SHORT_SEASON, type H2HRow, type History, type TeamSeason } from "@/lib/history";
 import { loadConfig } from "@/lib/league";
 import { loadCurrentSeason, loadRoster, standingsRows } from "@/lib/live";
@@ -87,7 +88,7 @@ export default async function TeamPage({ params }: Props) {
       {now && (
         <section>
           <h2 className={`big ${c.h2} ${c.pad}`}>This week</h2>
-          <Scoreboard m={now} h={h} categories={cur.season.categories} />
+          <Scoreboard m={now} h={h} categories={cur.season.categories} href={hasLineups(now.year, league) ? `/schedule/${now.period}/${t.slug}` : undefined} />
         </section>
       )}
 

@@ -15,7 +15,7 @@ export function TeamHeader({ name, slug, keepers, admin, trial, signOut }: { nam
         <form action={signOut}><button>Sign out</button></form>
       </div>
       <TeamTabs items={[
-        { href: "/my-team", label: "Lineup" }, { href: "/pickups", label: "Pickups" }, { href: "/trades", label: "Trades" },
+        { href: "/my-team", label: "Lineup" }, { href: "/my-team/matchup", label: "Matchup" }, { href: "/pickups", label: "Pickups" }, { href: "/trades", label: "Trades" },
         ...(keepers ? [{ href: "/keepers", label: "Keepers" }] : []), { href: "/draft-room", label: "Draft room" },
         ...(admin ? [{ href: "/admin/league", label: "Commissioner" }] : []),
       ]} />
