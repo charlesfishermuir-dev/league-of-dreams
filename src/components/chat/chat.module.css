@@ -54,6 +54,7 @@ body:has(.app) :global(.site-foot) { display: none; }
 .by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; line-height: 1.25; }
 .by b { font-size: 17px; }
 .by b::before { content: ""; display: inline-block; width: 7px; height: 13px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); margin-right: 6px; transform: skewX(-8deg); }
+.plain b::before { content: none; }
 .by time, .by span { font-size: 14px; color: var(--color-mute); }
 .by .failed { color: var(--color-red); font-weight: 700; }
 .words { font-size: 17px; line-height: 1.4; white-space: pre-wrap; padding: 1px 0 2px; }
@@ -66,6 +67,20 @@ body:has(.app) :global(.site-foot) { display: none; }
 .pending { opacity: .65; }
 .retry { font-weight: 700; color: var(--color-red); }
 .retry button { min-height: 44px; padding: 0 8px; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+.pickup { font-size: 17px; line-height: 1.4; padding: 1px 0 4px; }
+.pickup div { display: grid; grid-template-columns: 74px minmax(0, 1fr); }
+.pickup span { color: var(--color-mute); }
+.pickup a, .trade a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pickup small { font-size: 15px; color: var(--color-mute); }
+.trade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); max-width: 640px; margin: 4px 0 8px; }
+.trade section { background: var(--c); color: var(--i); padding: 12px 16px 14px; }
+.trade h3 { font-size: 27px; line-height: 1; margin-bottom: 8px; }
+.trade p { font-size: 14px; font-weight: 700; }
+.trade p:not(:first-of-type) { margin-top: 8px; }
+.trade li { font-size: 17px; line-height: 1.4; }
+.trade small { font-size: 15px; }
+@media (hover: none) { .pickup li, .trade li { padding: 7px 0; } .pickup div > span { padding-top: 7px; } .pickup a, .trade a { display: inline-block; padding: 4px 0; } }
 
 .quoted { display: block; max-width: calc(100% - 56px); margin-left: 56px; padding: 3px 0 3px 10px; border-left: 3px solid #4a525c; color: var(--color-mute); font-size: 15px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quoted:hover { color: #fff; }

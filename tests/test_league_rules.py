@@ -245,6 +245,103 @@ class Rules(unittest.TestCase):
                                      and a.origin_id = d.origin_franchise_id where a.id = %s""", tp), 2)
         self.assertEqual(self.one("select count(*) from transactions where type = 'trade' and fantrax_set_id like 'site:%%'"), 4)
 
+    # ---------- moves post themselves in the chat ----------
+    def posts(self):
+        """What the chat got, once everything so far counts as saved."""
+        self.q("set constraints all immediate")
+        self.q("set constraints all deferred")
+        return self.q("select author, body, move from chat_messages where move is not null order by id")
+
+    def name(self, player):
+        return self.one("select name from players where id = %s", player)
+
+    def test_finished_trade_is_one_post(self):
+        self.q("update league_config set live = true")
+        give, get, pick = self.a[0], self.b[0], self.pick(2)
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, %s, '{}')", [give], [get], [pick])
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.assertEqual(self.posts(), [])  # an offer, even an accepted one, is nobody else's business yet
+        self.as_("boss@test.local", "select decide_trade(%s, true)", t)
+        [(author, body, move)] = self.posts()
+        self.assertEqual((author, move["type"], len(move["teams"])), ("Trade", "trade", 2))
+        got = {t["id"]: [p["name"] for p in t["in"]] for t in move["teams"]}
+        self.assertEqual(got[2], [self.name(get)])
+        self.assertEqual(got[5][0], self.name(give))
+        self.assertIn("Round", got[5][1])
+        for who in (give, get):
+            self.assertIn(self.name(who), body)
+        self.assertEqual(len(self.posts()), 1)
+        self.assertNotIn("dropped", body)
+
+    def test_refused_trades_never_post(self):
+        self.q("update league_config set live = true")
+        offer = ("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
+        t = self.as_(*offer)
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.as_("boss@test.local", "select decide_trade(%s, false)", t)
+        t = self.as_(*offer)
+        self.as_("b@x.co", "select answer_trade(%s, 'reject')", t)
+        self.assertEqual(self.posts(), [])
+
+    def test_pickup_and_drop_posts(self):
+        self.q("update league_config set live = true")
+        self.as_("a@x.co", "select claim_player(2, %s, %s)", self.free[0], self.a[0])
+        self.as_("a@x.co", "select drop_player(2, %s)", self.a[1])
+        self.refuse("already on a team", "a@x.co", "select claim_player(2, %s)", self.b[0])
+        team = self.one("select name from franchises where id = 2")
+        claim, drop = self.posts()
+        self.assertEqual(claim[:2], ("Pickup", f"{team} picked up {self.name(self.free[0])} and dropped {self.name(self.a[0])}."))
+        self.assertEqual(drop[:2], ("Drop", f"{team} dropped {self.name(self.a[1])}."))
+        self.assertEqual(claim[2]["teams"][0]["in"][0]["id"], self.free[0])
+
+    def test_practice_keepers_and_a_closed_channel_stay_quiet(self):
+        self.as_("a@x.co", "select drop_player(2, %s)", self.a[0])
+        self.assertEqual(self.posts(), [])  # still practice
+        self.q("update league_config set live = true")
+        self.q("select _log_move('site:keepers-2027-2', 'drop', 2, %s)", self.a[1])
+        self.q("select _log_move('fantrax-1', 'drop', 2, %s)", self.a[1])
+        self.assertEqual(self.posts(), [])
+        self.q("update chat_channels set archived = true where moves")
+        self.as_("a@x.co", "select drop_player(2, %s)", self.a[2])
+        self.assertEqual(self.posts(), [])
+
+    def test_a_broken_chat_never_stops_a_move(self):
+        self.q("update league_config set live = true")
+        self.q("alter table chat_messages add constraint broken check (move is null)")
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.assertEqual(self.posts(), [])
+        self.assertEqual(self.one("select franchise_id from roster_spots where player_id = %s", self.free[0]), 2)
+
+    def test_only_trades_count_as_unread_and_only_the_commissioner_deletes_posts(self):
+        self.q("update league_config set live = true")
+        a, boss = "00000000-0000-0000-0000-0000000000a1", "00000000-0000-0000-0000-0000000000b1"
+        self.q("insert into auth.users (id, email) values (%s, 'a@x.co'), (%s, 'boss@test.local')", a, boss)
+        self.q("insert into team_managers values ('boss@test.local', 7) on conflict do nothing")
+        self.as_("b@x.co", "select drop_player(5, %s)", self.b[4])
+        self.posts()
+        mine = lambda sql, *args: self.chat(a, "a@x.co", sql, *args)
+        self.assertEqual(mine("select sum(unread)::int from chat_unread()"), 0)
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.as_("boss@test.local", "select decide_trade(%s, true)", t)
+        self.posts()
+        self.assertEqual(mine("select sum(unread)::int from chat_unread()"), 1)
+        post = self.one("select max(id) from chat_messages")
+        for sql in ("select chat_delete(%s)", "select chat_edit(%s, 'ha')"):
+            self.q("savepoint s")
+            with self.assertRaises(psycopg.Error):
+                mine(sql, post)
+            self.q("rollback to savepoint s")
+        self.chat(boss, "boss@test.local", "select chat_delete(%s)", post)
+        self.assertEqual(self.q("select body, move from chat_messages where id = %s", post), [("", None)])
+
+    def chat(self, who, email, sql, *args):
+        self.q("select set_config('request.jwt.claims', %s, true)", json.dumps({"sub": who, "email": email, "role": "authenticated"}))
+        self.q("set local role authenticated")
+        out = self.one(sql, *args)
+        self.q("reset role")
+        return out
+
     def test_trade_stops(self):
         offer = ("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[0]], [self.b[0]])
         t = self.as_(*offer)

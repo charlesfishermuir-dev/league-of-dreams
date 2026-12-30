@@ -5,12 +5,12 @@ import type { Channel, Message, Person } from "@/lib/chat/types";
 import type { Chat } from "@/lib/chat/use-chat";
 import { paint } from "@/lib/teams";
 import { Composer } from "./composer";
-import { clock, day, Face, gist, Picture, Reactions, Words } from "./parts";
+import { clock, day, Face, gist, MoveCard, Picture, Reactions, Words } from "./parts";
 import c from "./chat.module.css";
 
 const NEAR = 90;
 /** Messages in a row from one person within a few minutes share one name and logo. */
-const follows = (a: Message | undefined, b: Message) => !!a && a.author_id === b.author_id && a.author === b.author && !b.reply_to && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000 && day(a.created_at) === day(b.created_at);
+const follows = (a: Message | undefined, b: Message) => !!a && !a.move && !b.move && a.author_id === b.author_id && a.author === b.author && !b.reply_to && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000 && day(a.created_at) === day(b.created_at);
 
 export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: {
   chat: Chat; channel: Channel; me: string; team: number; people: Person[]; jump: { id: number; n: number } | null;
@@ -53,7 +53,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
 
   const seen = useCallback(() => {
     const last = shelf?.list.at(-1)?.id;
-    if (last && stuck.current && !shelf.newer && document.visibilityState === "visible" && unread && last > unread.last_read && unread.unread > 0) void read(channel.id, last);
+    if (last && stuck.current && !shelf.newer && document.visibilityState === "visible" && unread && last > unread.last_read) void read(channel.id, last);
   }, [shelf, unread, read, channel.id]);
   useEffect(() => {
     seen();
@@ -100,7 +100,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
   }, []);
 
   const list = shelf?.list ?? [];
-  const newAt = from !== null && from !== Infinity ? list.find((m) => m.id > from && m.author_id !== me && !m.deleted_at)?.id : undefined;
+  const newAt = from !== null && from !== Infinity ? list.find((m) => m.id > from && m.author_id !== me && !m.deleted_at && (!m.move || m.move.type === "trade"))?.id : undefined;
   return (
     <>
       <div className={c.scroll} ref={box} onScroll={scrolled} tabIndex={0} role="log" aria-label={`Messages in #${channel.slug}`}>
@@ -119,12 +119,12 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
                       <button type="button" className={c.quoted} onClick={() => onJump(channel.id, m.reply!.id)}><b>{m.reply.author}</b> {gist(m.reply)}</button>
                     )}
                     <div className={c.row}>
-                      {joined ? <time className={c.side} dateTime={m.created_at}>{clock(m.created_at).replace(/ [AP]M/, "")}</time> : <Face who={who} name={m.author} />}
+                      {joined ? <time className={c.side} dateTime={m.created_at}>{clock(m.created_at).replace(/ [AP]M/, "")}</time> : m.move?.type === "trade" ? <span /> : <Face who={who} name={m.author} />}
                       <div className={c.said}>
-                        {!joined && <p className={c.by}><b>{m.author}</b> <time dateTime={m.created_at}>{clock(m.created_at)}</time>{m.pinned_at && <span>Pinned</span>}</p>}
+                        {!joined && <p className={`${c.by} ${m.move?.type === "trade" ? c.plain : ""}`}><b>{m.move && m.move.type !== "trade" ? m.move.teams[0].name : m.author}</b> <time dateTime={m.created_at}>{clock(m.created_at)}</time>{m.pinned_at && <span>Pinned</span>}</p>}
                         {m.deleted_at ? <p className={c.deleted}>Message deleted</p> : (
                           <>
-                            {m.body && <Words body={m.body} people={people} me={team} />}
+                            {m.move ? <MoveCard move={m.move} people={people} /> : m.body && <Words body={m.body} people={people} me={team} />}
                             {m.image_path && <Picture path={m.image_path} w={m.image_w!} h={m.image_h!} from={m.author} />}
                             {(m.edited_at || (joined && m.pinned_at)) && <small className={c.edited}>{[m.edited_at && "Edited", joined && m.pinned_at && "Pinned"].filter(Boolean).join(", ")}</small>}
                             <Reactions m={m} me={me} people={people} onReact={react(m)} />

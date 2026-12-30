@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/chat/live";
 import { gif, isJumbo, pieces } from "@/lib/chat/text";
-import type { Message, Person } from "@/lib/chat/types";
+import type { Message, Move, Moved, Person } from "@/lib/chat/types";
+import { playerHref } from "@/lib/player-href";
 import { initials, paint } from "@/lib/teams";
 import c from "./chat.module.css";
 
@@ -58,6 +60,31 @@ function Gif({ href, label }: { href: string; label: string }) {
       {still ? <button type="button" onClick={() => setStill(false)}>Play GIF</button>
         // eslint-disable-next-line @next/next/no-img-element
         : src && <img src={src} alt="GIF" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />}
+    </div>
+  );
+}
+
+const Players = ({ list }: { list: Moved[] }) => (
+  <ul>{list.map((p) => <li key={p.id ?? p.name}>{p.id ? <Link href={playerHref(p.id, p.name)}>{p.name}</Link> : <b>{p.name}</b>}{p.note && <small> {p.note}</small>}</li>)}</ul>
+);
+
+/** A move that posted itself: a trade is each team's color with what it gets, a pickup is a line or two. */
+export function MoveCard({ move, people }: { move: Move; people: Person[] }) {
+  const look = (id: number) => { const who = people.find((p) => p.id === id); return who && paint(who.look); };
+  if (move.type !== "trade") return (
+    <div className={c.pickup}>
+      {move.teams.map((t) => [["Added", t.in], ["Dropped", t.out]].map(([word, list]) => (list as Moved[]).length > 0 && <div key={word as string}><span>{word as string}</span><Players list={list as Moved[]} /></div>))}
+    </div>
+  );
+  return (
+    <div className={c.trade}>
+      {move.teams.map((t) => (
+        <section key={t.id} style={look(t.id)}>
+          <h3 className="big">{t.name}</h3>
+          {t.in.length > 0 && <><p>Gets</p><Players list={t.in} /></>}
+          {t.out.length > 0 && <><p>Drops</p><Players list={t.out} /></>}
+        </section>
+      ))}
     </div>
   );
 }

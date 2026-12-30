@@ -207,7 +207,7 @@ export function useChat(me: string, first: Channel[]) {
   }, [sync]);
 
   const read = useCallback(async (channel: number, id: number) => {
-    setUnread((u) => (u[channel] ? { ...u, [channel]: { ...u[channel], unread: 0, mentions: 0 } } : u));
+    setUnread((u) => (u[channel] ? { ...u, [channel]: { ...u[channel], unread: 0, mentions: 0, last_read: Math.max(u[channel].last_read, id) } } : u));
     await db().rpc("chat_mark_read", { p_channel: channel, p_id: id });
     window.dispatchEvent(new Event("lod-chat-read"));
   }, []);
