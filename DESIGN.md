@@ -47,3 +47,5 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - The official score always wins. If the players' numbers don't add up to it, the page says so.
 - 2026 lineups come from `data/lineups_2026.json` (`scripts/season_lineups.py`). From 2027 they come from the database.
 - `/scores` is every MLB game with our players in it, in their teams' colors.
+- Pickups, Trades, Keepers and the Draft room list players the same way: the chip in front is the button for the whole row, and it takes the team's color when he's chosen. Whatever is being put together (an offer, a keeper list) stays in a white bar at the bottom with its button.
+- If a move would overfill the roster, the page asks who goes before it can be sent.

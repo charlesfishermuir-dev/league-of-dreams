@@ -40,7 +40,7 @@ button.slot::after { content: ""; position: absolute; inset: 0; }
 .row:has(button.slot:hover) { background: #2b3036; }
 button.slot:focus-visible { outline: none; }
 .row:has(button.slot:focus-visible) { outline: 3px solid var(--color-gold); outline-offset: -3px; }
-.face { width: 64px; height: 64px; overflow: hidden; background: #24282d; }
+.face { width: 64px; height: 64px; overflow: hidden; background: #24282d; display: grid; place-items: center; font-size: 24px; color: var(--color-mute); }
 .face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .who { min-width: 0; display: grid; line-height: 1.25; }
 .who strong { font-size: 19px; }

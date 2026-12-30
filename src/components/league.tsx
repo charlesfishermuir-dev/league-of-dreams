@@ -19,26 +19,3 @@ export function PlayerName({ p, extra }: { p: Player; extra?: React.ReactNode })
     </span>
   );
 }
-
-const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"];
-const PIT = ["IP", "W", "SV", "K", "ERA", "WHIP"];
-export const statKeys = (p: Player) => (p.stats.IP && !(p.hitter && p.stats.AB) ? PIT : HIT);
-
-/** One short stat line, e.g. "81 R · 27 HR · .275 AVG". */
-export function StatLine({ p }: { p: Player }) {
-  const keys = statKeys(p).filter((k) => p.stats[k] !== undefined);
-  return <span className="text-xs text-mute num">{keys.length ? keys.map((k) => `${p.stats[k]} ${k}`).join(" · ") : "No MLB stats"}</span>;
-}
-
-/** `inIl`: players in IL slots, who don't take up a roster spot, so dropping them doesn't make room. */
-export function DropSelect({ players, inIl, label = "Drop someone?" }: { players: Player[]; inIl?: Set<number>; label?: string }) {
-  return (
-    <label className="block text-sm">
-      <span className="mb-1 block font-semibold">{label}</span>
-      <select name="drop" className="field" defaultValue="">
-        <option value="">No one</option>
-        {players.map((p) => <option key={p.id} value={p.id}>{p.name} ({posLabel(p)}, {p.team ?? "no team"}){inIl?.has(p.id) ? " · IL slot, frees no room" : ""}</option>)}
-      </select>
-    </label>
-  );
-}

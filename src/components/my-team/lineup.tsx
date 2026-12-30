@@ -128,7 +128,7 @@ function Player({ r, span, onPick, locked }: { r: Row; span: "form" | "season"; 
   );
 }
 
-const Face = ({ r }: { r: Row }) => <span className={c.face} aria-hidden>{r.photo && <img src={r.photo} alt="" width={96} height={96} loading="lazy" />}</span>;
+const Face = ({ r }: { r: Row }) => <span className={c.face} aria-hidden>{r.photo ? <img src={r.photo} alt="" width={96} height={96} loading="lazy" /> : <i className="big">{r.pos.split("/")[0]}</i>}</span>;
 
 /** `loud` puts a warning in a white tag. On the bench and the injured list it's only worth a word. */
 function Today({ r, loud = true }: { r: Row; loud?: boolean }) {

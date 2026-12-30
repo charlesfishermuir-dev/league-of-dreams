@@ -1,0 +1,41 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDays, loadConfig, loadLineup, loadTeamPlayers, posLabel, today, type Player } from "./league";
+import { fmtStat } from "./history";
+import { cat, loadForm, loadPhotos, loadStatSeason } from "./mlb";
+import { playerHref } from "./player-href";
+import { loadHeadshots } from "./players";
+
+// Players as the managers' pages list them: who he is, his season and his last 15 days.
+
+export type Card = {
+  id: number; name: string; href: string; pos: string; club: string; photo: string | null; il: boolean; minors: boolean; pit: boolean;
+  season: string[] | null; form: string[] | null;
+  /** He's in an IL slot, so he doesn't take up a roster spot. */
+  inIl: boolean;
+};
+export const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"], PIT = ["W", "L", "SV", "K", "ERA", "WHIP"];
+
+export async function toCards(players: Player[], inIl: Set<number> = new Set()): Promise<Card[]> {
+  const now = today(), season = await loadStatSeason(now).catch(() => null), until = season?.over ? season.end : now;
+  const [mlb, faces, form] = await Promise.all([
+    loadPhotos(),
+    loadHeadshots(Number(now.slice(0, 4))).then((m) => (m.size ? m : loadHeadshots(Number(now.slice(0, 4)) - 1))),
+    season ? loadForm(players.map((p) => p.id), addDays(until, -14), until).catch(() => null) : null,
+  ]);
+  return players.map((p) => {
+    const pit = !p.hitter, keys = pit ? PIT : HIT, f = form?.get(p.id)?.[pit ? "pitching" : "hitting"];
+    return {
+      id: p.id, name: p.name, href: playerHref(p.id, p.name), pos: posLabel(p).replaceAll(",", "/"), club: p.team ?? "No team", photo: mlb ? mlb(p.id, 120) : faces.get(p.id) ?? null,
+      il: p.on_il, minors: p.level > 1, pit, inIl: inIl.has(p.id), season: keys.some((k) => p.stats[k] !== undefined) ? keys.map((k) => p.stats[k] ?? "–") : null, form: f ? keys.map((k) => fmtStat(k, cat(f, k))) : null,
+    };
+  });
+}
+export const statYear = async () => (await loadStatSeason(today()).catch(() => null))?.year ?? null;
+
+export type Roster = { cards: Card[]; used: number; max: number };
+/** A team's players and how full its roster is, the way the database counts it: tomorrow's lineup, IL slots left out. */
+export async function loadRosterCards(db: Pick<SupabaseClient, "from" | "rpc">, team: number): Promise<Roster> {
+  const [players, lineup, config] = await Promise.all([loadTeamPlayers(db, team), loadLineup(db, team, addDays(today(), 1)), loadConfig(db)]);
+  const cards = await toCards(players, new Set(lineup.filter((l) => l.slot === "IL").map((l) => l.player.id)));
+  return { cards, used: cards.filter((c) => !c.inIl).length, max: config?.max_roster ?? 0 };
+}
