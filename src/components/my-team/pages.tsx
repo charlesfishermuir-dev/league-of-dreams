@@ -58,13 +58,13 @@ export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
     must<{ status: string }[]>(db.from("draft_room").select("status").eq("year", config.year)),
   ]);
   const drafting = ["live", "paused"].includes(rooms[0]?.status), can = config.claims_open && !drafting;
-  const left = Math.max(0, config.max_weekly_claims - moves.filter((m) => central(m.occurred_at) >= monday()).length);
+  const left = Math.max(0, config.max_weekly_claims - moves.filter((m) => eastern(m.occurred_at) >= monday()).length);
   const cards = await toCards(list), back = new URLSearchParams(Object.entries({ q: f.q, pos: f.pos, sort: f.sort, all: sp.all ?? "" }).filter(([, v]) => v));
   return (
     <div className="wide">
       <Told sp={sp} />
       <Top title={can ? `${plural(left, "pickup")} left this week` : "Pickups are closed"}>
-        <p>{can ? `First come, first served. You get ${config.max_weekly_claims} a week, and the count starts over on Monday. If his game has already started, he joins you tomorrow.` : drafting ? "They open again when the draft is over. You can still look around." : "The commissioner opens them. You can still look around."}</p>
+        <p>{can ? `First come, first served. You get ${config.max_weekly_claims} a week, and the count starts over on Sunday at 11 pm Central. If his game has already started, he joins you tomorrow.` : drafting ? "They open again when the draft is over. You can still look around." : "The commissioner opens them. You can still look around."}</p>
       </Top>
       <Finder path="/pickups" f={f} all={!!sp.all} />
       <Picker key={back.toString()} items={cards.map((p) => { const o = owned.get(p.id); return { ...p, owner: o ? { id: o, name: teams.names.get(o) ?? "", look: teams.look(o), me: o === team } : null }; })}
@@ -72,10 +72,10 @@ export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
     </div>
   );
 }
-const central = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
-/** This week's Monday in Central time, the day the database counts from. */
+const eastern = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+/** This week's Monday in Eastern time, the day the database counts from. It begins at 11 pm Sunday in Central time. */
 function monday() {
-  const d = new Date(`${central(new Date().toISOString())}T12:00:00Z`);
+  const d = new Date(`${eastern(new Date().toISOString())}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }

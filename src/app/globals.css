@@ -24,7 +24,7 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 80px;
 }
-body { min-height: 100dvh; font-weight: 500; overflow-x: clip; }
+body { min-height: 100dvh; font-weight: 500; overflow-x: clip; word-break: keep-all; }
 strong, b { font-weight: 700; }
 :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
 

@@ -125,7 +125,8 @@ def refresh_games(conn, start: date, end: date) -> int:
         cur.executemany(
             """insert into mlb_games (pk, day, start_at, state, detail, home_team, away_team) values (%s, %s, %s, %s, %s, %s, %s)
                on conflict (pk) do update set day = excluded.day, start_at = excluded.start_at, state = excluded.state,
-                 detail = excluded.detail, home_team = excluded.home_team, away_team = excluded.away_team
+                 detail = excluded.detail, home_team = excluded.home_team, away_team = excluded.away_team,
+                 lines_final = mlb_games.lines_final and excluded.state = 'Final'  -- a game called over too soon is read again
                where (mlb_games.day, mlb_games.start_at, mlb_games.state, mlb_games.detail)
                  is distinct from (excluded.day, excluded.start_at, excluded.state, excluded.detail)""",
             [(g["pk"], g["date"], None if g["tbd"] else g["start"], g["state"], g["detail"], g["home"], g["away"]) for g in games.values()])
