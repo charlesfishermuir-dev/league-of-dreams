@@ -1,0 +1,211 @@
+"""Work out how every draft pick turned out, writing data/draft_values.json for the Draft pages.
+
+  .venv/bin/python scripts/draft_values.py            # uses saved MLB downloads when there are any
+  .venv/bin/python scripts/draft_values.py --fresh    # downloads everything again
+
+Run it once a year, after the regular season ends. It only reads the league database.
+
+How a season is scored: each of the league's 12 categories is measured against the other players good enough
+to be on one of the 12 rosters, and a player's categories are added up. The score counts from the last of those
+players, so someone who wasn't worth a roster spot is worth 0. Average, OPS, ERA, WHIP and losses are judged by rate and
+count for more with more playing time (otherwise a pitcher who never pitched would win the losses category). "expected" is what a pick from that spot has usually been worth, so score minus expected says
+how good or bad the pick was.
+"""
+import json
+import math
+import re
+import statistics as st
+import sys
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+import mlb
+from common import ROOT, db_connect
+from match_players import norm
+
+CACHE = ROOT / "data" / "cache" / "mlb_seasons"
+OUT = ROOT / "data" / "draft_values.json"
+ROSTERED = {"hit": 12 * 18, "pit": 12 * 13}  # what the twelve teams really carried in 2026: 221 and 155
+ROOKIE_LIMIT = {"AB": 130, "IP": 50}  # MLB's own line between a rookie and an established player
+COUNTING = {"hit": ["R", "HR", "RBI", "SB"], "pit": ["W", "SV", "K"]}
+RATES = {"hit": [("AVG", "AB", 1), ("OPS", "PA", 1)], "pit": [("ERA", "IP", -1), ("WHIP", "IP", -1), ("L/IP", "IP", -1)]}
+# The draft sheets' spelling -> MLB's.
+SPELLING = {
+    "Lucas Giolitto": "Lucas Giolito", "Yoshitumo Tsutsugo": "Yoshi Tsutsugo", "Garrett Crotchet": "Garrett Crochet",
+    "Kim Ha-seong": "Ha-Seong Kim", "Thomas Whtie": "Thomas White", "Kazuma Okamato": "Kazuma Okamoto",
+    "Chris Sanchez": "Cristopher Sánchez", "Tobias Meyers": "Tobias Myers", "Leodalis de Vries": "Leo De Vries",
+    "Christian Pache": "Cristian Pache", "Tristan Casas": "Triston Casas", "Cameron Schlittler": "Cam Schlittler", "Rasiel Iglesias": "Raisel Iglesias", "Jose Miranda": "Jose F Miranda",
+}
+# Two players had the name and the sheet doesn't say which. These are left out rather than guessed.
+# Settle one by adding {(year, pick): MLB id}.
+SETTLED: dict[tuple[int, int], int] = {}
+
+
+def innings(ip: str) -> float:
+    """'162.1' means 162 and a third."""
+    whole, _, part = str(ip).partition(".")
+    return int(whole) + int(part or 0) / 3
+
+
+def num(x) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def score(players: dict[int, dict], kind: str) -> dict[int, float]:
+    """MLB id -> value above the last rostered player. Who that is gets settled by scoring a few times over."""
+    size = {"hit": "PA", "pit": "IP"}[kind]
+    pool = sorted(players, key=lambda i: -players[i][size])[:ROSTERED[kind]]
+    total: dict[int, float] = {}
+    for _ in range(6):
+        cols = {}
+        for c in COUNTING[kind]:
+            cols[c] = {i: p[c] for i, p in players.items()}
+        for c, w, sign in RATES[kind]:
+            avg = sum(players[i][c] * players[i][w] for i in pool) / sum(players[i][w] for i in pool)
+            cols[c] = {i: sign * (p[c] - avg) * p[w] for i, p in players.items()}
+        total = dict.fromkeys(players, 0.0)
+        for col in cols.values():
+            mean, sd = st.mean(col[i] for i in pool), st.pstdev([col[i] for i in pool]) or 1
+            for i in players:
+                total[i] += (col[i] - mean) / sd
+        new = sorted(players, key=lambda i: -total[i])[:ROSTERED[kind]]
+        if set(new) == set(pool):
+            break
+        pool = new
+    floor = min(total[i] for i in pool)
+    return {i: v - floor for i, v in total.items()}
+
+
+def expected(points: list[tuple[int, float]]):
+    """A smooth curve of value by pick number (straight line on the log of the pick, never below 0)."""
+    xs, ys = [math.log(p) for p, _ in points], [v for _, v in points]
+    mx, my = st.mean(xs), st.mean(ys)
+    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return lambda pick: max(0.0, my + slope * (math.log(pick) - mx))
+
+
+def saved(name: str, load, fresh: bool):
+    path = CACHE / f"{name}.json"
+    if path.exists() and not fresh:
+        return json.loads(path.read_text())
+    data = load()
+    if not data:
+        raise mlb.MlbError(f"MLB returned nothing for {name}")
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+    return data
+
+
+def hit_line(s: dict) -> dict:
+    return {"G": s["gamesPlayed"], "PA": s["plateAppearances"], "AB": s["atBats"], "R": s["runs"], "HR": s["homeRuns"], "RBI": s["rbi"],
+            "SB": s["stolenBases"], "AVG": num(s.get("avg")), "OPS": num(s.get("ops"))}
+
+
+def pit_line(s: dict) -> dict:
+    ip = innings(s["inningsPitched"])
+    return {"G": s["gamesPlayed"], "IP": ip, "W": s["wins"], "L": s["losses"], "SV": s["saves"], "K": s["strikeOuts"], "L/IP": s["losses"] / ip if ip else 0,
+            "ERA": num(s.get("era")), "WHIP": num(s.get("whip"))}
+
+
+def main() -> int:
+    fresh = "--fresh" in sys.argv
+    with db_connect() as conn:
+        conn.read_only = True
+        with conn.cursor() as cur:
+            cur.execute("select p.year, p.pick, p.player from draft_picks p where p.player is not null order by 1, 2")
+            picks = [tuple(r.values()) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
+            cur.execute("select distinct year from team_seasons where finish = 'champion'")
+            done = {next(iter(r.values())) if isinstance(r, dict) else r[0] for r in cur.fetchall()}
+    picks = [p for p in picks if p[0] in done]
+    years = range(min(y for y, _, _ in picks), max(done) + 1)
+    before = years[0] - 1  # also needed to tell who was still a rookie in the first draft
+
+    jobs = {f"{g}-{y}": (lambda y=y, g=g: mlb.season_stats(y, g)) for y in [before, *years] for g in ("hitting", "pitching")}
+    jobs |= {f"players-{s}-{y}": (lambda y=y, s=s: mlb.players(y, s)) for y in years for s in (1, 11, 12, 13, 14) if not (y == 2020 and s != 1)}
+    with ThreadPoolExecutor(4) as pool:
+        data = dict(zip(jobs, pool.map(lambda k: saved(k, jobs[k], fresh), jobs)))
+
+    lines: dict[tuple[int, int], dict] = defaultdict(dict)  # (year, id) -> {"hit": line, "pit": line}
+    values: dict[tuple[int, int], float] = {}
+    ranks: dict[tuple[int, int], int] = {}
+    for y in [before, *years]:
+        both: dict[int, float] = {}
+        for kind, group, line in (("hit", "hitting", hit_line), ("pit", "pitching", pit_line)):
+            # Someone who changed teams has a line per team plus a combined one; the combined one has the most games.
+            players: dict[int, dict] = {}
+            for r in data[f"{group}-{y}"]:
+                new = line(r["stat"])
+                if new["G"] > players.get(r["player"]["id"], {"G": 0})["G"]:
+                    players[r["player"]["id"]] = new
+            players = {i: p for i, p in players.items() if p["PA" if kind == "hit" else "IP"] > 0}
+            for i, p in players.items():
+                lines[y, i][kind] = p
+            for i, v in score(players, kind).items():
+                both[i] = max(both.get(i, -99.0), v)
+        for n, i in enumerate(sorted(both, key=lambda i: -both[i]), 1):
+            values[y, i], ranks[y, i] = max(0.0, both[i]), n
+
+    people: dict[int, dict] = {}
+    by_name: dict[str, set[int]] = defaultdict(set)
+    for key, rows in data.items():
+        if key.startswith("players-"):
+            for m in rows:
+                old = people.setdefault(m["id"], {"name": m["fullName"], "debut": m.get("mlbDebutDate"), "pos": m["primaryPosition"]["abbreviation"]})
+                old["debut"] = old["debut"] or m.get("mlbDebutDate")
+                for n in {m["fullName"], f"{m.get('useName', '')} {m.get('useLastName', '')}", f"{m.get('nickName', '')} {m.get('lastName', '')}"}:
+                    by_name[norm(n)].add(m["id"])
+
+    rows, unsure, missing = [], [], []
+    for y, pick, player in picks:
+        found = by_name.get(norm(SPELLING.get(player, player)), set())
+        if (y, pick) in SETTLED:
+            found = {SETTLED[y, pick]}
+        if len(found) > 1:
+            # Someone who never reached the majors in these years isn't who the league drafted if a namesake was already there.
+            up = {i for i in found if (people[i]["debut"] or "9999")[:4] <= str(y)}
+            near = {i for i in found if any((z, i) in lines for z in years)}
+            found = up if len(up) == 1 and len(near) <= 1 else near if len(near) == 1 else found
+        if len(found) != 1:
+            (unsure if found else missing).append((y, pick, player, [(i, people[i]["name"], people[i]["pos"], people[i]["debut"]) for i in found]))
+            continue
+        i = next(iter(found))
+        rows.append({"y": y, "pick": pick, "id": i, "name": player if player == "Jose Miranda" else SPELLING.get(player, player), "v": values.get((y, i), 0.0)})
+
+    def prospect(y: int, i: int) -> bool:
+        """Still a rookie going into the season, so drafted for later."""
+        debut = (people[i]["debut"] or "9999")[:4]
+        if debut >= str(y):
+            return True
+        if debut < str(before):
+            return False
+        old = [lines[z, i] for z in [before, *years] if z < y and (z, i) in lines]
+        return (sum(l.get("hit", {}).get("AB", 0) for l in old) <= ROOKIE_LIMIT["AB"]
+                and sum(l.get("pit", {}).get("IP", 0) for l in old) <= ROOKIE_LIMIT["IP"])
+
+    curve = expected([(r["pick"], r["v"]) for r in rows])
+    out: dict[str, dict] = defaultdict(dict)
+    for r in rows:
+        y, i, p = r["y"], r["id"], people[r["id"]]
+        l = lines.get((y, i), {})
+        kind = max(l, key=lambda k: l[k].get("PA", 0) + 4 * l[k].get("IP", 0)) if l else None
+        out[str(y)][str(r["pick"])] = {
+            "id": i, "name": r["name"], "pos": p["pos"], "kind": kind,
+            "line": {k: round(v, 4) for k, v in l[kind].items() if k not in ("PA", "AB", "L/IP")} if kind else None,
+            "value": round(r["v"], 2), "rank": ranks.get((y, i)), "edge": round(r["v"] - curve(r["pick"]), 2),
+            "rookie": prospect(y, i),
+            "total": round(sum(values.get((z, i), 0.0) for z in years if z >= y), 2),
+            "seasons": sum(1 for z in years if z >= y and values.get((z, i), 0) > 0),
+        }
+    OUT.write_text(json.dumps({"through": max(years), "years": out}, ensure_ascii=False, separators=(",", ":")) + "\n")
+    print(f"{len(rows)} picks scored, {len(unsure)} unclear, {len(missing)} not found")
+    for what, items in (("unclear", unsure), ("not found", missing)):
+        for x in items:
+            print(f"  {what}: {x}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
