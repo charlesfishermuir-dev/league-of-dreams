@@ -32,22 +32,24 @@ async function teamsOf(db: SupabaseClient) {
 }
 
 /** The filters shared by Pickups and the Draft room. */
-const RANK = "rank";
+const RANK = "rank", YOUNG = "prospects";
 function find(sp: Base["sp"]) {
-  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [RANK, ...(["P", "SP", "RP"].includes(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
+  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [RANK, YOUNG, ...(["P", "SP", "RP"].includes(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
   return { pos, q, sorts, sort: sorts.includes(sp.sort ?? "") ? sp.sort! : sorts[0] };
 }
 /** Up to `limit` players for a search: in our order, or by one stat. A name search looks at everybody, minors included. */
 async function search(db: SupabaseClient, f: ReturnType<typeof find>, owned: Set<number> | undefined, limit: number): Promise<Player[]> {
-  if (f.sort !== RANK || f.q) return findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: f.sort === RANK ? "HR" : f.sort, owned, limit });
-  return (await loadRanks()).list.filter((r) => playsAt(r.player, f.pos) && !owned?.has(r.id)).slice(0, limit).map((r) => r.player);
+  const ours = f.sort === RANK || f.sort === YOUNG;
+  if (!ours || f.q) return findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: ours ? "HR" : f.sort, owned, limit });
+  const ranks = await loadRanks();
+  return (f.sort === YOUNG ? ranks.prospects : ranks.list).filter((r) => playsAt(r.player, f.pos) && !owned?.has(r.id)).slice(0, limit).map((r) => r.player);
 }
 function Finder({ path, f, all }: { path: string; f: ReturnType<typeof find>; all?: boolean }) {
   return (
     <form action={path} className={c.find} role="search">
       <label className={c.name}>Name<input name="q" type="search" defaultValue={f.q} autoComplete="off" /></label>
       <label>Position<select name="pos" defaultValue={f.pos}>{POS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
-      <label>Best in<select name="sort" key={f.sort} defaultValue={f.sort}>{[...new Set([...f.sorts, ...HIT_SORT, ...PIT_SORT])].map((k) => <option key={k} value={k}>{k === RANK ? "Our rankings" : k}</option>)}</select></label>
+      <label>Best in<select name="sort" key={f.sort} defaultValue={f.sort}>{[...new Set([...f.sorts, ...HIT_SORT, ...PIT_SORT])].map((k) => <option key={k} value={k}>{k === RANK ? "Our rankings" : k === YOUNG ? "Prospects" : k}</option>)}</select></label>
       {all !== undefined && <label className={c.check}><input type="checkbox" name="all" value="1" defaultChecked={all} />Show owned players too</label>}
       <button>Search</button>
     </form>

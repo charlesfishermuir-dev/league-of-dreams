@@ -86,6 +86,11 @@ export function rate(players: Entry[]): Rating[] {
     const best = !k ? h! : !h ? k : h.value > 0 && k.value > 0 ? { pos: h.value > k.value ? h.pos : k.pos, cats: { ...h.cats, ...k.cats }, value: h.value + k.value, share: Math.max(h.share, k.share) } : h.value > k.value ? h : k;
     out.push({ id: p.id, ...best, rank: 0, posRank: 0 });
   }
+  return order(out);
+}
+
+/** Puts ratings in order and numbers them. Changes the list it's given. */
+export function order<T extends Rating>(out: T[]): T[] {
   // Below a pickup's worth, someone who barely plays would come out ahead of a regular just for not playing. Regulars go first.
   const group = (r: Rating) => (r.value > 0 ? 0 : r.share >= REGULAR ? 1 : 2);
   out.sort((a, b) => group(a) - group(b) || b.value - a.value || a.id - b.id);

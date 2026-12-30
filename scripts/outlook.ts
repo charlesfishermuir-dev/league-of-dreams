@@ -11,13 +11,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { laterInputs, rate, SIDES, threeYears, type Entry, type Line, type Side } from "../src/lib/rankings.ts";
 
-const ROOT = new URL("..", import.meta.url).pathname, FIRST = 2006, LAST = 2026, TRAIN_TO = 2019;
+export const ROOT = new URL("..", import.meta.url).pathname, FIRST = 2006, LAST = 2026;
+export const TRAIN_TO = 2019;
 const load = (n: string) => JSON.parse(readFileSync(`${ROOT}data/cache/mlb_seasons/${n}.json`, "utf8"));
-const innings = (s: string) => { const [a, b] = String(s).split("."); return Number(a) + Number(b ?? 0) / 3; };
+export const innings = (s: string) => { const [a, b] = String(s).split("."); return Number(a) + Number(b ?? 0) / 3; };
 type Role = "hit" | "SP" | "RP";
 type Year = { t: number; role: Role; r: Record<string, number> }; // playing time, then each stat per at-bat or per inning
 const born = new Map<number, number>(), played = new Map<number, Map<number, string>>(), names = new Map<number, string>();
-const years: Record<Side, Map<number, Map<number, Year>>> = { hit: new Map(), pit: new Map() }; // year -> player -> line
+export const years: Record<Side, Map<number, Map<number, Year>>> = { hit: new Map(), pit: new Map() }; // year -> player -> line
 const RATE = new Set(["AVG", "OPS", "ERA", "WHIP"]);
 
 for (let y = FIRST; y <= LAST; y++) {
@@ -42,7 +43,7 @@ for (let y = FIRST; y <= LAST; y++) {
 }
 /** His position in year y, or the last one before it: a test must not know where he moved later. */
 const posIn = (id: number, y: number) => { const m = played.get(id)!; for (let k = y; k >= FIRST; k--) if (m.has(k)) return m.get(k)!; return "UT"; };
-const age = (id: number, y: number) => Math.max(20, Math.min(42, y + 0.5 - (born.get(id) ?? y - 28.5)));
+export const age = (id: number, y: number) => Math.max(20, Math.min(42, y + 0.5 - (born.get(id) ?? y - 28.5)));
 const GAMES: Record<number, number> = { 2020: 60 }, stretch = (y: number) => 162 / (GAMES[y] ?? 162);
 
 /** Average rate of a role's regulars in a year, by playing time. */
@@ -84,7 +85,7 @@ function solve(X: number[][], Y: number[]) {
 const roleOf = (seen: (Year | undefined)[]) => seen.find(Boolean)?.role;
 const known = (side: Side, y: number) => new Set([1, 2].flatMap((k) => (y - k >= FIRST ? [...years[side].get(y - k)!.keys()] : [])));
 
-function fit(from: number, to: number): Fits {
+export function fit(from: number, to: number): Fits {
   const out = {} as Fits;
   for (const role of ["hit", "SP", "RP"] as Role[]) {
     const side: Side = role === "hit" ? "hit" : "pit", rows: { seen: (Year | undefined)[]; y: number; old: number; next?: Year }[] = [];
@@ -119,12 +120,12 @@ function entries(all: { id: number; side: Side; role: Role; t: number; r: Record
   for (const p of all) { const e = m.get(p.id) ?? { id: p.id, pos: [], line: {} }; e.pos.push(p.side === "hit" ? posIn(p.id, y) : p.role); Object.assign(e.line, full(p.side, p.t, p.r)); m.set(p.id, e); }
   return [...m.values()];
 }
-const actual = (y: number) => rate(entries((["hit", "pit"] as Side[]).flatMap((side) => [...years[side].get(y)!].map(([id, l]) => ({ id, side, ...l }))), y));
+export const actual = (y: number) => rate(entries((["hit", "pit"] as Side[]).flatMap((side) => [...years[side].get(y)!].map(([id, l]) => ({ id, side, ...l }))), y));
 
 /** Forecast ratings for year y, from the years before it. */
-const ahead = (y: number, fits: Fits) => new Map(rate(entries((["hit", "pit"] as Side[]).flatMap((s) => cast(s, y, fits)), y - 1)).map((r) => [r.id, r.value]));
+export const ahead = (y: number, fits: Fits) => new Map(rate(entries((["hit", "pit"] as Side[]).flatMap((s) => cast(s, y, fits)), y - 1)).map((r) => [r.id, r.value]));
 /** How players of each age and forecast worth did one and two years after the forecast season. */
-function fitLater(from: number, to: number, fits: Fits) {
+export function fitLater(from: number, to: number, fits: Fits) {
   return [1, 2].map((k) => {
     const X: number[][] = [], Y: number[] = [];
     for (let y = from; y + k <= to; y++) { if (y + k === 2020) continue; const then = new Map(actual(y + k).map((r) => [r.id, r.value])); for (const [id, v] of ahead(y, fits)) { if (v < -3) continue; X.push(laterInputs(v, age(id, y))); Y.push(Math.max(0, then.get(id) ?? 0)); } }
@@ -132,12 +133,12 @@ function fitLater(from: number, to: number, fits: Fits) {
   });
 }
 
-function ranks(v: number[]) {
+export function ranks(v: number[]) {
   const o = v.map((_, i) => i).sort((a, b) => v[a] - v[b]), r: number[] = [];
   for (let i = 0; i < o.length;) { let j = i; while (j < o.length && v[o[j]] === v[o[i]]) j++; for (let k = i; k < j; k++) r[o[k]] = (i + j) / 2; i = j; }
   return r;
 }
-function corr(a: number[], b: number[]) {
+export function corr(a: number[], b: number[]) {
   const m = (x: number[]) => x.reduce((s, v) => s + v, 0) / x.length, ma = m(a), mb = m(b), d = (x: number[], c: number) => Math.sqrt(x.reduce((s, v) => s + (v - c) ** 2, 0));
   return a.reduce((s, v, i) => s + (v - ma) * (b[i] - mb), 0) / d(a, ma) / d(b, mb);
 }
@@ -162,7 +163,7 @@ function plain(y: number) {
   return out;
 }
 
-if (process.argv.includes("--test")) {
+if (!(import.meta as { main?: boolean }).main) { /* scripts/prospects.ts only borrows the pieces above */ } else if (process.argv.includes("--test")) {
   const fits = fit(FIRST + 3, TRAIN_TO), total: Record<string, number[]> = {};
   console.log("How close each way of ranking came to what players were then worth (1 = perfect order)\n");
   for (let y = 2022; y <= LAST; y++) {

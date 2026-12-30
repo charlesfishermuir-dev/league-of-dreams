@@ -42,3 +42,10 @@ test("the forecast leans on this season more as it goes on", () => {
   assert.ok(avg[0] < avg[1] && avg[1] < avg[2] && avg[2] < 0.35);
   assert.equal(elapsed([]), 0);
 });
+test("the prospect file has everyone once, best first, for the same year as the forecast", async () => {
+  const { readFileSync } = await import("node:fs"), read = (n: string) => JSON.parse(readFileSync(new URL(`../data/${n}.json`, import.meta.url), "utf8"));
+  const p = read("prospects"), five = p.players.map((x: number[]) => x[3]), ids = p.players.map((x: number[]) => x[0]);
+  assert.equal(p.year, read("outlook").year);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(five.every((v: number, i: number) => v >= 0 && (!i || v <= five[i - 1])));
+});

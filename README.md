@@ -206,3 +206,6 @@ Only needed on a new computer or if the project is ever rebuilt.
 this season's ratings follow the stats on their own. The forecast is `data/outlook.json`. Remake it once a year when the season is over:
 run `scripts/draft_values.py`, change `LAST` in `scripts/outlook.ts` to that year, then run `node scripts/outlook.ts`.
 `node scripts/outlook.ts --test` shows how well it would have called past seasons.
+
+Prospects are `data/prospects.json`. In the same yearly round, change `LAST` in `scripts/minors_fetch.py`, run it (it reads MLB's minor league
+stats, about a minute), then `node scripts/prospects.ts`. Add `--test` to see how it would have called past prospects.

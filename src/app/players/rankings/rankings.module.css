@@ -39,6 +39,7 @@
 .cat small { display: block; font-size: 13px; font-weight: 500; color: var(--color-mute); }
 .cat i { display: block; height: 5px; min-width: 1px; margin-top: 3px; background: #fff; }
 .cat i[data-low] { background: #7d8590; }
+.young { font-size: 16px; color: var(--color-mute); }
 .empty { padding: 40px clamp(16px, 3vw, 44px); font-size: 20px; }
 .more { padding: 24px clamp(16px, 3vw, 44px) 10px; }
 .more a { display: inline-block; padding: 13px 24px; background: #fff; color: #111316; font-weight: 700; }
@@ -53,13 +54,14 @@
   .who { padding: 8px 8px 4px 10px; } .who strong { font-size: 18px; }
   .value { grid-area: 1 / 4; padding-right: 0; } .value b { font-size: 36px; }
   .own { grid-column: 3 / 5; grid-row: 2; padding: 0 0 8px 10px; }
+  .young { grid-column: 3 / -1; padding: 0 0 10px 10px; }
   .cats { grid-column: 1 / -1; padding: 0 0 8px 14px; }
 }
 @media (max-width: 640px) {
   .hero { grid-template-columns: minmax(0, 1fr); }
   .pic { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), 0 100%); } .pic img { height: 190px; } .pic[data-none] { display: none; }
   .tale { padding: 14px 16px 22px; } .why { font-size: 18px; }
-  .tabs a { padding: 15px 11px; font-size: 16px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 0; } .tabs a { padding: 13px 16px; min-height: 48px; font-size: 16px; }
   .find { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 14px 16px 10px; } .find select { width: 100%; }
   .find button { grid-area: 1 / 2; } .find .check { font-size: 16px; line-height: 1.2; } .find .stats { text-align: right; }
   .how { grid-template-columns: minmax(0, 1fr); gap: 12px; }
