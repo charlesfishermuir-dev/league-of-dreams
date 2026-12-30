@@ -40,7 +40,7 @@ export function StandingsTable({ rows, h, weeks, cut, matchups, categories }: { 
 }
 
 function Row({ r, slug, name, weeks, cut, form }: { r: StandingRow; slug: string; name: (id: number) => string; weeks: number; cut?: string; form: boolean }) {
-  const look = teamLook(slug), { ts } = r;
+  const look = teamLook(slug, r.ts.year), { ts } = r;
   const say = (w: WeekResult) => `Week ${w.period}: ${RESULT[w.result]} ${w.score} against ${name(w.opponentId)}`;
   return (
     <>

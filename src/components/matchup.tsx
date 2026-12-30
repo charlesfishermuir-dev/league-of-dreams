@@ -13,7 +13,7 @@ import c from "./matchup.module.css";
 export function MatchupBar({ m, h, categories, lead = false }: { m: Matchup; h: History; categories: string[]; lead?: boolean }) {
   const side = (id: number, score: number) => {
     const f = h.franchiseById.get(id)!, ts = h.teamSeason.get(`${m.year}:${id}`);
-    return { id, score, look: teamLook(f.slug), slug: f.slug, name: ts?.team_name ?? f.name, manager: ts?.manager_label };
+    return { id, score, look: teamLook(f.slug, m.year), slug: f.slug, name: ts?.team_name ?? f.name, manager: ts?.manager_label };
   };
   const away = side(m.away_id, m.home_l), home = side(m.home_id, m.home_w);
   const ahead = leaderOf(m), split = m.status === "upcoming" ? null : categorySplit(m, categories);

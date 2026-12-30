@@ -175,7 +175,7 @@ function TrophyRoom({ h, roster }: { h: History; roster: RosterPlayer[] }) {
         <p>Every winner since {champs[0]?.season.year} is engraved on the barrel. Drag to spin it.</p>
         <ol className={c.rings}>
           {rings.map((m) => (
-            <li key={m.manager} style={paint(teamLook(m.franchiseSlugs.at(-1)!))}>
+            <li key={m.manager} style={paint(teamLook(m.franchiseSlugs.at(-1)!, m.last))}>
               <span className="big">{m.manager}</span>
               <span className={c.flags}>{m.rings.map((y) => <b key={y} className="big">{y}</b>)}</span>
             </li>

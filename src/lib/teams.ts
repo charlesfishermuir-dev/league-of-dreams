@@ -23,7 +23,13 @@ const LOOKS: Record<string, Look> = {
   vulcans:    { color: "#262a78", ink: "#ffffff", trim: "#f0a63c", pos: "62% 22%", logo: "/logos/vulcans.webp" },
 };
 const PLAIN: Look = { color: "#6d7075", ink: "#ffffff", trim: "#ffffff", pos: "50% 50%", logo: null };
-export const teamLook = (slug: string): Look => LOOKS[slug] ?? PLAIN;
+/** Seats that looked different under an earlier manager. The Bad Ass Grasshoppers had no logo; the pineapple is Jake Schiller's, from 2026. */
+const EARLIER: Record<string, { through: number; look: Look }> = {
+  pineapples: { through: 2025, look: { ...LOOKS.pineapples, logo: null, whole: undefined } },
+};
+/** A team's look now, or as it was in a given season. */
+export const teamLook = (slug: string, year?: number): Look =>
+  (year && EARLIER[slug] && year <= EARLIER[slug].through ? EARLIER[slug].look : LOOKS[slug]) ?? PLAIN;
 
 /** A team's colors as CSS variables, for any element that wears them. */
 export const paint = (t: Look) =>

@@ -13,7 +13,7 @@ export function peekData(h: History, year: number, matchups: Matchup[], categori
   for (const t of h.teamSeasons) {
     if (t.year !== year) continue;
     const slug = h.franchiseById.get(t.franchise_id)!.slug;
-    teams[t.franchise_id] = { name: t.team_name, manager: t.manager_label, slug, look: teamLook(slug) };
+    teams[t.franchise_id] = { name: t.team_name, manager: t.manager_label, slug, look: teamLook(slug, year) };
   }
   return {
     year, categories, teams, current: !!h.seasons.find((s) => s.year === year)?.is_current,

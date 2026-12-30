@@ -29,7 +29,7 @@ export default async function DraftYearPage({ params, searchParams }: Props) {
   const draft = drafts.find((d) => d.year === year);
   if (!draft) notFound();
   const picks = early ? earlyPicks(h, year) : raw.map((p) => pickView(h, p)), lottery = lotteries.get(year);
-  const name = (id: number) => draftTeamName(h, draft, id), look = (id: number) => teamLook(h.franchiseById.get(id)!.slug);
+  const name = (id: number) => draftTeamName(h, draft, id), look = (id: number) => teamLook(h.franchiseById.get(id)!.slug, draft.year);
   const ahead = picks.length > 0 && picks.every((p) => !p.player); // the draft hasn't happened yet
   const traded = picks.filter((p) => p.from).length;
   const years = drafts.map((d) => d.year).sort(), at = years.indexOf(year), prev = years[at - 1], next = years[at + 1];

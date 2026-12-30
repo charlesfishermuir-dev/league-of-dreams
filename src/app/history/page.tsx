@@ -14,7 +14,7 @@ export const revalidate = 300;
 export default async function HistoryPage() {
   const h = await loadHistory();
   const all = chapters(h);
-  const look = (id: number) => teamLook(h.franchiseById.get(id)!.slug);
+  const look = (id: number, year: number) => teamLook(h.franchiseById.get(id)!.slug, year);
   const teams = new Set(all.map((x) => x.champ.franchise_id)).size;
 
   return (
@@ -26,7 +26,7 @@ export default async function HistoryPage() {
       <nav aria-label="Seasons">
         <ol className={c.wall}>
           {all.map(({ year, champ }) => {
-            const l = look(champ.franchise_id);
+            const l = look(champ.franchise_id, champ.year);
             return (
               <li key={year} style={paint(l)}>
                 <a href={`#s${year}`} aria-label={`${year}, ${champ.team_name}`}>
@@ -49,8 +49,8 @@ export default async function HistoryPage() {
 
 function Season({ x, h }: { x: Chapter; h: History }) {
   const { champ, runnerUp, score: [w, l, t] } = x;
-  const f = h.franchiseById.get(champ.franchise_id)!, look = teamLook(f.slug), now = nowCalled(h, champ);
-  const other = runnerUp && teamLook(h.franchiseById.get(runnerUp.franchise_id)!.slug);
+  const f = h.franchiseById.get(champ.franchise_id)!, look = teamLook(f.slug, champ.year), now = nowCalled(h, champ);
+  const other = runnerUp && teamLook(h.franchiseById.get(runnerUp.franchise_id)!.slug, runnerUp.year);
   return (
     <article id={`s${x.year}`} className={c.season} style={paint(look)}>
       <div className={c.pic}>
@@ -86,7 +86,7 @@ function Everyone({ h }: { h: History }) {
       </div>
       <ol className={c.people}>
         {everyone.map((m) => {
-          const look = teamLook(m.franchiseSlugs.at(-1)!);
+          const look = teamLook(m.franchiseSlugs.at(-1)!, m.last);
           return (
             <li key={m.manager} style={paint(look)} className={m.active ? "" : c.gone}>
               <Link href={`/teams/${m.franchiseSlugs.at(-1)}`}>
