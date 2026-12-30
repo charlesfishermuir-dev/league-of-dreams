@@ -38,6 +38,11 @@ export async function ranked(cards: Card[]): Promise<Card[]> {
   const { place } = await loadRanks();
   return cards.map((p) => ({ ...p, rank: place(p.id) }));
 }
+/** For choosing keepers: his place over three years too, best first. Someone we can't rank goes last, in the order he came. */
+export async function rankedToKeep(cards: Card[]): Promise<Card[]> {
+  const { place, long } = await loadRanks(), at = (p: Card) => long.get(p.id) ?? 1e6;
+  return cards.map((p) => ({ ...p, rank: long.has(p.id) ? `${place(p.id)}, No. ${long.get(p.id)} over three years` : place(p.id) })).sort((a, b) => at(a) - at(b));
+}
 export const statYear = async () => (await loadStatSeason(today()).catch(() => null))?.year ?? null;
 
 export type Roster = { cards: Card[]; used: number; max: number };

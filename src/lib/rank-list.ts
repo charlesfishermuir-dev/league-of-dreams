@@ -46,5 +46,6 @@ export const playsAt = (p: Player, at: string) => !at || (at === "UT" ? p.hitter
 export const loadRanks = cache(async () => {
   const r = await loadRankings(), list = r.next ? r.views.next : r.views.season, at = new Map(list.map((x) => [x.id, x.rank]));
   const when = r.next ? (r.on ? `for the rest of ${r.next}` : `for ${r.next}`) : `in ${r.year}`;
-  return { list, when, place: (id: number) => (at.has(id) ? `No. ${at.get(id)} ${when}` : `Not ranked ${when}`) };
+  const long = new Map((r.next ? r.views.three : []).map((x) => [x.id, x.rank]));
+  return { list, when, long, place: (id: number) => (at.has(id) ? `No. ${at.get(id)} ${when}` : `Not ranked ${when}`) };
 });

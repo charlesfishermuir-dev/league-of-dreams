@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Image from "next/image";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/refresh";
-import { loadRosterCards, ranked, statYear, toCards } from "@/lib/cards";
+import { loadRosterCards, ranked, rankedToKeep, statYear, toCards } from "@/lib/cards";
 import { fit } from "@/lib/fit";
 import { findPlayers, fmtTime, loadConfig, loadFranchises, loadOwned, loadPicks, must, pickLabel, posLabel, PLAYER_COLUMNS, type Player } from "@/lib/league";
 import { playerHref } from "@/lib/player-href";
@@ -33,9 +33,14 @@ async function teamsOf(db: SupabaseClient) {
 
 /** The filters shared by Pickups and the Draft room. */
 const RANK = "rank";
-function find(sp: Base["sp"], byRank = false) {
-  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [...(byRank ? [RANK] : []), ...(["P", "SP", "RP"].includes(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
+function find(sp: Base["sp"]) {
+  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [RANK, ...(["P", "SP", "RP"].includes(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
   return { pos, q, sorts, sort: sorts.includes(sp.sort ?? "") ? sp.sort! : sorts[0] };
+}
+/** Up to `limit` players for a search: in our order, or by one stat. A name search looks at everybody, minors included. */
+async function search(db: SupabaseClient, f: ReturnType<typeof find>, owned: Set<number> | undefined, limit: number): Promise<Player[]> {
+  if (f.sort !== RANK || f.q) return findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: f.sort === RANK ? "HR" : f.sort, owned, limit });
+  return (await loadRanks()).list.filter((r) => playsAt(r.player, f.pos) && !owned?.has(r.id)).slice(0, limit).map((r) => r.player);
 }
 function Finder({ path, f, all }: { path: string; f: ReturnType<typeof find>; all?: boolean }) {
   return (
@@ -52,12 +57,10 @@ function Finder({ path, f, all }: { path: string; f: ReturnType<typeof find>; al
 // ---------- pickups ----------
 
 export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
-  const f = find(sp, true), byRank = f.sort === RANK && !f.q;
-  const [config, owned, teams, roster, year, ranks] = await Promise.all([loadConfig(db), loadOwned(db), teamsOf(db), loadRosterCards(db, team), statYear(), loadRanks()]);
+  const f = find(sp), [config, owned, teams, roster, year] = await Promise.all([loadConfig(db), loadOwned(db), teamsOf(db), loadRosterCards(db, team), statYear()]);
   if (!config) return <Missing />;
   const [list, moves, rooms] = await Promise.all([
-    byRank ? ranks.list.filter((r) => playsAt(r.player, f.pos) && (sp.all || !owned.has(r.id))).slice(0, 60).map((r) => r.player)
-      : findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: f.sort === RANK ? "HR" : f.sort, owned: sp.all ? undefined : new Set(owned.keys()) }),
+    search(db, f, sp.all ? undefined : new Set(owned.keys()), 60),
     must<{ occurred_at: string }[]>(db.from("transactions").select("occurred_at").eq("franchise_id", team).eq("type", "claim").like("fantrax_set_id", "site:%").order("occurred_at", { ascending: false }).limit(40)),
     must<{ status: string }[]>(db.from("draft_room").select("status").eq("year", config.year)),
   ]);
@@ -149,7 +152,8 @@ function Deal({ t, team, teams, place, children }: { t: Trade; team: number; pla
 export async function Keepers({ db, team, sp, save }: Base & { save: Send }) {
   const [config, roster, picks, teams, year] = await Promise.all([loadConfig(db), loadRosterCards(db, team), loadPicks(db, team), teamsOf(db), statYear()]);
   if (!config) return <Missing />;
-  const [kept, lists] = await Promise.all([
+  const [cards, kept, lists] = await Promise.all([
+    rankedToKeep(roster.cards),
     must<{ player_id: number }[]>(db.from("keepers").select("player_id").eq("year", config.year).eq("franchise_id", team)),
     must<{ franchise_id: number; saved_at: string }[]>(db.from("keeper_lists").select("*").eq("year", config.year)),
   ]);
@@ -158,7 +162,7 @@ export async function Keepers({ db, team, sp, save }: Base & { save: Send }) {
   return (
     <div className="wide">
       <Told sp={sp} />
-      <KeeperList key={mine?.saved_at ?? "new"} cards={roster.cards} kept={kept.map((k) => k.player_id)} max={config.max_keepers} year={year} closed={closed} saved={!!mine} look={teams.look(team)} send={save}>
+      <KeeperList key={mine?.saved_at ?? "new"} cards={cards} kept={kept.map((k) => k.player_id)} max={config.max_keepers} year={year} closed={closed} saved={!!mine} look={teams.look(team)} send={save}>
         <p>{closed ? "Keepers are closed." : <>Everyone else goes back in the draft pool.{config.keeper_deadline && <> The deadline is <b>{fmtTime(config.keeper_deadline)}</b>.</>} Other teams can&apos;t see your list until it&apos;s final.</>}</p>
         {!closed && <p>You have {plural(draft, "pick")} in the {config.year} draft. Keep more than {room} healthy players and you&apos;ll have to drop someone when you draft.</p>}
         {mine && <p>Last saved {fmtTime(mine.saved_at)}.</p>}
@@ -184,8 +188,8 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
     must<Board[]>(db.from("draft_picks").select("pick, round, player, player_id, skipped, franchise_id").eq("year", config.year).order("pick")),
     must<{ players: Player }[]>(db.from("draft_queue").select(`rank, players(${PLAYER_COLUMNS})`).order("rank")),
   ]);
-  const room = rooms[0], list = await findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: f.sort, owned: new Set(owned.keys()), limit: 50 });
-  const [cards, queued] = await Promise.all([toCards(list), toCards(rows.map((r) => r.players))]), ids = queued.map((p) => p.id);
+  const room = rooms[0], list = await search(db, f, new Set(owned.keys()), 50);
+  const [cards, queued, mineRanked] = await Promise.all([toCards(list).then(ranked), toCards(rows.map((r) => r.players)).then(ranked), ranked(roster.cards)]), ids = queued.map((p) => p.id);
   const live = room?.status === "live", now = board.find((b) => b.pick === room?.current_pick), mine = live && now?.franchise_id === team, look = teams.look(team);
   const next = board.filter((b) => !b.player && !b.skipped && b.pick > (room?.current_pick ?? 0)), until = next.findIndex((b) => b.franchise_id === team), done = board.filter((b) => b.player).slice(-8).reverse();
   const late = !!room?.deadline_at && isPast(room.deadline_at), back = `/draft-room?${new URLSearchParams({ q: f.q, pos: f.pos, sort: f.sort })}`;
@@ -220,7 +224,7 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
         </form>
       </section>
       <Finder path="/draft-room" f={f} />
-      <Picker key={back} items={cards.map((p) => ({ ...p, owner: null }))} look={look} year={year} roster={roster} send={mine ? draft : null} word={mine ? "Draft" : "Queue"} verb="Draft" field="player" closed="" queue={{ ids, change, back }} />
+      <Picker key={back} items={cards.map((p) => ({ ...p, owner: null }))} look={look} year={year} roster={{ ...roster, cards: mineRanked }} send={mine ? draft : null} word={mine ? "Draft" : "Queue"} verb="Draft" field="player" closed="" queue={{ ids, change, back }} />
       {done.length > 0 && (
         <section>
           <div className={c.bar}><h2 className="big">Latest picks</h2><Link href={`/draft/${config.year}`} className={c.link}>Full board</Link></div>
