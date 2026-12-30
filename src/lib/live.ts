@@ -28,6 +28,7 @@ export type Transaction = {
   fantrax_set_id: string;
   occurred_at: string | null;
   type: string;
+  player_id: string | null;
   franchise_id: number | null;
   from_franchise_id: number | null;
   player_name: string;

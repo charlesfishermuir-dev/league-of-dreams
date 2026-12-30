@@ -94,3 +94,4 @@
   .stars img { width: 96px; height: 96px; }
   .race { columns: 1; }
 }
+.moves a:hover, .stars a:hover { text-decoration: underline; text-underline-offset: 3px; }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ROUNDS } from "@/lib/draft";
 import { busts, shortLine, steals, type Pick } from "@/lib/draft-picks";
 import { fit, glue } from "@/lib/fit";
+import { playerHref } from "@/lib/player-href";
 import { paint } from "@/lib/teams";
 import c from "./draft.module.css";
 
@@ -21,7 +22,7 @@ export function Board({ picks, ahead }: { picks: Pick[]; ahead: boolean }) {
                   <b className="big">{p.pick}</b>
                   <span className="fit-box">
                     <strong className="big fit" style={fit(ahead ? p.team : p.name ?? "No pick made")}>
-                      {ahead ? <Link href={`/teams/${p.slug}`}>{p.team}</Link> : p.name ?? "No pick made"}
+                      {ahead ? <Link href={`/teams/${p.slug}`}>{p.team}</Link> : p.name && p.out ? <Link prefetch={false} href={playerHref(p.out.id, p.name)}>{p.name}</Link> : p.name ?? "No pick made"}
                     </strong>
                     {!ahead && p.team && <span>{p.team}</span>}
                     {p.from && <span>from {p.from}</span>}

@@ -28,6 +28,10 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - Plain and specific. Facts come from our data. No taglines, no filler, no invented quotes.
 - Say "championship", "playoffs", "last place". Say what happened, with the year.
 
+## Players
+- Any player name on the site links to `playerHref(id, name)`. Stats come from MLB (`src/lib/mlb.ts`) and are never saved.
+- A player wears the color of the team that owns him, neutral grey when nobody does. Photos: MLB when it has them, otherwise Fantrax, otherwise his position in big type.
+
 ## Phones first
 - Works at 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
 - The 3D trophy loads only when someone scrolls near it.

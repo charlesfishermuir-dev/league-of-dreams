@@ -9,6 +9,8 @@ import { bigHeadshot, fmtDateRange, fmtDay, loadCurrentSeason, loadRecentTransac
 import { loadDraftPicks, loadLotterySchedule, MINUTE_OLD, ROUNDS, type DraftPick } from "@/lib/draft";
 import { fit } from "@/lib/fit";
 import { loadConfig } from "@/lib/league";
+import { playerHref } from "@/lib/player-href";
+import { mlbId } from "@/lib/players";
 import { excerpt, fmtNewsDate, loadNews } from "@/lib/news";
 import { leagueView, paint, teamLook } from "@/lib/teams";
 import c from "./home.module.css";
@@ -190,7 +192,7 @@ function TrophyRoom({ h, roster }: { h: History; roster: RosterPlayer[] }) {
               <li key={label}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- headshots come from Fantrax's server */}
                 {p.headshot_url && <img src={bigHeadshot(p.headshot_url)} alt="" width={120} height={120} loading="lazy" />}
-                <span><b className="big">{value}</b> {label}<strong>{p.name}</strong></span>
+                <span><b className="big">{value}</b> {label}<strong>{mlbId(p.player_id) ? <Link prefetch={false} href={playerHref(mlbId(p.player_id)!, p.name)}>{p.name}</Link> : p.name}</strong></span>
               </li>
             ))}
           </ul>
@@ -234,7 +236,7 @@ function Moves({ h, groups }: { h: History; groups: Transaction[][] }) {
         {groups.map((g) => (
           <li key={g[0].fantrax_set_id}>
             <p><strong>{g.some((t) => t.type === "trade") ? "Trade" : team(g[0].franchise_id)}</strong> <span>{fmtDay(g[0].occurred_at)}</span></p>
-            {g.map((t) => <p key={t.id}><span>{MOVE[t.type] ?? t.type}</span> {t.player_name}{t.type === "trade" && ` to ${team(t.franchise_id)}`}</p>)}
+            {g.map((t) => <p key={t.id}><span>{MOVE[t.type] ?? t.type}</span> {(() => { const id = mlbId(t.player_id); return id ? <Link prefetch={false} href={playerHref(id, t.player_name)}>{t.player_name}</Link> : t.player_name; })()}{t.type === "trade" && ` to ${team(t.franchise_id)}`}</p>)}
           </li>
         ))}
       </ul>

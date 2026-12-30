@@ -72,3 +72,4 @@
   .turn { grid-auto-flow: row; }
   .posts a > span:first-child { display: flex; gap: 12px; }
 }
+.sides li a:hover, .bigSides li a:hover { text-decoration: underline; text-underline-offset: 3px; }

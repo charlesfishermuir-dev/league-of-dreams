@@ -84,6 +84,9 @@ export function pickLabel(p: Pick, names: Map<number, string>) {
   return `${p.year} Round ${p.round}${p.origin_id !== p.owner_id ? ` (from ${names.get(p.origin_id)})` : ""}`;
 }
 
+/** Playing time it takes to be ranked by a rate; anyone with less is listed after everyone with enough. */
+export const ENOUGH = { IP: 20, AB: 100 };
+
 /** Search or list players. Free agents only when `owned` is given. Sorted by a season stat. */
 export async function findPlayers(db: Db, o: { q?: string; pos?: string; sort?: string; owned?: Set<number>; limit?: number }): Promise<Player[]> {
   const all: Player[] = [];
@@ -91,15 +94,16 @@ export async function findPlayers(db: Db, o: { q?: string; pos?: string; sort?: 
   for (let from = 0; from < 8000; from += 1000) {
     let query = db.from("players").select(PLAYER_COLUMNS).order("id").range(from, from + 999);
     query = text ? query.ilike("search_name", `%${text}%`) : query.eq("level", 1).neq("stats", "{}");
-    if (o.pos && o.pos !== "UT") query = query.contains("positions", [o.pos]);
+    if (o.pos === "P") query = query.overlaps("positions", ["SP", "RP"]);
+    else if (o.pos && o.pos !== "UT") query = query.contains("positions", [o.pos]);
     if (o.pos === "UT") query = query.eq("hitter", true);
     const rows = await must<Player[]>(query);
     all.push(...rows);
     if (rows.length < 1000) break;
   }
   const sort = o.sort ?? "";
-  const low = sort === "ERA" || sort === "WHIP";
-  const v = (p: Player) => { const n = parseFloat(p.stats[sort] ?? ""); return Number.isNaN(n) ? (low ? Infinity : -Infinity) : low && parseFloat(p.stats.IP ?? "0") < 20 ? 900 + n : n; };
+  const low = sort === "ERA" || sort === "WHIP", rate = sort === "AVG" || sort === "OPS";
+  const v = (p: Player) => { const n = parseFloat(p.stats[sort] ?? ""); return Number.isNaN(n) ? (low ? Infinity : -Infinity) : low && parseFloat(p.stats.IP ?? "0") < ENOUGH.IP ? 900 + n : rate && parseFloat(p.stats.AB ?? "0") < ENOUGH.AB ? n - 900 : n; };
   return all.filter((p) => !o.owned?.has(p.id))
     .sort((a, b) => (low ? v(a) - v(b) : v(b) - v(a)) || a.level - b.level || a.name.localeCompare(b.name))
     .slice(0, o.limit ?? 60);

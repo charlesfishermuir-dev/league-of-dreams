@@ -1,10 +1,12 @@
 import type { History } from "./history";
 import { loadConfig } from "./league";
 import type { Transaction } from "./live";
+import { playerHref } from "./player-href";
+import { mlbId } from "./players";
 import { supabase } from "./supabase";
 import { teamLook, type Look } from "./teams";
 
-export type Asset = { name: string; note: string | null; pick: boolean };
+export type Asset = { name: string; note: string | null; pick: boolean; href?: string };
 export type Trade = { id: string; at: string | null; pieces: number; sides: { slug: string; team: string; look: Look; got: Asset[] }[] };
 
 /** "2030 Round 4 (Sun Zoo Gorillas) pick" becomes "2030 round 4 pick", with whose it was first when that isn't the team sending it. */
@@ -12,7 +14,8 @@ function asset(t: Transaction, sender: string | undefined, receiver: string): As
   const future = /^(\d{4}) Round (\d+) \((.+)\) pick$/.exec(t.player_name), made = /^(\d{4}) Round (\d+) Pick (\d+) pick$/.exec(t.player_name);
   if (future) return { name: `${future[1]} round ${future[2]} pick`, note: future[3] === sender ? null : future[3] === receiver ? "their own pick back" : `first owned by ${future[3]}`, pick: true };
   if (made) return { name: `${made[1]} round ${made[2]}, pick ${made[3]}`, note: null, pick: true };
-  return { name: t.player_name, note: t.player_positions?.replaceAll(",", ", ") ?? null, pick: false };
+  const id = mlbId(t.player_id);
+  return { name: t.player_name, note: t.player_positions?.replaceAll(",", ", ") ?? null, pick: false, href: id ? playerHref(id, t.player_name) : undefined };
 }
 
 /** Every trade on record for a season, newest first. */

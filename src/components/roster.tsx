@@ -1,5 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- player photos come from Fantrax's server */
+import Link from "next/link";
 import type { RosterPlayer } from "@/lib/live";
+import { playerHref } from "@/lib/player-href";
+import { mlbId } from "@/lib/players";
 import c from "./roster.module.css";
 
 const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"], PITCH = ["W", "L", "SV", "K", "ERA", "WHIP"];
@@ -30,11 +33,11 @@ function Side({ title, stats, players }: { title: string; stats: string[]; playe
             <div className={c.cols}><h4>{label}</h4>{stats.map((k) => <span key={k} aria-hidden>{k}</span>)}</div>
             <ul>
               {group.map((p) => {
-                const played = Number(p.stats?.GP ?? 0) > 0;
+                const played = Number(p.stats?.GP ?? 0) > 0, id = mlbId(p.player_id);
                 return (
                   <li key={p.player_id}>
                     {p.headshot_url ? <img src={p.headshot_url} alt="" width={96} height={96} loading="lazy" /> : <span className={c.blank} />}
-                    <p><strong>{p.name}</strong><small>{status === "active" && p.slot ? p.slot : p.positions?.split(",").filter((x) => x !== "INF").join(", ")}{p.mlb_team && `, ${p.mlb_team}`}</small></p>
+                    <p><strong>{id ? <Link prefetch={false} href={playerHref(id, p.name)}>{p.name}</Link> : p.name}</strong><small>{status === "active" && p.slot ? p.slot : p.positions?.split(",").filter((x) => x !== "INF").join(", ")}{p.mlb_team && `, ${p.mlb_team}`}</small></p>
                     {played ? stats.map((k) => <span key={k} className={c.n}><span className="sr-only">{k} </span>{p.stats[k] ?? "–"}</span>) : <span className={c.none}>Hasn&apos;t played</span>}
                   </li>
                 );
