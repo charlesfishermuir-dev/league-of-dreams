@@ -7,16 +7,17 @@ import { paint } from "@/lib/teams";
 import c from "./draft.module.css";
 
 /** Five rounds side by side, twelve picks down, each in the color of the team that made it. */
-export function Board({ picks, ahead }: { picks: Pick[]; ahead: boolean }) {
+/** From this pick on nobody has picked yet, so those spots show whose turn it will be. */
+export function Board({ picks, ahead: all, from = Infinity }: { picks: Pick[]; ahead: boolean; from?: number }) {
   const steal = new Set(steals(picks).slice(0, 5).map((p) => p.pick)), miss = new Set(busts(picks).filter((p) => p.pick <= 36).slice(0, 5).map((p) => p.pick));
   return (
-    <div className={c.board} data-ahead={ahead || undefined}>
+    <div className={c.board} data-ahead={all || undefined}>
       {Array.from({ length: ROUNDS }, (_, r) => (
         <section key={r} aria-label={`Round ${r + 1}`}>
           <h3 className="big">Round {r + 1}</h3>
           <ol>
             {picks.filter((p) => p.round === r + 1).map((p) => {
-              const tag = steal.has(p.pick) ? "Steal" : miss.has(p.pick) ? "Miss" : null;
+              const ahead = all || p.pick >= from, tag = steal.has(p.pick) ? "Steal" : miss.has(p.pick) ? "Miss" : null;
               return (
                 <li key={p.pick} style={paint(p.look)} data-gone={!p.name && !ahead ? "" : undefined}>
                   <b className="big">{p.pick}</b>

@@ -19,8 +19,8 @@ export type Half = { slips: Slip[]; bench: Slip[]; totals: string[]; ab: number;
 export type View = { key: string; label: string; hit: { slot: string; pair: (Slip | null)[] }[]; pit: { slot: string; pair: (Slip | null)[] }[]; sides: Half[]; best: ("away" | "home" | "")[] };
 export type MatchDays = { views: View[]; open: string; gap: string[] };
 
-/** The last Fantrax season, saved by scripts/season_lineups.py. From 2027 on lineups are in the database. */
-export const FILED = 2026;
+/** The last Fantrax season, saved by scripts/season_lineups.py. From 2027 on lineups are in the database, as they are in a dress rehearsal. */
+export const FILED = process.env.REHEARSAL_MLB ? 0 : 2026;
 type Saved = { names: Record<string, string>; both: number[]; weeks: Record<string, Record<string, Record<string, [number, string, (Raw | 0)?, Raw?][]>>> };
 const saved = cache(async (): Promise<Saved> => JSON.parse(await readFile(path.join(process.cwd(), "data", `lineups_${FILED}.json`), "utf8")));
 

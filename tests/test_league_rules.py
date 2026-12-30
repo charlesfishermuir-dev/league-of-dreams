@@ -188,13 +188,13 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.as_("a@x.co", "select claim_player(2, %s, %s)", add, drop), date(2027, 4, 14))
         self.assertEqual([self.slot(2, d, p) for d in ("2027-04-13", "2027-04-14") for p in (drop, add)], ["1B", None, None, "BN"])
 
-    def test_seven_pickups_a_week_reset_monday(self):
+    def test_seven_pickups_a_week_reset_sunday_night(self):
         for p in self.free[:7]:
             self.as_("a@x.co", "select claim_player(2, %s)", p)
         self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
-        self.clock("2027-04-18 23:59")
+        self.clock("2027-04-18 22:59")
         self.refuse("all 7 pickups", "a@x.co", "select claim_player(2, %s)", self.free[7])
-        self.clock("2027-04-19 00:01")
+        self.clock("2027-04-18 23:01")
         self.as_("a@x.co", "select claim_player(2, %s)", self.free[7])
 
     def test_roster_limit(self):

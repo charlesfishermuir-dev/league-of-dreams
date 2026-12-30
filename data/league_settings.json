@@ -5,7 +5,7 @@
   "eligibility": {"hitter_games": {"previous": 20, "current": 10}, "sp_starts": {"previous": 5, "current": 3}, "rp_relief_games": {"previous": 5, "current": 3}},
   "scoring": {"min_at_bats": 100, "min_innings": 25, "stat_corrections_accepted_days": 7, "two_way_players_score_both": true},
   "lineups": {"change": "daily", "lock_minutes_before_game": 1},
-  "claims": {"system": "first come, first served", "waivers": false, "max_per_week": 7, "week_starts": "Monday"},
+  "claims": {"system": "first come, first served", "waivers": false, "max_per_week": 7, "week_starts": "Sunday at 11 PM Central"},
   "trades": {"approval": "commissioner", "deadline_2026": "2026-08-05 22:59 America/Chicago", "draft_picks": true},
   "playoffs": {"teams": 4, "rounds": 2, "reseed": false, "tie": "higher seed"},
   "standings_ties": ["head-to-head among tied teams", "most wins"],

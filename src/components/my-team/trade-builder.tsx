@@ -10,6 +10,8 @@ export type PickLine = { id: number; label: string };
 export type TradeSide = { name: string; look: React.CSSProperties; roster: Roster; picks: PickLine[] };
 const flip = (s: Set<number>, id: number) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; };
 const NONE = new Set<number>();
+/** Names in a sentence that ends right after them: "Bobby Witt Jr." already has its period. */
+const listed = (names: string[]) => (names.join(", ") || "nothing yet").replace(/\.?$/, ".");
 
 /** Build an offer: tap what each side gives. The bar at the bottom always says what the deal is. */
 export function TradeBuilder({ me, them, partner, year, send }: { me: TradeSide; them: TradeSide; partner: number; year: number | null; send: (f: FormData) => Promise<void> }) {
@@ -44,7 +46,7 @@ export function TradeBuilder({ me, them, partner, year, send }: { me: TradeSide;
       {ready && (over > 0 || drops.size > 0) && <Drops cards={me.roster.cards.filter((p) => !men[0].has(p.id))} on={drops} set={setDrops} over={over} look={me.look} />}
       {ready && <label className={c.note}>Message (you can leave it empty)<textarea name="note" maxLength={500} rows={2} /></label>}
       <div className={c.dock}>
-        <p><b>You give</b> {give.join(", ") || "nothing yet"}. <b>You get</b> {get.join(", ") || "nothing yet"}.</p>
+        <p><b>You give</b> {listed(give)} <b>You get</b> {listed(get)}</p>
         <Send disabled={!ready || over > 0}>{over > 0 && ready ? `Drop ${over} first` : "Send offer"}</Send>
       </div>
     </form>
