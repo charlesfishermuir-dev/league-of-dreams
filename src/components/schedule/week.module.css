@@ -1,5 +1,5 @@
 .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; padding: 26px clamp(16px, 3vw, 44px) 20px; }
-.head h1 { font-size: clamp(64px, 9vw, 140px); }
+.head h1 { font-size: clamp(min(64px, 16vw), 9vw, 140px); }
 .head > div { max-width: 34em; font-size: 18px; line-height: 1.4; }
 .dates { font-weight: 700; font-size: 20px; }
 .empty { font-size: clamp(48px, 7vw, 110px); padding: 40px clamp(16px, 3vw, 44px); }

@@ -29,11 +29,11 @@ export function UpdatedLine({ status, label = "Updated", live = false }: { statu
       {label} {fmtUpdated(status.last_success)}
       {status.ok === false && (
         <span className="ml-2 rounded bg-red/20 px-1.5 py-0.5 text-red" title={status.message ?? ""}>
-          ⚠ Updates are failing. Showing the last good data
+          Updates are failing. Showing the last good data
         </span>
       )}
       {stale && (
-        <span className="ml-2 rounded bg-gold/20 px-1.5 py-0.5 text-gold">⚠ Live scores may be behind</span>
+        <span className="ml-2 rounded bg-gold/20 px-1.5 py-0.5 text-gold">Live scores may be behind</span>
       )}
     </p>
   );

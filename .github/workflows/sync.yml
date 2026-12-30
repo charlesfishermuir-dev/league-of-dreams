@@ -34,6 +34,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Sync
+        continue-on-error: true   # one bad run isn't worth an email every five minutes; watchdog.yml sends the alert
         env:
           FANTRAX_COOKIE: ${{ secrets.FANTRAX_COOKIE }}
           FANTRAX_LEAGUE_ID: ${{ secrets.FANTRAX_LEAGUE_ID }}

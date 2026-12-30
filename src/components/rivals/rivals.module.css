@@ -129,3 +129,9 @@
   .careers td, .careers thead th { padding-left: 12px; padding-right: 12px; }
   .flags a { font-size: 22px; display: flex; align-items: center; min-height: 44px; }
 }
+
+@media (max-width: 359px) {
+  .careers { font-size: 14px; }
+  .careers thead th:nth-child(2) { width: 88px; }
+  .careers td, .careers thead th { padding-left: 8px; padding-right: 8px; }
+}

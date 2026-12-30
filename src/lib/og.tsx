@@ -11,12 +11,15 @@ import { initials, leagueView, type Look } from "./teams";
 // The pictures shown when someone pastes a link into a text or group chat.
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
-const file = (...p: string[]) => readFile(path.join(process.cwd(), ...p));
+// Each folder is spelled out so the build only packs these files, not the whole project.
+const fontFile = () => readFile(path.join(process.cwd(), "src/app/fonts/BarlowCondensed-ExtraBoldItalic.ttf"));
+const badgeFile = () => readFile(path.join(process.cwd(), "public/league-badge.png"));
+const logoFile = (logo: string) => readFile(path.join(process.cwd(), "public/logos", path.basename(logo)));
 const BLACK = "#111316";
 
 /** Draws a card. Sent as a JPEG because some chat apps skip pictures that are too heavy. */
 export async function card(body: React.ReactElement) {
-  const font = await file("src/app/fonts/BarlowCondensed-ExtraBoldItalic.ttf"); // OFL-licensed
+  const font = await fontFile(); // OFL-licensed
   const png = await new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", background: BLACK, color: "#fff", fontFamily: "Barlow", textTransform: "uppercase", lineHeight: 0.9 }}>{body}</div>,
     { ...size, fonts: [{ name: "Barlow", data: font, weight: 800, style: "normal" }] },
@@ -43,7 +46,7 @@ export function fill(text: string, w: number, h: number, max: number): number {
 async function Pic({ look, name, w, h }: { look: Look; name: string; w: number; h: number }) {
   const box = { display: "flex", width: w, height: h, alignItems: "center", justifyContent: "center" } as const;
   if (!look.logo) return <div style={{ ...box, backgroundColor: look.color, backgroundImage: "linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24))", color: look.ink, fontSize: 170 }}>{initials(name)}</div>;
-  const raw = sharp(await file("public", look.logo)), pad = look.whole ? 0.1 : 0;
+  const raw = sharp(await logoFile(look.logo)), pad = look.whole ? 0.1 : 0;
   const iw = Math.round(w * (1 - 2 * pad)), ih = Math.round(h * (1 - 2 * pad));
   let img: Buffer;
   if (look.whole) img = await raw.resize(iw, ih, { fit: "inside" }).png().toBuffer();
@@ -57,7 +60,7 @@ async function Pic({ look, name, w, h }: { look: Look; name: string; w: number; 
 }
 
 const Badge = async ({ w }: { w: number }) =>
-  <img src={`data:image/png;base64,${(await file("public/league-badge.png")).toString("base64")}`} width={w} height={Math.round((w * 244) / 496)} alt="" />;
+  <img src={`data:image/png;base64,${(await badgeFile()).toString("base64")}`} width={w} height={Math.round((w * 244) / 496)} alt="" />;
 
 /** A page's name, over the twelve teams' colors. */
 export async function titleCard(title: string, over = "League of Dreams") {
