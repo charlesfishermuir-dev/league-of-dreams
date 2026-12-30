@@ -8,7 +8,7 @@ import { bigHeadshot, loadCurrentSeason } from "@/lib/live";
 import { loadPhotos } from "@/lib/mlb";
 import { playerHref } from "@/lib/player-href";
 import { loadHeadshots, loadOwners } from "@/lib/players";
-import { loadRankings, type View } from "@/lib/rank-list";
+import { loadRankings, playsAt, type View } from "@/lib/rank-list";
 import { SIDES } from "@/lib/rankings";
 import { paint, teamLook } from "@/lib/teams";
 import c from "./rankings.module.css";
@@ -26,8 +26,7 @@ export default async function Rankings({ searchParams }: Props) {
   const view = tabs.find(([k]) => k === sp.view)?.[0] ?? tabs[0][0], pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "", show = Math.min(600, Math.max(STEP, Number(sp.show) || STEP));
   const [h, cur] = await Promise.all([loadHistory(), loadCurrentSeason()]), [owners, faces, mlb] = await Promise.all([loadOwners(cur.year), loadHeadshots(cur.year), loadPhotos()]);
   const team = (id: number) => h.franchiseById.get(owners.get(id) ?? -1), face = (id: number, w: number) => (mlb ? mlb(id, w) : faces.get(id));
-  const at = (r: (typeof data.views.next)[0]) => !pos || r.player.positions.concat(r.player.extra_positions).some((x) => x === pos || (pos === "P" && (x === "SP" || x === "RP")));
-  const all = data.views[view].filter((r) => at(r) && !(sp.free && owners.has(r.id))), list = all.slice(0, show), top = all[0], best = top && team(top.id);
+  const all = data.views[view].filter((r) => playsAt(r.player, pos) && !(sp.free && owners.has(r.id))), list = all.slice(0, show), top = all[0], best = top && team(top.id);
   const link = (o: Record<string, string>) => { const q = new URLSearchParams(Object.entries({ view: view === tabs[0][0] ? "" : view, pos, free: sp.free ?? "", ...o }).filter(([, v]) => v)).toString(); return `/players/rankings${q ? `?${q}` : ""}`; };
   const big = top && (mlb ? mlb(top.id, 640) : faces.get(top.id) ? bigHeadshot(faces.get(top.id)!) : null);
   const when = view === "three" ? `from ${data.next} through ${data.next! + 2}` : view === "next" ? (data.on ? `over a full season at the pace we expect from here` : `in ${data.next}`) : data.on ? `so far in ${data.year}` : `in ${data.year}`;

@@ -61,7 +61,7 @@ function Sheet({ p, look, year, roster, send, verb, field, closed, queue, onClos
     <dialog ref={box} className={c.sheet} style={look} onClose={onClose} onClick={(e) => e.target === box.current && box.current.close()} aria-labelledby="who">
       <header>
         <h2 id="who" className="big">{p.name}</h2><button onClick={() => box.current?.close()}>Close</button>
-        <p>{p.club} {p.pos}{p.minors && ", in the minors"}{p.il && ", on the injured list"}</p>
+        <p>{p.club} {p.pos}{p.minors && ", in the minors"}{p.il && ", on the injured list"}{p.rank && `. ${p.rank}`}</p>
       </header>
       <dl className={c.two}><dt>{year ?? "Season"}</dt><dd><Numbers p={p} span="season" /></dd><dt>Last 15 days</dt><dd><Numbers p={p} span="form" /></dd></dl>
       {queue && !p.owner && (

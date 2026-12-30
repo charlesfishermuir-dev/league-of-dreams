@@ -8,7 +8,7 @@
 export type Line = Partial<Record<"AB" | "R" | "HR" | "RBI" | "SB" | "AVG" | "OPS" | "IP" | "W" | "L" | "SV" | "K" | "ERA" | "WHIP", number>>;
 export type Side = "hit" | "pit";
 export type Entry = { id: number; pos: string[]; line: Line };
-export type Rating = { id: number; value: number; cats: Record<string, number>; pos: string; rank: number; posRank: number };
+export type Rating = { id: number; value: number; cats: Record<string, number>; pos: string; share: number; rank: number; posRank: number };
 
 export const SIDES: Record<Side, readonly string[]> = { hit: ["R", "HR", "RBI", "SB", "AVG", "OPS"], pit: ["W", "L", "SV", "K", "ERA", "WHIP"] };
 const GAP: Record<string, number> = { R: 11.97, HR: 5.35, RBI: 12.64, SB: 4.39, AVG: 0.0398, OPS: 0.1179, W: 2.445, L: 2.491, SV: 3.578, K: 21.9, ERA: 1.819, WHIP: 0.297 };
@@ -20,6 +20,7 @@ const SPOTS: Record<Side, string[]> = { hit: ["C", "1B", "2B", "3B", "SS", "OF"]
 /** How far down a position's playing-time list a regular still is; catchers rest more, so a full season is shorter for them. */
 const REGULARS: Record<string, number> = { C: 15, "1B": 15, "2B": 15, "3B": 15, SS: 15, OF: 45, UT: 100, SP: 40, RP: 60 };
 const WIRE = 6; // the unowned players averaged at each position
+const REGULAR = 0.4; // of a full season
 const PEAK = 0.3989; // how steeply the chance of winning moves when two teams are even (normal curve)
 const time = (s: Side, l: Line) => (s === "hit" ? l.AB : l.IP) ?? 0;
 
@@ -66,7 +67,7 @@ function rateSide(side: Side, all: Entry[]) {
   }
   return new Map(rated.map(({ p, w }) => {
     // Someone who plays several positions counts where he helps most.
-    const options = at(p).map((s) => { const share = Math.min(1, time(side, p.line) / fullOf[s]); const cats = Object.fromEntries(SIDES[side].map((c) => [c, w[c] - share * wire[s][c]])); return { pos: s, cats, value: sum(cats) }; });
+    const options = at(p).map((s) => { const share = Math.min(1, time(side, p.line) / fullOf[s]); const cats = Object.fromEntries(SIDES[side].map((c) => [c, w[c] - share * wire[s][c]])); return { pos: s, cats, value: sum(cats), share }; });
     return [p.id, options.reduce((a, b) => (b.value > a.value ? b : a))];
   }));
 }
@@ -82,10 +83,12 @@ export function rate(players: Entry[]): Rating[] {
   for (const p of players) {
     const h = hit.get(p.id), k = pit.get(p.id);
     if (!h && !k) continue;
-    const best = !k ? h! : !h ? k : h.value > 0 && k.value > 0 ? { pos: h.value > k.value ? h.pos : k.pos, cats: { ...h.cats, ...k.cats }, value: h.value + k.value } : h.value > k.value ? h : k;
+    const best = !k ? h! : !h ? k : h.value > 0 && k.value > 0 ? { pos: h.value > k.value ? h.pos : k.pos, cats: { ...h.cats, ...k.cats }, value: h.value + k.value, share: Math.max(h.share, k.share) } : h.value > k.value ? h : k;
     out.push({ id: p.id, ...best, rank: 0, posRank: 0 });
   }
-  out.sort((a, b) => b.value - a.value || a.id - b.id);
+  // Below a pickup's worth, someone who barely plays would come out ahead of a regular just for not playing. Regulars go first.
+  const group = (r: Rating) => (r.value > 0 ? 0 : r.share >= REGULAR ? 1 : 2);
+  out.sort((a, b) => group(a) - group(b) || b.value - a.value || a.id - b.id);
   const seen: Record<string, number> = {};
   out.forEach((r, i) => { r.rank = i + 1; r.posRank = seen[r.pos] = (seen[r.pos] ?? 0) + 1; });
   return out;

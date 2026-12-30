@@ -22,6 +22,11 @@ test("categories add up to the rating, and ranks run in order", () => {
   for (const r of list) assert.ok(Math.abs(Object.values(r.cats).reduce((a, b) => a + b, 0) - r.value) < 1e-9);
   list.forEach((r, i) => assert.equal(r.rank, i + 1));
 });
+test("a regular who's no better than a pickup still ranks ahead of someone who hardly plays", () => {
+  const r = by([...league(), hitter(1, ["OF"], -5), { ...hitter(2, ["OF"], 0), line: { AB: 10, R: 1, HR: 0, RBI: 1, SB: 0, AVG: 0.2, OPS: 0.5 } }]);
+  assert.ok(r.get(1)!.value < r.get(2)!.value && r.get(2)!.value <= 0);
+  assert.ok(r.get(1)!.rank < r.get(2)!.rank);
+});
 test("losses, ERA and WHIP count against a pitcher", () => {
   const p = (id: number, more = {}): Entry => ({ id, pos: ["SP"], line: { IP: 170, W: 10, L: 8, SV: 0, K: 170, ERA: 3.6, WHIP: 1.2, ...more } }), r = by([...league(), p(1), p(2, { L: 14 }), p(3, { ERA: 5 }), p(4, { WHIP: 1.5 })]);
   for (const id of [2, 3, 4]) assert.ok(r.get(id)!.value < r.get(1)!.value);

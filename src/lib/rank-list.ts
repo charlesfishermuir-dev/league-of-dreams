@@ -38,3 +38,13 @@ export const loadRankings = cache(async () => {
   three.forEach((r, i) => { r.rank = i + 1; r.posRank = seen[r.pos] = (seen[r.pos] ?? 0) + 1; });
   return { year, next: stale ? null : outlook.year, on, views: { season: full(rate(players.map((p) => entry(p, lines.get(p.id)!)))), next, three } as Record<View, Ranked[]> };
 });
+
+/** Does he play there? "P" is any pitcher and "UT" any hitter. */
+export const playsAt = (p: Player, at: string) => !at || (at === "UT" ? p.hitter : at === "P" ? pitches(p) : pos(p).includes(at));
+
+/** The ranking to act on today (the forecast, or this season's when there isn't one) and how to say someone's place in it. */
+export const loadRanks = cache(async () => {
+  const r = await loadRankings(), list = r.next ? r.views.next : r.views.season, at = new Map(list.map((x) => [x.id, x.rank]));
+  const when = r.next ? (r.on ? `for the rest of ${r.next}` : `for ${r.next}`) : `in ${r.year}`;
+  return { list, when, place: (id: number) => (at.has(id) ? `No. ${at.get(id)} ${when}` : `Not ranked ${when}`) };
+});

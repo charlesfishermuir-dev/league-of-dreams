@@ -4,6 +4,7 @@ import { fmtStat } from "./history";
 import { cat, loadForm, loadPhotos, loadStatSeason } from "./mlb";
 import { playerHref } from "./player-href";
 import { loadHeadshots } from "./players";
+import { loadRanks } from "./rank-list";
 
 // Players as the managers' pages list them: who he is, his season and his last 15 days.
 
@@ -12,6 +13,8 @@ export type Card = {
   season: string[] | null; form: string[] | null;
   /** He's in an IL slot, so he doesn't take up a roster spot. */
   inIl: boolean;
+  /** Where our rankings put him, in words. Only on the pages that ask for it. */
+  rank?: string;
 };
 export const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"], PIT = ["W", "L", "SV", "K", "ERA", "WHIP"];
 
@@ -29,6 +32,11 @@ export async function toCards(players: Player[], inIl: Set<number> = new Set()):
       il: p.on_il, minors: p.level > 1, pit, inIl: inIl.has(p.id), season: keys.some((k) => p.stats[k] !== undefined) ? keys.map((k) => p.stats[k] ?? "–") : null, form: f ? keys.map((k) => fmtStat(k, cat(f, k))) : null,
     };
   });
+}
+/** The same cards with each player's place in our rankings. */
+export async function ranked(cards: Card[]): Promise<Card[]> {
+  const { place } = await loadRanks();
+  return cards.map((p) => ({ ...p, rank: place(p.id) }));
 }
 export const statYear = async () => (await loadStatSeason(today()).catch(() => null))?.year ?? null;
 
