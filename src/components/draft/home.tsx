@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LotteryCountdown } from "@/components/lottery-countdown";
 import { draftTeamName, fmtChance, LOTTERY_SPOTS, loadDrafts, loadLotterySchedule, pickProbabilities, playoffSlots, ROUNDS, upcomingLottery, type Draft, type LotterySchedule } from "@/lib/draft";
-import { busts, FULL_DRAFT, loadAllPicks, longRun, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
+import { busts, loadAllPicks, longRun, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory, type History } from "@/lib/history";
 import { cap, initials, list, paint, teamLook, word, type Look } from "@/lib/teams";
@@ -11,8 +11,7 @@ import c from "./draft.module.css";
 /** `pretend` shows the page as it looks before a lottery (only for the design preview). */
 export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" }) {
   const [h, { drafts, lotteries, odds }] = await Promise.all([loadHistory(), loadDrafts()]);
-  const every = await loadAllPicks(h), all = withEarly(drafts);
-  const picks = every.filter((p) => p.year !== FULL_DRAFT), since = picks[0]?.year; // the first draft had everyone in it, so its picks can't be compared with the rest
+  const picks = await loadAllPicks(h), all = withEarly(drafts), since = picks[0]?.year;
   const up = upcomingLottery(h, odds);
   const drawn = !pretend && (lotteries.has(up.draftYear) || drafts.some((d) => d.year === up.draftYear));
   const schedule: LotterySchedule | null = drawn ? null
@@ -55,7 +54,7 @@ export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" })
           ))}
         </ol>
         <p className={c.note}>
-          Every pick is scored on our 12 categories using full major-league stats, even if the player was traded or dropped along the way. These lists cover the keeper drafts, {since} to {THROUGH}. The 2020 season was 60 games.
+          Every pick is scored on our 12 categories using full major-league stats, even if the player was traded or dropped along the way. These lists cover {since} to {THROUGH}. The 2020 season was 60 games.
         </p>
       </section>
 
@@ -95,7 +94,7 @@ export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" })
         </ol>
       </section>
 
-      <Years h={h} drafts={all} picks={every} />
+      <Years h={h} drafts={all} picks={picks} />
 
       <section id="lottery" className={c.rules}>
         <h2 className={`big ${c.h2}`}>How the order is set</h2>
@@ -182,7 +181,7 @@ function Owners({ picks, year, h }: { picks: Pick[]; year: number; h: History })
 function Years({ h, drafts, picks }: { h: History; drafts: Draft[]; picks: Pick[] }) {
   return (
     <section id="boards">
-      <div className={c.pad}><h2 className={`big ${c.h2}`}>Every draft on record</h2><p>Who went first, and who jumped furthest in the lottery. The lottery results start in 2020, and we have no record of the drafts from 2008 to 2012.</p></div>
+      <div className={c.pad}><h2 className={`big ${c.h2}`}>Every draft on record</h2><p>Who went first, and who jumped furthest in the lottery. The lottery results start in 2020.</p></div>
       <ol className={c.years}>
         {drafts.map((d) => {
           const first = picks.find((p) => p.year === d.year && p.pick === 1);
@@ -195,7 +194,6 @@ function Years({ h, drafts, picks }: { h: History; drafts: Draft[]; picks: Pick[
                   <strong className="big fit" style={fit(first?.name ?? first?.team ?? "")}>{first?.name ?? first?.team}</strong>
                   <span>{first?.name ? `First pick, ${first.team}${first.from ? `, from ${first.from}` : ""}` : `Own the first pick${first?.from ? `, from ${first.from}` : ""}`}</span>
                 </span>
-                {d.year === FULL_DRAFT && <span className={c.jumped}>The draft that started the league: {picks.filter((p) => p.year === d.year).length} picks, every player available</span>}
                 {jump && jump.seed! > jump.slot && (
                   <span className={c.jumped}>{draftTeamName(h, d, jump.franchise_id)} jumped {word(jump.seed! - jump.slot)} {jump.seed! - jump.slot === 1 ? "spot" : "spots"} to pick {jump.slot}</span>
                 )}

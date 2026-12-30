@@ -28,9 +28,6 @@ export const loadAllPicks = cache(async (h: History): Promise<Pick[]> => {
   return [...EARLY_YEARS.flatMap((y) => earlyPicks(h, y)), ...(data as DraftPick[]).map((p) => pickView(h, p))];
 });
 
-/** The league's first draft: every player available, 24 rounds. All the others are keeper drafts of 5 rounds. */
-export const FULL_DRAFT = 2007;
-
 /** Drafts from before 2020. They live in a file made by scripts/early_drafts.py, because the sheet doesn't record their traded picks or lottery. */
 const earlyDrafts = early as Record<string, { player: string | null; team: string; slug: string | null }[]>;
 export const EARLY_YEARS = Object.keys(earlyDrafts).map(Number).sort();

@@ -42,15 +42,14 @@ SPELLING = {
     "Byong-ho Park": "Byung Ho Park", "Kendry Morales": "Kendrys Morales", "Randall Grichuk": "Randal Grichuk", "Colin McHugh": "Collin McHugh",
     "Brenden Rodgers": "Brendan Rodgers", "Vince Velaquez": "Vince Velasquez", "Jason Groome": "Jay Groome", "Dan Vogelbach": "Daniel Vogelbach",
     "Vlad Guerrero Jr": "Vladimir Guerrero Jr.", "Shohei Othani": "Shohei Ohtani", "Zach Godley": "Zack Godley", "Felipe Rivero": "Felipe Vazquez",
-    "Chad Greene": "Chad Green", "Mike Soroka": "Michael Soroka", "Willie Adames": "Willy Adames", "Peter Alonso": "Pete Alonso", "Mike Gonzalez": "Michael Gonzalez",
+    "Chad Greene": "Chad Green", "Mike Soroka": "Michael Soroka", "Willie Adames": "Willy Adames", "Peter Alonso": "Pete Alonso",
 }
 # Not misspelled: the name the player went by when drafted, so that's the one shown.
-AS_DRAFTED = {"Jose Miranda", "Dee Gordon", "Felipe Rivero", "Mike Soroka", "Mike Gonzalez"}
+AS_DRAFTED = {"Jose Miranda", "Dee Gordon", "Felipe Rivero", "Mike Soroka"}
 # Two players had the name and the sheet doesn't say which. These are left out rather than guessed.
 # Settle one by adding {(year, pick): MLB id}.
-# The ones below are settled by the position on the 2007 list, or because the namesake wasn't playing yet or any more.
+# The ones below are settled because the namesake wasn't playing yet or any more.
 SETTLED: dict[tuple[int, int], int] = {
-    (2007, 11): 115223, (2007, 13): 112020, (2007, 51): 408061, (2007, 96): 432934, (2007, 241): 455759, (2007, 223): 112116, (2007, 273): 430946, (2007, 276): 114935, (2007, 279): 425489,
     (2013, 4): 594809, (2013, 39): 605228, (2015, 35): 474892, (2015, 58): 593372, (2018, 2): 665489, (2016, 50): 596064, (2017, 18): 605137, (2017, 24): 608070,
     (2018, 7): 665487, (2018, 17): 622491, (2019, 21): 571970, (2019, 26): 663531, (2023, 57): 691587, (2026, 51): 821270,
 }
@@ -142,7 +141,7 @@ def main() -> int:
 
     jobs = {f"{g}-{y}": (lambda y=y, g=g: mlb.season_stats(y, g)) for y in [before, *years] for g in ("hitting", "pitching")}
     jobs |= {f"players-{s}-{y}": (lambda y=y, s=s: mlb.players(y, s)) for y in years for s in (1, 11, 12, 13, 14)
-             if not (y == 2020 and s != 1) and not 2008 <= y <= 2012}  # no drafts on record in those years
+             if not (y == 2020 and s != 1)}
     with ThreadPoolExecutor(4) as pool:
         data = dict(zip(jobs, pool.map(lambda k: saved(k, jobs[k], fresh), jobs)))
 
@@ -209,8 +208,7 @@ def main() -> int:
         return (sum(l.get("hit", {}).get("AB", 0) for l in old) <= ROOKIE_LIMIT["AB"]
                 and sum(l.get("pit", {}).get("IP", 0) for l in old) <= ROOKIE_LIMIT["IP"])
 
-    # In 2007 everyone was available, so a pick was worth far more than in the keeper drafts since. It gets its own curve.
-    curves = {full: expected([(r["pick"], r["v"]) for r in rows if (r["y"] == 2007) == full]) for full in (True, False)}
+    curve = expected([(r["pick"], r["v"]) for r in rows])
     out: dict[str, dict] = defaultdict(dict)
     for r in rows:
         y, i, p = r["y"], r["id"], people[r["id"]]
@@ -219,7 +217,7 @@ def main() -> int:
         out[str(y)][str(r["pick"])] = {
             "id": i, "name": r["name"], "pos": p["pos"], "kind": kind,
             "line": {k: round(v, 4) for k, v in l[kind].items() if k not in ("PA", "AB", "L/IP")} if kind else None,
-            "value": round(r["v"], 2), "short": raw.get((y, i), -99) < CLEARLY_SHORT, "rank": ranks.get((y, i)), "edge": round(r["v"] - curves[y == 2007](r["pick"]), 2),
+            "value": round(r["v"], 2), "short": raw.get((y, i), -99) < CLEARLY_SHORT, "rank": ranks.get((y, i)), "edge": round(r["v"] - curve(r["pick"]), 2),
             "rookie": prospect(y, i),
             "total": round(sum(values.get((z, i), 0.0) for z in years if z >= y), 2),
             "seasons": sum(1 for z in years if z >= y and values.get((z, i), 0) > 0),

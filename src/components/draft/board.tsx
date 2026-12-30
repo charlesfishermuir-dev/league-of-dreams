@@ -5,13 +5,12 @@ import { fit, glue } from "@/lib/fit";
 import { paint } from "@/lib/teams";
 import c from "./draft.module.css";
 
-/** Rounds side by side, twelve picks down, each in the color of the team that made it. */
+/** Five rounds side by side, twelve picks down, each in the color of the team that made it. */
 export function Board({ picks, ahead }: { picks: Pick[]; ahead: boolean }) {
   const steal = new Set(steals(picks).slice(0, 5).map((p) => p.pick)), miss = new Set(busts(picks).filter((p) => p.pick <= 36).slice(0, 5).map((p) => p.pick));
-  const total = Math.max(ROUNDS, ...picks.map((p) => p.round));
-  const rounds = (from: number, to: number) => (
+  return (
     <div className={c.board} data-ahead={ahead || undefined}>
-      {Array.from({ length: to - from }, (_, i) => from + i).map((r) => (
+      {Array.from({ length: ROUNDS }, (_, r) => (
         <section key={r} aria-label={`Round ${r + 1}`}>
           <h3 className="big">Round {r + 1}</h3>
           <ol>
@@ -36,11 +35,5 @@ export function Board({ picks, ahead }: { picks: Pick[]; ahead: boolean }) {
         </section>
       ))}
     </div>
-  );
-  return (
-    <>
-      {rounds(0, ROUNDS)}
-      {total > ROUNDS && <details className={c.later}><summary>Show rounds {ROUNDS + 1} to {total}</summary>{rounds(ROUNDS, total)}</details>}
-    </>
   );
 }

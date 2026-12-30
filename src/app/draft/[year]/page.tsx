@@ -6,7 +6,7 @@ import { Fragment } from "react";
 import { Board } from "@/components/draft/board";
 import { LotteryReveal, type RevealPick } from "@/components/lottery-reveal";
 import { draftTeamName, fmtChance, loadDraftPicks, loadDrafts, pickProbabilities, ROUNDS } from "@/lib/draft";
-import { busts, earlyPicks, EARLY_YEARS, FULL_DRAFT, longRun, pickView, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
+import { busts, earlyPicks, EARLY_YEARS, longRun, pickView, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
 import { cap, initials, paint, teamLook, word } from "@/lib/teams";
@@ -61,7 +61,7 @@ export default async function DraftYearPage({ params, searchParams }: Props) {
             <h2 className={`big ${c.h2}`}>{ahead ? `Who owns each pick in ${year}` : "The board"}</h2>
             <p>
               {ahead ? `${traded} of the ${picks.length} picks have changed hands. This updates as trades happen.`
-                : `${year === FULL_DRAFT ? `${picks.at(-1)!.round} rounds, with every player available.` : `${cap(word(ROUNDS))} rounds.`} ${early ? "Our records don't say which picks were traded." : `${traded} picks were traded.`} Under each player is that season's stat line. A steal came after the first round and gave far more than that spot usually does. A miss was an established player who, by our scoring, fell well short of a roster spot and never earned one since.`}
+                : `${cap(word(ROUNDS))} rounds. ${early ? "Our records don't say which picks were traded." : `${traded} picks were traded.`} Under each player is that season's stat line. A steal came after the first round and gave far more than that spot usually does. A miss was an established player who, by our scoring, fell well short of a roster spot and never earned one since.`}
             </p>
           </div>
           <Board picks={picks} ahead={ahead} />
@@ -114,7 +114,7 @@ function First({ year, picks }: { year: number; picks: Pick[] }) {
     <section className={c.one} style={paint(p.look)}>
       <div className={c.oneText}>
         <h1><span className={`big ${c.oneYear}`}>{year} draft</span>{p.name && <span className="fit-box"><span className={`big fit ${c.oneName}`} style={fit(p.name)}>{p.name}</span></span>}</h1>
-        <p className={c.lead}>{year === FULL_DRAFT ? "The first pick in league history" : "First pick"}, by {p.team}{p.from ? ` with a pick from ${p.from}` : ""}. {p.out && (p.out.line ? `${glue(statLine(p.out))} that season.` : "No major-league games that season.")}{p.out && p.out.rank && p.out.value > 0 && p.out.rank <= 100 ? ` The ${ranked(p.out.rank)} by our categories.` : ""}</p>
+        <p className={c.lead}>First pick, by {p.team}{p.from ? ` with a pick from ${p.from}` : ""}. {p.out && (p.out.line ? `${glue(statLine(p.out))} that season.` : "No major-league games that season.")}{p.out && p.out.rank && p.out.value > 0 && p.out.rank <= 100 ? ` The ${ranked(p.out.rank)} by our categories.` : ""}</p>
       </div>
       <div className={c.pic}>{p.look.logo ? <Image src={p.look.logo} alt="" width={800} height={800} sizes="(max-width: 1000px) 100vw, 34vw" priority /> : <i className="big">{initials(p.team)}</i>}</div>
       <dl className={c.lower}>
