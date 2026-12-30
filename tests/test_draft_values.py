@@ -1,5 +1,6 @@
 """Checks the draft-pick scoring on made-up players, so it never depends on real downloads."""
 import sys
+import json
 import unittest
 from pathlib import Path
 
@@ -45,6 +46,18 @@ class DraftValues(unittest.TestCase):
         self.assertGreater(curve(1), curve(20))
         self.assertGreaterEqual(curve(20), curve(60))
         self.assertGreaterEqual(curve(60), 0)
+
+    def test_keeper_value_only_counts_seasons_with_the_team(self):
+        data = json.loads((Path(dv.ROOT) / "data" / "draft_values.json").read_text())
+        for year, picks in data["years"].items():
+            for n, p in picks.items():
+                k = p["kept"]
+                if int(year) < 2019:
+                    self.assertIsNone(k)
+                elif k:
+                    self.assertLessEqual(k["value"], p["total"] + .01, f"{p['name']}, pick {n} in {year}")
+                    self.assertLessEqual(k["good"], k["seasons"])
+                    self.assertEqual(k["still"], int(year) + k["seasons"] - 1 == data["through"])
 
 
 if __name__ == "__main__":

@@ -47,7 +47,7 @@ strong, b { font-weight: 700; }
 .site-nav ul a[aria-current] { background: #fff; color: #111316; }
 .site-nav-wide { display: flex; }
 .site-nav details { display: none; }
-@media (max-width: 899px) {
+@media (max-width: 1139px) {
   .site-nav-wide { display: none; }
   .site-nav details { display: block; }
   .site-nav summary { list-style: none; cursor: pointer; font-weight: 700; padding: 11px 16px; background: #fff; color: #111316; }

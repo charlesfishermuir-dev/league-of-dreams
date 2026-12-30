@@ -14,6 +14,7 @@ import { loadConfig } from "@/lib/league";
 import { loadCurrentSeason, loadRoster, standingsRows } from "@/lib/live";
 import { peekData } from "@/lib/peek";
 import { bestSeasons, pctOf } from "@/lib/records";
+import { rivalHref } from "@/lib/rivals-href";
 import { cap, initials, leagueView, list, paint, teamLook, word } from "@/lib/teams";
 import c from "./team.module.css";
 
@@ -53,7 +54,7 @@ export default async function TeamPage({ params }: Props) {
   const called = (year: number, id: number) => h.teamSeason.get(`${year}:${id}`)?.team_name ?? h.franchiseById.get(id)!.name;
 
   const ranked = bestSeasons(h).filter((s) => s.franchise_id === t.id), best = ranked[0], worst = ranked.length > 1 ? ranked.at(-1) : undefined;
-  const home = new Map(managerTotals(h).map((m) => [m.manager, m.franchiseSlugs.at(-1)!]));
+  const totals = managerTotals(h), home = new Map(totals.map((m) => [m.manager, m.franchiseSlugs.at(-1)!])), person = new Map(totals.map((m) => [m.manager, m.managerSlug]));
   const h2h = headToHead(h, t.manager);
   const playoffs = h.matchups.filter((m) => m.stage !== "regular" && m.status === "final" && (m.home_id === t.id || m.away_id === t.id))
     .sort((a, b) => b.year - a.year || Number(b.stage === "final") - Number(a.stage === "final"));
@@ -152,9 +153,9 @@ export default async function TeamPage({ params }: Props) {
         <section>
           <div className={c.pad}>
             <h2 className={`big ${c.h2}`}>{t.manager} against everyone</h2>
-            <p>{rivalLine(h2h)} Each bar is matchups won, tied and lost.</p>
+            <p>{rivalLine(h2h)} Each bar is matchups won, tied and lost. Pick a name for the full rivalry.</p>
           </div>
-          <SplitRows me={{ manager: t.manager, look: t }} rows={h2h.map((r) => ({ key: r.opponent, label: r.opponent, note: h.franchises.find((f) => f.slug === home.get(r.opponent))?.name, href: `/teams/${home.get(r.opponent)}`, look: teamLook(home.get(r.opponent)!), w: r.w, l: r.l, t: r.t }))} />
+          <SplitRows me={{ manager: t.manager, look: t }} rows={h2h.map((r) => ({ key: r.opponent, label: r.opponent, note: h.franchises.find((f) => f.slug === home.get(r.opponent))?.name, href: rivalHref(person.get(t.manager)!, person.get(r.opponent)!), look: teamLook(home.get(r.opponent)!), w: r.w, l: r.l, t: r.t }))} />
           <p className={c.note}>Regular-season meetings since 2019 and every playoff meeting since {v.years[0]}. {SHORT_SEASON}&apos;s regular season is left out.</p>
         </section>
       )}

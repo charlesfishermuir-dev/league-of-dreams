@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LotteryCountdown } from "@/components/lottery-countdown";
 import { draftTeamName, fmtChance, LOTTERY_SPOTS, loadDrafts, loadLotterySchedule, pickProbabilities, playoffSlots, ROUNDS, upcomingLottery, type Draft, type LotterySchedule } from "@/lib/draft";
-import { busts, loadAllPicks, longRun, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
+import { busts, keepers, loadAllPicks, longRun, ranked, statLine, steals, THROUGH, withEarly, type Pick } from "@/lib/draft-picks";
 import { fit, glue } from "@/lib/fit";
 import { loadHistory, type History } from "@/lib/history";
 import { cap, initials, list, paint, teamLook, word, type Look } from "@/lib/teams";
@@ -18,7 +18,7 @@ export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" })
     : pretend === "countdown" ? { year: up.draftYear, run_at: new Date(Date.now() + 3 * 86_400_000).toISOString(), status: "scheduled", last_error: null }
     : pretend ? null : await loadLotterySchedule(up.draftYear);
 
-  const [best, ...more] = steals(picks), missed = busts(picks).slice(0, 8), long = longRun(picks).slice(0, 8);
+  const [best, ...more] = steals(picks), missed = busts(picks).slice(0, 8), long = longRun(picks).slice(0, 8), kept = keepers(picks).slice(0, 10);
   const open = picks.filter((p) => p.year === up.draftYear && p.franchise_id && !p.player);
 
   return (
@@ -28,11 +28,13 @@ export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" })
       <nav className={c.jump} aria-label="On this page">
         {!drawn && <a href="#odds">{up.draftYear} lottery odds</a>}
         {open.length > 0 && <a href="#owners">Who owns the {up.draftYear} picks</a>}
-        <a href="#steals">Best steals</a><a href="#misses">Biggest misses</a><a href="#boards">Every draft</a><a href="#lottery">Lottery rules</a>
+        <a href="#keepers">Best picks overall</a><a href="#steals">Best steals</a><a href="#misses">Biggest misses</a><a href="#boards">Every draft</a><a href="#lottery">Lottery rules</a>
       </nav>
 
       {!drawn && <Odds h={h} up={up} />}
       {open.length > 0 && <Owners picks={open} year={up.draftYear} h={h} />}
+
+      <Keepers picks={kept} />
 
       <section id="steals">
         <div className={c.pad}>
@@ -80,7 +82,7 @@ export async function DraftHome({ pretend }: { pretend?: "odds" | "countdown" })
       <section>
         <div className={c.pad}>
           <h2 className={`big ${c.h2}`}>Picks that kept paying</h2>
-          <p>The most value from draft day through {THROUGH}, all seasons added up. Longer bar, more value.</p>
+          <p>The most value from draft day through {THROUGH}, whichever team he was on. Longer bar, more value.</p>
         </div>
         <ol className={c.long}>
           {long.map((p) => (
@@ -132,6 +134,40 @@ function Hero({ p, since }: { p: ReturnType<typeof steals>[number]; since: numbe
       </div>
       <div className={c.big22}><span>Pick</span><b className="big">{p.pick}</b></div>
       <Logo look={p.look} name={p.team} className={c.pic} sizes="(max-width: 1000px) 100vw, 34vw" priority />
+    </section>
+  );
+}
+
+/** One row per pick, with a block for each season the team kept him. */
+function Keepers({ picks }: { picks: Pick[] }) {
+  const from = Math.min(...picks.map((p) => p.year)), years = Array.from({ length: THROUGH - from + 1 }, (_, i) => from + i);
+  return (
+    <section id="keepers">
+      <div className={c.pad}>
+        <h2 className={`big ${c.h2}`}>The best picks overall</h2>
+        <p>Judged as keepers: everything a player gave the team that drafted him, for as long as that team kept him, compared with what a pick in that spot usually brings.</p>
+      </div>
+      <ol className={c.kept}>
+        {picks.map((p, i) => {
+          const k = p.out!.kept!, last = p.year + k.seasons - 1;
+          return (
+            <li key={`${p.year}-${p.pick}`} style={paint(p.look)}>
+              <Link href={`/draft/${p.year}`}>
+                <b className="big">{i + 1}</b>
+                <span className={`fit-box ${c.who}`}>
+                  <strong className="big fit" style={fit(p.name!)}>{p.name}</strong>
+                  <span>Pick {p.pick} in {p.year}, {p.team}</span>
+                  <span>{k.still ? `Still on the team after ${word(k.seasons)} seasons` : `Kept for ${word(k.seasons)} seasons, through ${last}`}{k.good < k.seasons ? `, ${word(k.good)} of them good` : k.seasons > 1 ? ", all of them good" : ""}</span>
+                </span>
+              </Link>
+              <span className={c.held} aria-hidden style={{ gridTemplateColumns: `repeat(${years.length}, 1fr)` }}>
+                {years.map((y) => <i key={y} data-on={(y >= p.year && y <= last) || undefined}>’{String(y).slice(2)}</i>)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={c.note}>A player counts for each season in a row that he finished with the team that picked him. This list starts with the {from} draft, because earlier rosters weren&apos;t saved. A good season is one worth a roster spot by our 12 categories.</p>
     </section>
   );
 }

@@ -40,10 +40,10 @@ export default async function RecordsPage() {
   const same = low.filter((x) => x !== worst && x.w === worst.w), next = low.find((x) => x.w > worst.w);
   const whose = (x: (typeof low)[number]) => `${called(x.ws[0].year, x.ws[0].franchise)} in ${x.ws[0].year} (${x.w}-${x.l}-${x.t})`;
 
-  const managers = managerTotals(h), home = new Map(managers.map((m) => [m.manager, m.franchiseSlugs.at(-1)!]));
+  const managers = managerTotals(h), home = new Map(managers.map((m) => [m.manager, m.franchiseSlugs.at(-1)!])), person = new Map(managers.map((m) => [m.manager, m.managerSlug]));
   const rivals = managers.filter((m) => m.active).sort((a, b) => a.manager.localeCompare(b.manager)).map((m) => ({
-    manager: m.manager, slug: home.get(m.manager)!, look: teamLook(home.get(m.manager)!),
-    rows: headToHead(h, m.manager).map(({ opponent, w, l, t }) => ({ opponent, w, l, t, slug: home.get(opponent)!, look: teamLook(home.get(opponent)!) })),
+    manager: m.manager, slug: m.managerSlug, look: teamLook(home.get(m.manager)!),
+    rows: headToHead(h, m.manager).map(({ opponent, w, l, t }) => ({ opponent, w, l, t, slug: person.get(opponent)!, look: teamLook(home.get(opponent)!) })),
   }));
 
   return (

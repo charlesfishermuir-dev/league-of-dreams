@@ -10,6 +10,10 @@ to be on one of the 12 rosters, and a player's categories are added up. The scor
 players, so someone who wasn't worth a roster spot is worth 0. Average, OPS, ERA, WHIP and losses are judged by rate and
 count for more with more playing time (otherwise a pitcher who never pitched would win the losses category). "expected" is what a pick from that spot has usually been worth, so score minus expected says
 how good or bad the pick was.
+
+"kept" is the keeper-league version. A pick costs nothing to keep and can be kept for as long as the team likes, so it's worth
+every season the team that made the pick still had the player at the end, up to the first season it didn't. That needs the end-of-season
+rosters in data/season_rosters.json (scripts/season_rosters.py, run that first), so it covers drafts from 2019 on.
 """
 import json
 import math
@@ -129,6 +133,8 @@ def main() -> int:
     with db_connect() as conn:
         conn.read_only = True
         with conn.cursor() as cur:
+            cur.execute("select p.year, p.pick, f.slug from draft_picks p join franchises f on f.id = p.franchise_id where p.player is not null")
+            taken_by = {(y, n): slug for y, n, slug in cur.fetchall()}
             cur.execute("select p.year, p.pick, p.player from draft_picks p where p.player is not null order by 1, 2")
             picks = [tuple(r.values()) if isinstance(r, dict) else tuple(r) for r in cur.fetchall()]
             cur.execute("select distinct year from team_seasons where finish = 'champion'")
@@ -136,6 +142,8 @@ def main() -> int:
     early = json.loads((ROOT / "data" / "early_drafts.json").read_text())
     picks += [(int(y), n, p["player"]) for y, ps in early.items() for n, p in enumerate(ps, 1) if p["player"]]
     picks = sorted(p for p in picks if p[0] in done)
+    taken_by |= {(int(y), n): p["slug"] for y, ps in early.items() for n, p in enumerate(ps, 1)}
+    rosters = json.loads((ROOT / "data" / "season_rosters.json").read_text())
     years = range(min(y for y, _, _ in picks), max(done) + 1)
     before = years[0] - 1  # also needed to tell who was still a rookie in the first draft
 
@@ -208,6 +216,24 @@ def main() -> int:
         return (sum(l.get("hit", {}).get("AB", 0) for l in old) <= ROOKIE_LIMIT["AB"]
                 and sum(l.get("pit", {}).get("IP", 0) for l in old) <= ROOKIE_LIMIT["IP"])
 
+    def kept(y: int, pick: int, i: int, name: str) -> list[int] | None:
+        """The seasons, in a row from the draft, that the team that took him finished with him. None when we can't know."""
+        if str(y) not in rosters or not taken_by.get((y, pick)):
+            return None
+        names = {norm(name), norm(people[i]["name"])} | {n for n, who in by_name.items() if i in who}
+        held = []
+        for z in range(y, max(years) + 1):
+            team = rosters.get(str(z), {}).get(taken_by[y, pick], [])
+            if not any(mlb_id == i if mlb_id else norm(n) in names for n, mlb_id in team):
+                break
+            held.append(z)
+        return held
+
+    for r in rows:
+        held = kept(r["y"], r["pick"], r["id"], r["name"])
+        r["kept"] = None if held is None else {"seasons": len(held), "value": sum(values.get((z, r["id"]), 0.0) for z in held),
+                                               "good": sum(1 for z in held if values.get((z, r["id"]), 0) > 0), "still": bool(held) and held[-1] == max(years)}
+    keeper_curve = expected([(r["pick"], r["kept"]["value"]) for r in rows if r["kept"]])
     curve = expected([(r["pick"], r["v"]) for r in rows])
     out: dict[str, dict] = defaultdict(dict)
     for r in rows:
@@ -221,6 +247,7 @@ def main() -> int:
             "rookie": prospect(y, i),
             "total": round(sum(values.get((z, i), 0.0) for z in years if z >= y), 2),
             "seasons": sum(1 for z in years if z >= y and values.get((z, i), 0) > 0),
+            "kept": r["kept"] and {**r["kept"], "value": round(r["kept"]["value"], 2), "edge": round(r["kept"]["value"] - keeper_curve(r["pick"]), 2)},
         }
     OUT.write_text(json.dumps({"through": max(years), "years": out}, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{len(rows)} picks scored, {len(unsure)} unclear, {len(missing)} not found")

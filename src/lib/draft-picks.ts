@@ -16,6 +16,8 @@ export type Outcome = {
   rookie: boolean;
   /** Worth from the draft through the latest season, and in how many seasons. */
   total: number; seasons: number;
+  /** The same, but only for seasons in a row that the team that made the pick still had him at the end. Null before 2019, when rosters weren't saved. */
+  kept: { seasons: number; good: number; value: number; edge: number; still: boolean } | null;
 };
 export type Pick = DraftPick & { team: string; manager: string; slug: string; look: Look; from: string | null; name: string | null; out: Outcome | null };
 
@@ -63,6 +65,8 @@ const judged = (picks: Pick[]) => picks.filter((p): p is Judged => !!p.out);
 export const steals = (picks: Pick[]) => judged(picks).filter((p) => p.round > 1 && p.out.value > 0 && p.out.edge > 0).sort((a, b) => b.out.edge - a.out.edge);
 /** Early picks of established players who fell well short of a roster spot that season and never earned one since. The earliest pick is the worst miss. */
 export const busts = (picks: Pick[]) => judged(picks).filter((p) => !p.out.rookie && p.out.total === 0 && p.out.short).sort((a, b) => a.pick - b.pick || a.year - b.year);
+/** The best picks for a keeper league: what the team that made the pick got from him, compared with what a pick in that spot usually brings. */
+export const keepers = (picks: Pick[]) => judged(picks).filter((p) => p.out.kept && p.out.kept.edge > 0).sort((a, b) => b.out.kept!.edge - a.out.kept!.edge);
 /** The most worth since being drafted. A player drafted twice counts once, for whoever took him first. */
 export function longRun(picks: Pick[]) {
   const seen = new Set<number>();
