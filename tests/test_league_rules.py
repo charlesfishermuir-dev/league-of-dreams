@@ -7,6 +7,7 @@ Each test runs in a transaction that is rolled back. Skipped when TEST_TEMPLATE_
 """
 import json
 import os
+import re
 import unittest
 from datetime import date
 
@@ -108,6 +109,17 @@ class Rules(unittest.TestCase):
         for call in ("go_live(true)", "finalize_keepers()", "run_draft('start')", "decide_trade(1, true)", "set_manager('a@x.co', 5)",
                      "save_league_config('{}')", "force_move(1, 2, 'x')", "create_season('2027-03-24', '2027-07-12')"):
             self.refuse("Only the commissioner", "a@x.co", f"select {call}")
+
+    def test_every_change_says_which_rows(self):
+        """Supabase blocks website updates and deletes without a WHERE. This database doesn't, so read the code instead."""
+        for name, src in self.q("select p.proname, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'"):
+            for part in re.sub(r"--[^\n]*", "", src).split(";"):
+                # Leave out anything in brackets, so a WHERE inside a subquery doesn't count.
+                flat = part
+                while (less := re.sub(r"\([^()]*\)", " ", flat)) != flat:
+                    flat = less
+                for change in re.findall(r"(?is)(?<!do )(?<!for )\b(?:update\s+(?!set\b)\w+|delete\s+from\s+\w+)\b.*", flat):
+                    self.assertRegex(change, r"(?i)\bwhere\b", f"{name}: {' '.join(change.split())[:120]}")
 
     def test_private_things_stay_private(self):
         self.assertEqual(self.as_("a@x.co", "select count(*) from team_managers"), 0)
