@@ -36,8 +36,9 @@ browser, including a phone's mail app:
 
 ```html
 <h2>Sign in to League of Dreams</h2>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email">Sign in as commissioner</a></p>
-<p>This link works once and expires in an hour. If you didn't ask for it, ignore this email.</p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
+<p>Or type this code on the sign-in page: <strong>{{ .Token }}</strong></p>
+<p>They work once and expire in an hour. If you didn't ask for it, ignore this email.</p>
 ```
 
 ## Secrets
@@ -140,8 +141,7 @@ MLB's public stats feed. Until you press **Switch over**, it's in trial mode: Fa
 5. In **Commissioner → Run the league**: create the schedule and open what you want people to try.
 
 **Sign-in emails.** Supabase's built-in email only sends a few messages an hour, too few for 12 managers. Before inviting
-everyone, connect an email service under Supabase → Authentication → Emails → SMTP Settings, and change
-"Sign in as commissioner" in the Magic Link template to "Sign in".
+everyone, connect an email service under Supabase → Authentication → Emails → SMTP Settings.
 
 **Trial, then the real thing.** Let people try lineups, pickups and trades. Then erase the trial and copy Fantrax again with
 `.venv/bin/python scripts/import_rosters.py --start-over`, run `scripts/live.py`, and press **Switch over**. Do keepers and the draft *after*

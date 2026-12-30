@@ -1,0 +1,11 @@
+.page { padding: clamp(32px, 7vw, 90px) clamp(16px, 3vw, 44px); display: grid; gap: 18px; max-width: 640px; }
+.page h1 { font-size: clamp(64px, 11vw, 130px); }
+.page p { font-size: 18px; }
+.page p a { display: inline-block; padding: 10px 0; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.problem { background: #fff; color: #111316; font-weight: 700; padding: 12px 16px; }
+.page form { display: grid; gap: 8px; }
+.page label { font-weight: 700; }
+.page form input:not([type="hidden"]) { height: 54px; background: #24282d; border: 2px solid #8b929b; padding: 0 14px; font-size: 18px; width: 100%; }
+.page form .code { font-size: 30px; font-weight: 700; letter-spacing: .2em; }
+.page button { height: 54px; background: #fff; color: #111316; font-size: 18px; font-weight: 700; cursor: pointer; }
+.page button:hover { background: #d5d8dc; }
