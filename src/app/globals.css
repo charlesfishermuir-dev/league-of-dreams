@@ -62,6 +62,9 @@ strong, b { font-weight: 700; }
 .site-foot a:hover { color: #fff; text-decoration: underline; }
 /* Pages built edge to edge take the whole width. */
 main:has(> .wide) { max-width: none; padding: 0; }
+/* Under the team header, a manager's page is edge to edge or a normal column. */
+.team-page { max-width: 72rem; margin: 0 auto; padding: 24px 16px 64px; }
+.team-page:has(> .wide) { max-width: none; padding: 0; }
 /* Slanted capitals lean a hair past the edge on the smallest phones. */
 @media (max-width: 359px) { .wide { overflow-x: clip; } }
 

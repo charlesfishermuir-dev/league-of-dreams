@@ -36,3 +36,8 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - Works at 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
 - The 3D trophy loads only when someone scrolls near it.
 - Motion is short and stops under reduced-motion.
+
+## Managers' pages
+- The page opens with what needs doing ("2 spots to fix") and a button that does it. White tags are for warnings about starters only.
+- Tap a row and a sheet slides up with every legal move. A move shows at once, saves by itself, says what it did and can be undone. If the database refuses it, everything goes back and its reason is shown.
+- The moving rules live in `src/lib/lineup.ts`, tested by `node --test tests/lineup.test.ts`. The database has the last word.

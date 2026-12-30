@@ -114,3 +114,35 @@ const photosBlank = cache(async () => {
 export const loadPhotos = async () => ((await photosBlank()) ? null : cutout);
 /** A retired player's photo stays up, on a plain grey background. */
 export const oldPhoto = (id: number, w: number) => `${PHOTO}/d_people:generic:headshot:67:current.png/w_${w},q_auto:best/v1/people/${id}/headshot/67/current`;
+
+/** One MLB game on a day: the score, who's pitching, and both batting orders once the clubs post them. */
+export type SlateSide = { id: number; score: number | null; lineup: number[] | null; pitcher: number | null };
+export type SlateGame = { pk: number; state: string; inning: string; home: SlateSide; away: SlateSide };
+type RawSide = { team: { id: number }; score?: number; probablePitcher?: { id: number } };
+type RawGame = { gamePk: number; status: { abstractGameState: string }; teams: { home: RawSide; away: RawSide }; lineups?: { homePlayers?: { id: number }[]; awayPlayers?: { id: number }[] }; linescore?: { currentInningOrdinal?: string; inningState?: string } };
+
+export async function loadSlate(day: string): Promise<Map<number, SlateGame>> {
+  const fields = "dates,games,gamePk,status,abstractGameState,teams,home,away,team,id,score,probablePitcher,lineups,homePlayers,awayPlayers,linescore,currentInningOrdinal,inningState";
+  const { dates } = await get<{ dates: { games: RawGame[] }[] }>("schedule", { sportId: "1", date: day, hydrate: "lineups,probablePitcher,linescore", fields }, 60);
+  const side = (s: RawSide, order?: { id: number }[]): SlateSide => ({ id: s.team.id, score: s.score ?? null, lineup: order && order.length >= 9 ? order.map((p) => p.id) : null, pitcher: s.probablePitcher?.id ?? null });
+  return new Map(dates.flatMap((d) => d.games).map((g) => [g.gamePk, {
+    pk: g.gamePk, state: g.status.abstractGameState, inning: [g.linescore?.inningState?.toLowerCase(), g.linescore?.currentInningOrdinal].filter(Boolean).join(" of the "),
+    home: side(g.teams.home, g.lineups?.homePlayers), away: side(g.teams.away, g.lineups?.awayPlayers),
+  }]));
+}
+
+/** What a list of players did between two days, all in one request. */
+export async function loadForm(ids: number[], from: string, to: string): Promise<Map<number, Record<Group, Line | null>>> {
+  if (!ids.length) return new Map();
+  const { people } = await get<{ people: (Stats & { id: number })[] }>("people", {
+    personIds: [...ids].sort((a, b) => a - b).join(","), hydrate: `stats(group=[hitting,pitching],type=[byDateRange],startDate=${from},endDate=${to},gameType=R)`,
+    fields: "people,id,stats,group,displayName,splits,team,stat,gamesPlayed,atBats,hits,runs,homeRuns,rbi,stolenBases,baseOnBalls,hitByPitch,sacFlies,totalBases,outs,earnedRuns,strikeOuts,wins,losses,saves",
+  }, 900);
+  const of = (p: Stats, g: Group) => {
+    const splits = p.stats?.find((s) => s.group.displayName === g)?.splits ?? [];
+    // Someone who changed clubs gets a row per club and one without a club that adds them up. Everyone else gets the same row twice.
+    const s = splits.find((x) => !x.team) ?? splits[0];
+    return s ? line(s.stat, g) : null;
+  };
+  return new Map(people.map((p) => [p.id, { hitting: of(p, "hitting"), pitching: of(p, "pitching") }]));
+}
