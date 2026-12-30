@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { SplitRows } from "./split-rows";
 import { paint, type Look } from "@/lib/teams";
 import c from "./head-to-head.module.css";
 
@@ -16,18 +16,7 @@ export function HeadToHead({ rivals }: { rivals: Rival[] }) {
       <div className={c.pick} role="group" aria-label="Manager">
         {rivals.map((r, i) => <button key={r.manager} type="button" aria-pressed={i === at} style={paint(r.look)} onClick={() => setAt(i)}>{r.manager}</button>)}
       </div>
-      <ol className={c.rows}>
-        {me.rows.map((r) => (
-          <li key={r.opponent}>
-            <Link href={`/teams/${r.slug}`}>{r.opponent}</Link>
-            <p role="img" aria-label={`${me.manager} won ${r.w}, lost ${r.l}, tied ${r.t}`}>
-              {r.w > 0 && <span className="big" style={{ ...paint(me.look), flexGrow: r.w }}>{r.w}</span>}
-              {r.t > 0 && <span className={`big ${c.tied}`} style={{ flexGrow: r.t }}>{r.t}</span>}
-              {r.l > 0 && <span className="big" style={{ ...paint(r.look), flexGrow: r.l }}>{r.l}</span>}
-            </p>
-          </li>
-        ))}
-      </ol>
+      <SplitRows me={me} rows={me.rows.map((r) => ({ key: r.opponent, label: r.opponent, href: `/teams/${r.slug}`, look: r.look, w: r.w, l: r.l, t: r.t }))} />
     </div>
   );
 }
