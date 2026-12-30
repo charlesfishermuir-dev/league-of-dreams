@@ -31,6 +31,7 @@ export default async function Players({ searchParams }: Props) {
     <div className="wide">
       <div className={c.head}>
         <h1 className="big">Players</h1>
+        <p className={c.go}><Link href="/players/rankings">See the player rankings</Link></p>
         <form action="/players" className={c.find} role="search">
           <label className={c.name}>Name<input name="q" type="search" defaultValue={q} autoComplete="off" /></label>
           <label>Position<select name="pos" defaultValue={pos}>{POS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
