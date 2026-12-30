@@ -116,17 +116,17 @@ export const loadPhotos = async () => ((await photosBlank()) ? null : cutout);
 export const oldPhoto = (id: number, w: number) => `${PHOTO}/d_people:generic:headshot:67:current.png/w_${w},q_auto:best/v1/people/${id}/headshot/67/current`;
 
 /** One MLB game on a day: the score, who's pitching, and both batting orders once the clubs post them. */
-export type SlateSide = { id: number; score: number | null; lineup: number[] | null; pitcher: number | null };
-export type SlateGame = { pk: number; state: string; inning: string; home: SlateSide; away: SlateSide };
-type RawSide = { team: { id: number }; score?: number; probablePitcher?: { id: number } };
-type RawGame = { gamePk: number; status: { abstractGameState: string }; teams: { home: RawSide; away: RawSide }; lineups?: { homePlayers?: { id: number }[]; awayPlayers?: { id: number }[] }; linescore?: { currentInningOrdinal?: string; inningState?: string } };
+export type SlateSide = { id: number; score: number | null; lineup: number[] | null; pitcher: number | null; pitcherName: string };
+export type SlateGame = { pk: number; start: string | null; state: string; detail: string; inning: string; home: SlateSide; away: SlateSide };
+type RawSide = { team: { id: number }; score?: number; probablePitcher?: { id: number; fullName: string } };
+type RawGame = { gamePk: number; gameDate: string; status: { abstractGameState: string; detailedState: string; startTimeTBD?: boolean }; teams: { home: RawSide; away: RawSide }; lineups?: { homePlayers?: { id: number }[]; awayPlayers?: { id: number }[] }; linescore?: { currentInningOrdinal?: string; inningState?: string } };
 
 export async function loadSlate(day: string): Promise<Map<number, SlateGame>> {
-  const fields = "dates,games,gamePk,status,abstractGameState,teams,home,away,team,id,score,probablePitcher,lineups,homePlayers,awayPlayers,linescore,currentInningOrdinal,inningState";
+  const fields = "dates,games,gamePk,gameDate,status,abstractGameState,detailedState,startTimeTBD,teams,home,away,team,id,fullName,score,probablePitcher,lineups,homePlayers,awayPlayers,linescore,currentInningOrdinal,inningState";
   const { dates } = await get<{ dates: { games: RawGame[] }[] }>("schedule", { sportId: "1", date: day, hydrate: "lineups,probablePitcher,linescore", fields }, 60);
-  const side = (s: RawSide, order?: { id: number }[]): SlateSide => ({ id: s.team.id, score: s.score ?? null, lineup: order && order.length >= 9 ? order.map((p) => p.id) : null, pitcher: s.probablePitcher?.id ?? null });
+  const side = (s: RawSide, order?: { id: number }[]): SlateSide => ({ id: s.team.id, score: s.score ?? null, lineup: order && order.length >= 9 ? order.map((p) => p.id) : null, pitcher: s.probablePitcher?.id ?? null, pitcherName: s.probablePitcher?.fullName ?? "" });
   return new Map(dates.flatMap((d) => d.games).map((g) => [g.gamePk, {
-    pk: g.gamePk, state: g.status.abstractGameState, inning: [g.linescore?.inningState?.toLowerCase(), g.linescore?.currentInningOrdinal].filter(Boolean).join(" of the "),
+    pk: g.gamePk, start: g.status.startTimeTBD ? null : g.gameDate, state: g.status.abstractGameState, detail: g.status.detailedState, inning: [g.linescore?.inningState?.toLowerCase(), g.linescore?.currentInningOrdinal].filter(Boolean).join(" of the "),
     home: side(g.teams.home, g.lineups?.homePlayers), away: side(g.teams.away, g.lineups?.awayPlayers),
   }]));
 }
@@ -145,4 +145,15 @@ export async function loadForm(ids: number[], from: string, to: string): Promise
     return s ? line(s.stat, g) : null;
   };
   return new Map(people.map((p) => [p.id, { hitting: of(p, "hitting"), pitching: of(p, "pitching") }]));
+}
+
+type RawBox = { teams: Record<"home" | "away", { players: Record<string, { person: { id: number }; stats: { batting?: Raw; pitching?: Raw } }> }> };
+const BAT: [string, string][] = [["atBats", "AB"], ["hits", "H"], ["runs", "R"], ["homeRuns", "HR"], ["rbi", "RBI"], ["stolenBases", "SB"]];
+const PIT: [string, string][] = [["outs", "OUTS"], ["earnedRuns", "ER"], ["strikeOuts", "K"], ["wins", "W"], ["losses", "L"], ["saves", "SV"]];
+/** What everyone did in one game, by player id. A finished game is asked for again now and then, in case MLB corrects it. */
+export async function loadBox(pk: number, over: boolean): Promise<Map<number, { bat: Record<string, number> | null; pit: Record<string, number> | null }>> {
+  const fields = `teams,home,away,players,person,id,stats,batting,pitching,gamesPlayed,${[...BAT, ...PIT].map(([k]) => k).join(",")}`;
+  const { teams } = await get<RawBox>(`game/${pk}/boxscore`, { fields }, over ? 3600 : 60);
+  const pick = (s: Raw | undefined, keys: [string, string][]) => (s?.gamesPlayed ? Object.fromEntries(keys.map(([k, to]) => [to, n(s[k])])) : null);
+  return new Map([teams.home, teams.away].flatMap((t) => Object.values(t.players)).map((p) => [p.person.id, { bat: pick(p.stats.batting, BAT), pit: pick(p.stats.pitching, PIT) }]));
 }

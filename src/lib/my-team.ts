@@ -15,11 +15,11 @@ export type Row = Spot & {
 };
 export type Day = { day: string; count: number };
 const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"], PIT = ["W", "L", "SV", "K", "ERA", "WHIP"];
-const OFF = ["Postponed", "Cancelled"];
-type Played = { player_id: number; bat: Record<string, number> | null; pit: Record<string, number> | null };
+export const OFF = ["Postponed", "Cancelled"];
+export type Played = { player_id: number; bat: Record<string, number> | null; pit: Record<string, number> | null };
 type Db = Pick<SupabaseClient, "from" | "rpc">;
 
-const mounds = (slot: string) => ["SP", "RP", "P"].includes(slot);
+export const mounds = (slot: string) => ["SP", "RP", "P"].includes(slot);
 const nth = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10]}`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
 
@@ -84,7 +84,7 @@ function status(p: Player, pitcher: boolean, games: (SlateSide | null)[]): { pla
   return games.every((g) => g?.lineup) ? { plays: "no", note: "Not starting", bad: true } : { plays: "likely", note: "", bad: false };
 }
 
-function gameText(g: Game, s: SlateGame | undefined, club: number, abbr: Map<number, string>): string {
+export function gameText(g: Game, s: SlateGame | undefined, club: number, abbr: Map<number, string>): string {
   const home = g.home_team === club, them = abbr.get(home ? g.away_team : g.home_team) ?? "", state = s?.state ?? g.state, vs = `${home ? "vs" : "at"} ${them}`;
   const us = s && (home ? s.home : s.away).score, they = s && (home ? s.away : s.home).score;
   const score = us == null || they == null ? "" : us === they ? `tied ${us}-${they}` : state === "Final" ? `${us > they ? "won" : "lost"} ${us}-${they}` : `${us > they ? "up" : "down"} ${us}-${they}`;
@@ -93,7 +93,7 @@ function gameText(g: Game, s: SlateGame | undefined, club: number, abbr: Map<num
   return `${vs}, ${g.start_at ? clock(g.start_at) : "time not set"}`;
 }
 
-function didText(l: Played, hitter: boolean, pitched: boolean): string {
+export function didText(l: Pick<Played, "bat" | "pit">, hitter: boolean, pitched: boolean): string {
   const some = (o: Record<string, number>, keys: string[]) => keys.filter((k) => o[k]).map((k) => (o[k] > 1 ? `${o[k]} ${k}` : k));
   const b = hitter && l.bat && [`${l.bat.H ?? 0} for ${l.bat.AB ?? 0}`, ...some(l.bat, ["R", "HR", "RBI", "SB"])].join(", ");
   const outs = l.pit?.OUTS ?? 0, q = pitched && l.pit && [`${Math.floor(outs / 3)}.${outs % 3} IP`, `${l.pit.ER ?? 0} ER`, `${l.pit.K ?? 0} K`, ...some(l.pit, ["W", "L", "SV"])].join(", ");

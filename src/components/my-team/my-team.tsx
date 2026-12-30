@@ -52,7 +52,7 @@ export async function MyTeam({ db, team, name, slug, day, today, now, said, move
         </nav>
       </Lineup>
 
-      {matchup && <section className={c.week} id="week"><h2 className={`big ${c.h2}`}>This week</h2><Scoreboard m={matchup} h={h} categories={CATS} /></section>}
+      {matchup && <section className={c.week} id="week"><h2 className={`big ${c.h2}`}>This week</h2><Scoreboard m={matchup} h={h} categories={CATS} href="/my-team/matchup" /></section>}
 
       <section className={c.more}>
         <details>
