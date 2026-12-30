@@ -1,0 +1,51 @@
+# Every Monday: a complete copy of the league, kept in a separate PRIVATE repository. This one is public, so nothing is stored here.
+# Each week is one entry in that repository's history, so any earlier week can be brought back. See "Weekly backup" in the README.
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: "20 9 * * 1"   # Mondays, 3:20 or 4:20 am Central, after the week's games
+  workflow_dispatch:
+
+concurrency:
+  group: weekly-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}-backups
+          ssh-key: ${{ secrets.BACKUP_DEPLOY_KEY }}   # opens that one repository and nothing else
+          path: copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: site/requirements.txt
+      - run: pip install -r site/requirements.txt
+      - name: Save the league
+        id: save
+        continue-on-error: true   # a copy that looks too small is still kept, then the run fails so GitHub sends an email
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python site/scripts/backup.py save copy/league
+      - name: Keep it
+        working-directory: copy
+        run: |
+          git config user.name "League backup"
+          git config user.email "actions@github.com"
+          git add -A league
+          git commit -q -m "League on $(date -u +%F)"
+          git push -q
+      - if: steps.save.outcome == 'failure'
+        run: exit 1
