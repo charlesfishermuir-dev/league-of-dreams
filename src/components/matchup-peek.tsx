@@ -125,7 +125,7 @@ export function MatchupPeek({ children, ...data }: PeekData & { children: React.
               <span>{data.teams[picked.team].name}, week by week</span>
               <button type="button" disabled={at >= mine.length - 1} onClick={() => go(1)}>Later</button>
             </footer>
-            {data.current && <Link className={c.all} href={`/schedule?week=${game.week}`}>All week {game.week} matchups, {year}</Link>}
+            {data.current && <Link className={c.all} href={`/schedule/${game.week}`}>All week {game.week} matchups, {year}</Link>}
           </div>
         )}
       </dialog>

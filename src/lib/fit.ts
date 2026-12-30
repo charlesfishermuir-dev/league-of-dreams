@@ -14,3 +14,6 @@ const width = (word: string) => [...word.toUpperCase()].reduce((n, ch) => n + (W
  */
 export const fit = (name: string, oneLine = false) =>
   ({ "--em": ((oneLine ? width(name) + name.split(" ").length * 0.02 : Math.max(...name.split(/\s+/).map(width))) + 0.12).toFixed(2) }) as React.CSSProperties;
+
+/** Keeps scores and records like 11-1 or 165-82-17 on one line inside a sentence. */
+export const glue = (text: string) => text.replace(/(\d)-(?=\d)/g, "$1\u2060-\u2060");

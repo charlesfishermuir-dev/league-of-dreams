@@ -78,7 +78,7 @@ function Week({ games, h, categories, title, dates, week, children }: {
       </div>
       {lead ? <MatchupBar m={lead} h={h} categories={categories} lead /> : <p className={c.pad}>No matchups this week. The next ones are on the <Link href="/schedule" className="underline">schedule</Link>.</p>}
       <div className={c.games}>{rest.map((m) => <MatchupBar key={m.id} m={m} h={h} categories={categories} />)}</div>
-      <p className={c.more}><Link href={`/schedule?week=${week}`}>Every category in every matchup</Link></p>
+      <p className={c.more}><Link href={`/schedule/${week}`}>Every category in every matchup</Link></p>
     </section>
   );
 }

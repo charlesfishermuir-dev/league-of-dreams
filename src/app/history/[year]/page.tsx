@@ -6,7 +6,7 @@ import { MatchupBar } from "@/components/matchup";
 import { StandingsTable } from "@/components/standings-table";
 import { StatTable } from "@/components/stat-table";
 import { How2020Counts } from "@/components/ui";
-import { fit } from "@/lib/fit";
+import { fit, glue } from "@/lib/fit";
 import { fmtStat, loadHistory, LOWER_IS_BETTER, SHORT_SEASON } from "@/lib/history";
 import { standingsRows } from "@/lib/live";
 import { chapters, nowCalled } from "@/lib/story";
@@ -64,7 +64,7 @@ export default async function SeasonPage({ params }: Props) {
             <h1 className="big">{year}</h1>
             <p className={`big fit ${c.name}`} style={fit(x.champ.team_name)}><Link href={`/teams/${slug(x.champ.franchise_id)}`}>{x.champ.team_name}</Link></p>
             <p className={c.who}>{x.champ.manager_label}{now && `. The team is now ${now}`}</p>
-            <p className={c.lines}>{x.lines.join(" ")}</p>
+            <p className={c.lines}>{glue(x.lines.join(" "))}</p>
             <p>{x.notes.join(" ")}</p>
           </div>
         </section>

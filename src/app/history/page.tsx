@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { How2020Counts } from "@/components/ui";
-import { fit } from "@/lib/fit";
+import { fit, glue } from "@/lib/fit";
 import { fmtPct, fmtRecord, loadHistory, managerTotals, SHORT_SEASON, type History } from "@/lib/history";
 import { chapters, nowCalled, type Chapter } from "@/lib/story";
 import { initials, cap, list, paint, teamLook, word } from "@/lib/teams";
@@ -60,7 +60,7 @@ function Season({ x, h }: { x: Chapter; h: History }) {
         <p className={`big ${c.year}`}>{x.year} <span>{x.tag}</span></p>
         <h2 className="big fit" style={fit(champ.team_name)}><Link href={`/teams/${f.slug}`}>{champ.team_name}</Link></h2>
         <p className={c.who}>{champ.manager_label}{now && `. The team is now ${now}`}</p>
-        <p className={c.lines}>{x.lines.join(" ")}</p>
+        <p className={c.lines}>{glue(x.lines.join(" "))}</p>
         <p className={c.notes}>{x.notes.join(" ")}</p>
         <Link href={`/history/${x.year}`} className={c.full}>The full {x.year} season</Link>
       </div>
