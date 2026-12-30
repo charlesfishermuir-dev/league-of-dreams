@@ -74,7 +74,7 @@ export function story(a: string, b: string, ms: Meeting[]): string {
   const streak = last === "a" ? a : b, leader = w > l ? a : b;
   const lead = w === l ? `Level at ${score(w, l)}` : `${leader} leads ${score(Math.max(w, l), Math.min(w, l))}`;
   if (run < 2) return `${lead}.`;
-  if (run === ms.length) return `${streak} has won all ${word(run)} meetings.`;
+  if (run === ms.length) return `${streak} has won all ${word(run)} meetings on record.`;
   return w !== l && streak === leader ? `${lead} and has won the last ${word(run)}.` : `${lead}. ${streak} has won the last ${word(run)}.`;
 }
 
@@ -89,10 +89,25 @@ export function playoffStory(a: string, b: string, ms: Meeting[]): string {
   return `${met}${title}. ${won}`;
 }
 
+/** Seasons both managers were in the league, oldest first. */
+function shared(a: Person, b: Person, h: History): number[] {
+  const seasons = (p: Person) => new Set(h.teamSeasons.filter((t) => t.manager_label === p.manager).map((t) => t.year));
+  const mine = seasons(a);
+  return [...seasons(b)].filter((y) => mine.has(y)).sort();
+}
+
+/** What the record can't show: seasons together from before weekly results were kept. Empty when nothing is missing. */
+export function missing(a: Person, b: Person, h: History): string {
+  const from = Math.min(...h.matchups.filter((m) => m.stage === "regular").map((m) => m.year));
+  const early = shared(a, b, h).filter((y) => y < from);
+  if (!early.length) return "";
+  const years = early.length > 3 ? `${word(early.length)} seasons together before ${from}` : `season${early.length > 1 ? "s" : ""} together in ${list(early)}`;
+  return `Not the full count: we don\u2019t have weekly results from their ${years}, so only playoff meetings count from then.`;
+}
+
 /** Why two managers have no meetings on record. */
 export function neverMet(a: Person, b: Person, h: History): string {
-  const seasons = (p: Person) => new Set(h.teamSeasons.filter((t) => t.manager_label === p.manager).map((t) => t.year));
-  const mine = seasons(a), both = [...seasons(b)].filter((y) => mine.has(y)).sort();
+  const both = shared(a, b, h);
   if (!both.length) return `${a.manager} and ${b.manager} were never in the league in the same season.`;
   const years = both.length > 3 ? `${word(both.length)} seasons` : list(both);
   return `${a.manager} and ${b.manager} were both in the league for ${years}, but never met in the playoffs. Weekly results only go back to 2019.`;

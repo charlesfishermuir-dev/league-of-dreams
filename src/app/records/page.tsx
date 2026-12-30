@@ -158,7 +158,7 @@ export default async function RecordsPage() {
       <section id="h2h">
         <div className={c.pad}>
           <h2 className={`big ${c.h2}`}>Head to head</h2>
-          <p>Pick a manager. Each bar is matchups won, tied and lost against that opponent.</p>
+          <p>Pick a manager. Each bar is matchups won, tied and lost against that opponent. Regular-season meetings only count from {since}, because we don&apos;t have weekly results from before then.</p>
         </div>
         <HeadToHead rivals={rivals} />
         <p className={c.note}>Regular-season meetings since {since} and every playoff meeting since {h.seasons[0].year}. {SHORT_SEASON}&apos;s regular season is left out.</p>
