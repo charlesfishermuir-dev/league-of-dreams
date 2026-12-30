@@ -43,7 +43,7 @@ export default async function SeasonPage({ params }: Props) {
   const slug = (id: number) => h.franchiseById.get(id)!.slug;
   const years = h.seasons.map((s) => s.year), i = years.indexOf(year);
   const x = chapters(h).find((k) => k.year === year);
-  const look = x && teamLook(slug(x.champ.franchise_id)), now = x && nowCalled(h, x.champ);
+  const look = x && teamLook(slug(x.champ.franchise_id), x.champ.year), now = x && nowCalled(h, x.champ);
   const rows = standingsRows(teams, games);
   const weeks = new Set(games.filter((m) => m.stage === "regular").map((m) => m.period)).size;
   const gap = rows.length > 4 ? rows[4].gb - rows[3].gb : 0;
@@ -85,13 +85,13 @@ export default async function SeasonPage({ params }: Props) {
           <h2 className={`big ${c.h2} ${c.pad}`}>Who led the league</h2>
           <ul className={c.leaders}>
             {leaders.map(({ k, best, who }) => (
-              <li key={k} style={paint(teamLook(slug(who[0].franchise_id)))}>
+              <li key={k} style={paint(teamLook(slug(who[0].franchise_id), who[0].year))}>
                 <span>{LABEL[k] ?? k}</span><b className="big">{fmtStat(k, best)}</b><strong>{list(who.map((t) => t.team_name))}</strong>
               </li>
             ))}
           </ul>
           <h2 className={`big ${c.h2} ${c.pad}`}>Every category</h2>
-          <StatTable categories={season.categories} rows={teams.map((t) => ({ id: t.id, name: t.team_name, slug: slug(t.franchise_id), look: teamLook(slug(t.franchise_id)), stats: season.categories.map((k) => t.stats[k] ?? null) }))} />
+          <StatTable categories={season.categories} rows={teams.map((t) => ({ id: t.id, name: t.team_name, slug: slug(t.franchise_id), look: teamLook(slug(t.franchise_id), t.year), stats: season.categories.map((k) => t.stats[k] ?? null) }))} />
           <p className={c.note}>
             Full regular-season totals. Pick a category to rank by it. The best number in each is in that team&apos;s color.
             {!season.categories.includes("OPS") && " The league had a 12th category before OPS, but it wasn't recorded."}

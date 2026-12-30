@@ -10,7 +10,7 @@ import c from "./scoreboard.module.css";
 export function Scoreboard({ m, h, categories }: { m: Matchup; h: History; categories: string[] }) {
   const side = (id: number, score: number) => {
     const f = h.franchiseById.get(id)!, ts = h.teamSeason.get(`${m.year}:${id}`);
-    return { id, score, slug: f.slug, look: teamLook(f.slug), name: ts?.team_name ?? f.name, manager: ts?.manager_label ?? "", ts };
+    return { id, score, slug: f.slug, look: teamLook(f.slug, m.year), name: ts?.team_name ?? f.name, manager: ts?.manager_label ?? "", ts };
   };
   const away = side(m.away_id, m.home_l), home = side(m.home_id, m.home_w);
   const upcoming = m.status === "upcoming", ahead = leaderOf(m), split = upcoming ? null : categorySplit(m, categories);

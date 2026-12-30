@@ -8,7 +8,7 @@ import c from "@/components/rivals/rivals.module.css";
 import { glue } from "@/lib/fit";
 import { fmtPct, fmtRecord, fmtStat, loadHistory, STAGE_LABEL, type History } from "@/lib/history";
 import { categorySplit } from "@/lib/matchup";
-import { byCategory, meetings, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
+import { apart, byCategory, meetings, neverMet, pairs, people, playoffStory, story, tally, type Meeting, type Person } from "@/lib/rivals";
 import { rivalHref } from "@/lib/rivals-href";
 import { list, paint } from "@/lib/teams";
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RivalryPage({ params }: Props) {
   const { h, all, two } = await find(params);
   if (!two) notFound();
-  const { a, b } = two;
+  const [a, b] = apart(two.a, two.b);
   if (a.managerSlug > b.managerSlug) permanentRedirect(rivalHref(a.managerSlug, b.managerSlug));
 
   const ms = meetings(h, a.manager, b.manager), n = tally(ms);

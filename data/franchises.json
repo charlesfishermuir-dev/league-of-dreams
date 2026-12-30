@@ -9,7 +9,7 @@
     { "slug": "gizzle",      "name": "Tha B. Gizzle",          "active": true,  "managers": [{ "name": "Pat Jones",        "from": 2007 }] },
     { "slug": "kame",        "name": "カメ",                    "active": true,  "managers": [{ "name": "Charlie Muir",     "from": 2008 }] },
     { "slug": "hustlers",    "name": "Pure Hustlers",          "active": true,  "managers": [{ "name": "Kevin Porter",     "from": 2007 }] },
-    { "slug": "pineapples",  "name": "Wet Ass Pineapples",     "active": true,  "managers": [{ "name": "Thomas Nations",   "from": 2007 }] },
+    { "slug": "pineapples",  "name": "Wet Ass Pineapples",     "active": true,  "managers": [{ "name": "Thomas Nations",   "from": 2007, "to": 2025 }, { "name": "Jake Schiller", "from": 2026 }] },
     { "slug": "warblers",    "name": "Windy City Warblers",    "active": true,  "managers": [{ "name": "Casey Goldberg",   "from": 2007 }] },
     { "slug": "mongers",     "name": "Younger Mongers",        "active": true,  "managers": [{ "name": "Gerik Zatorski",   "from": 2007 }] },
     { "slug": "gorillas",    "name": "Sun Zoo Gorillas",       "active": true,  "managers": [{ "name": "Jack Knott",       "from": 2007, "to": 2022 }, { "name": "John Bottcher", "from": 2023 }] },

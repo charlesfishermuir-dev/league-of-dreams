@@ -54,7 +54,7 @@ export default async function TeamPage({ params }: Props) {
   const called = (year: number, id: number) => h.teamSeason.get(`${year}:${id}`)?.team_name ?? h.franchiseById.get(id)!.name;
 
   const ranked = bestSeasons(h).filter((s) => s.franchise_id === t.id), best = ranked[0], worst = ranked.length > 1 ? ranked.at(-1) : undefined;
-  const totals = managerTotals(h), home = new Map(totals.map((m) => [m.manager, m.franchiseSlugs.at(-1)!])), person = new Map(totals.map((m) => [m.manager, m.managerSlug]));
+  const totals = managerTotals(h), who = new Map(totals.map((m) => [m.manager, m]));
   const h2h = headToHead(h, t.manager);
   const playoffs = h.matchups.filter((m) => m.stage !== "regular" && m.status === "final" && (m.home_id === t.id || m.away_id === t.id))
     .sort((a, b) => b.year - a.year || Number(b.stage === "final") - Number(a.stage === "final"));
@@ -155,7 +155,10 @@ export default async function TeamPage({ params }: Props) {
             <h2 className={`big ${c.h2}`}>{t.manager} against everyone</h2>
             <p>{rivalLine(h2h)} Each bar is matchups won, tied and lost. Pick a name for the full rivalry.</p>
           </div>
-          <SplitRows me={{ manager: t.manager, look: t }} rows={h2h.map((r) => ({ key: r.opponent, label: r.opponent, note: h.franchises.find((f) => f.slug === home.get(r.opponent))?.name, href: rivalHref(person.get(t.manager)!, person.get(r.opponent)!), look: teamLook(home.get(r.opponent)!), w: r.w, l: r.l, t: r.t }))} />
+          <SplitRows me={{ manager: t.manager, look: t }} rows={h2h.map((r) => {
+            const o = who.get(r.opponent)!, slug = o.franchiseSlugs.at(-1)!;
+            return { key: r.opponent, label: r.opponent, note: o.active ? h.franchises.find((f) => f.slug === slug)?.name : o.latestTeam, href: rivalHref(who.get(t.manager)!.managerSlug, o.managerSlug), look: teamLook(slug, o.last), w: r.w, l: r.l, t: r.t };
+          })} />
           <p className={c.note}>Regular-season meetings since 2019 and every playoff meeting since {v.years[0]}. {SHORT_SEASON}&apos;s regular season is left out.</p>
         </section>
       )}
@@ -170,7 +173,7 @@ export default async function TeamPage({ params }: Props) {
             const isHome = m.home_id === t.id, other = isHome ? m.away_id : m.home_id, won = m.winner_id === t.id;
             return {
               key: m.id, label: `${m.year} ${m.stage === "final" ? "final" : m.stage === "semifinal" ? "semifinal" : "3rd place"}, ${won ? "won" : "lost"}`, note: called(m.year, other), href: `/history/${m.year}`,
-              look: teamLook(h.franchiseById.get(other)!.slug), w: isHome ? m.home_w : m.home_l, l: isHome ? m.home_l : m.home_w, t: m.home_t,
+              look: teamLook(h.franchiseById.get(other)!.slug, m.year), w: isHome ? m.home_w : m.home_l, l: isHome ? m.home_l : m.home_w, t: m.home_t,
             };
           })} />
           {playoffs.some((m) => m.home_w === m.home_l) && <p className={c.note}>A tied playoff matchup goes to the higher seed.</p>}

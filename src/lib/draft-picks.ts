@@ -42,7 +42,7 @@ export function earlyPicks(h: History, year: number): Pick[] {
     const pick = i + 1, f = h.franchises.find((x) => x.slug === p.slug), out = p.player ? years[year]?.[pick] ?? null : null;
     return {
       year, pick, round: Math.ceil(pick / 12), slot: ((pick - 1) % 12) + 1, player: p.player, franchise_id: f?.id ?? null, origin_franchise_id: null,
-      team: p.team, manager: "", slug: p.slug ?? "", look: teamLook(p.slug ?? ""), from: null, name: out?.name ?? p.player, out,
+      team: p.team, manager: "", slug: p.slug ?? "", look: teamLook(p.slug ?? "", year), from: null, name: out?.name ?? p.player, out,
     };
   });
 }
@@ -52,7 +52,7 @@ export function pickView(h: History, p: DraftPick): Pick {
   const called = (id: number) => h.teamSeason.get(`${p.year}:${id}`)?.team_name ?? h.franchiseById.get(id)?.name ?? "";
   const out = p.player ? years[p.year]?.[p.pick] ?? null : null;
   return {
-    ...p, team: f ? called(f.id) : "", manager: ts?.manager_label ?? "", slug: f?.slug ?? "", look: teamLook(f?.slug ?? ""),
+    ...p, team: f ? called(f.id) : "", manager: ts?.manager_label ?? "", slug: f?.slug ?? "", look: teamLook(f?.slug ?? "", p.year),
     from: p.origin_franchise_id && p.origin_franchise_id !== p.franchise_id ? called(p.origin_franchise_id) : null,
     name: out?.name ?? p.player, out,
   };

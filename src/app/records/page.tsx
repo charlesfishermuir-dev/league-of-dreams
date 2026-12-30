@@ -22,14 +22,14 @@ const span = (y: number[]) => (y.length > 1 ? `${y[0]} to ${y.at(-1)}` : `${y[0]
 export default async function RecordsPage() {
   const h = await loadHistory();
   const slug = (id: number) => h.franchiseById.get(id)!.slug;
-  const look = (id: number) => teamLook(slug(id));
+  const look = (id: number, year: number) => teamLook(slug(id), year);
   const called = (year: number, id: number) => h.teamSeason.get(`${year}:${id}`)?.team_name ?? h.franchiseById.get(id)!.name;
 
   const seasons = bestSeasons(h), top = seasons.slice(0, 10), bottom = seasons.slice(-10).reverse();
   const crowned = top.filter((t) => t.finish === "champion").length;
   const weeks = teamWeeks(h), perfect = sweeps(weeks).reverse(), since = weeks[0]?.year;
   const book = recordSeasons(h).map((t) => ({
-    id: t.id, year: t.year, name: t.team_name, manager: t.manager_label, slug: slug(t.franchise_id), look: look(t.franchise_id), stats: CATS.map((k) => t.stats[k] ?? null),
+    id: t.id, year: t.year, name: t.team_name, manager: t.manager_label, slug: slug(t.franchise_id), look: look(t.franchise_id, t.year), stats: CATS.map((k) => t.stats[k] ?? null),
   }));
 
   const hot = weekRun(weeks, (w) => w.result === "W"), cold = weekRun(weeks, (w) => w.result !== "W");
@@ -40,10 +40,10 @@ export default async function RecordsPage() {
   const same = low.filter((x) => x !== worst && x.w === worst.w), next = low.find((x) => x.w > worst.w);
   const whose = (x: (typeof low)[number]) => `${called(x.ws[0].year, x.ws[0].franchise)} in ${x.ws[0].year} (${x.w}-${x.l}-${x.t})`;
 
-  const managers = managerTotals(h), home = new Map(managers.map((m) => [m.manager, m.franchiseSlugs.at(-1)!])), person = new Map(managers.map((m) => [m.manager, m.managerSlug]));
+  const managers = managerTotals(h), home = new Map(managers.map((m) => [m.manager, m.franchiseSlugs.at(-1)!])), person = new Map(managers.map((m) => [m.manager, m.managerSlug])), last = new Map(managers.map((m) => [m.manager, m.last]));
   const rivals = managers.filter((m) => m.active).sort((a, b) => a.manager.localeCompare(b.manager)).map((m) => ({
     manager: m.manager, slug: m.managerSlug, look: teamLook(home.get(m.manager)!),
-    rows: headToHead(h, m.manager).map(({ opponent, w, l, t }) => ({ opponent, w, l, t, slug: person.get(opponent)!, look: teamLook(home.get(opponent)!) })),
+    rows: headToHead(h, m.manager).map(({ opponent, w, l, t }) => ({ opponent, w, l, t, slug: person.get(opponent)!, look: teamLook(home.get(opponent)!, last.get(opponent)) })),
   }));
 
   return (
@@ -86,8 +86,8 @@ export default async function RecordsPage() {
           </div>
           <ol className={c.perfect}>
             {perfect.map((w) => (
-              <li key={w.m.id} style={paint(look(w.franchise))}>
-                <Face id={w.franchise} h={h} name={called(w.year, w.franchise)} />
+              <li key={w.m.id} style={paint(look(w.franchise, w.year))}>
+                <Face id={w.franchise} h={h} year={w.year} name={called(w.year, w.franchise)} />
                 <span className="fit-box">
                   <strong className="big fit" style={fit(called(w.year, w.franchise))}>{called(w.year, w.franchise)}</strong>
                   <span>over {called(w.year, w.opponent)}</span>
@@ -101,7 +101,7 @@ export default async function RecordsPage() {
             {WEEK_CATS.map(([k, label]) => {
               const { top: n, who } = weekHigh(weeks, k);
               return (
-                <li key={k} style={paint(look(who[0].franchise))}>
+                <li key={k} style={paint(look(who[0].franchise, who[0].year))}>
                   <span>{label}</span><b className="big">{n}</b>
                   {who.slice(0, 2).map((w) => <span key={w.m.id}><strong>{called(w.year, w.franchise)}</strong> Week {w.week}, {w.year}</span>)}
                   {who.length > 2 && <span>and {who.length - 2} more</span>}
@@ -167,15 +167,15 @@ export default async function RecordsPage() {
   );
 }
 
-function Face({ id, h, name }: { id: number; h: History; name: string }) {
-  const l = teamLook(h.franchiseById.get(id)!.slug);
+function Face({ id, h, name, year }: { id: number; h: History; name: string; year?: number }) {
+  const l = teamLook(h.franchiseById.get(id)!.slug, year);
   return l.logo ? <Image src={l.logo} alt="" width={200} height={200} sizes="110px" /> : <i className="big" aria-hidden>{initials(name)}</i>;
 }
 
 /** The record that opens the page: the most championships ever won in a row. */
 function TopRecord({ h }: { h: History }) {
   const all = titleRuns(h), [best, ...rest] = all, n = best.years.length;
-  const f = h.franchiseById.get(best.franchise)!, look = teamLook(f.slug), ts = h.teamSeason.get(`${best.years[0]}:${f.id}`)!;
+  const f = h.franchiseById.get(best.franchise)!, look = teamLook(f.slug, best.years[0]), ts = h.teamSeason.get(`${best.years[0]}:${f.id}`)!;
   const beaten = best.years.map((y) => h.teamSeasons.find((t) => t.year === y && t.finish === "runner_up")?.team_name).filter((x) => !!x) as string[];
   const equal = rest.filter((r) => r.years.length === n), close = rest.filter((r) => r.years.length === n - 1 && n > 2);
   const name = (r: { franchise: number; years: number[] }) => h.teamSeason.get(`${r.years.at(-1)}:${r.franchise}`)!.team_name;
@@ -205,7 +205,7 @@ function Seasons({ rows, slug }: { rows: TeamSeason[]; slug: (id: number) => str
   return (
     <ol className={c.seasons}>
       {rows.map((t) => {
-        const s = slug(t.franchise_id), l = teamLook(s);
+        const s = slug(t.franchise_id), l = teamLook(s, t.year);
         return (
           <li key={t.id} style={paint(l)}>
             <Link href={`/history/${t.year}`}>
@@ -234,12 +234,14 @@ function MarkRow({ h, title, marks, say }: { h: History; title: string; marks: M
       <p><b className="big">{marks[0].n}</b> <span>{title}</span></p>
       <ul>
         {marks.map((m, i) => {
-          const f = h.franchiseById.get(m.franchise)!;
+          const f = h.franchiseById.get(m.franchise)!, year = m.years.at(-1), look = teamLook(f.slug, year);
+          // Set before the seat changed hands and looks: shown as it was then.
+          const name = look === teamLook(f.slug) ? f.name : h.teamSeason.get(`${year}:${f.id}`)!.team_name;
           return (
-            <li key={`${m.franchise}-${m.years[0] ?? i}`} style={paint(teamLook(f.slug))}>
-              <Face id={f.id} h={h} name={f.name} />
+            <li key={`${m.franchise}-${m.years[0] ?? i}`} style={paint(look)}>
+              <Face id={f.id} h={h} year={year} name={name} />
               <span className="fit-box">
-                <Link href={`/teams/${f.slug}`} className="big fit" style={fit(f.name)}>{f.name}</Link>
+                <Link href={`/teams/${f.slug}`} className="big fit" style={fit(name)}>{name}</Link>
                 <span>{say ? say[i] : list(m.years)}</span>
               </span>
             </li>
