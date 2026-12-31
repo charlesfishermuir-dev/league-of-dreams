@@ -222,7 +222,7 @@ function Race({ h, year, matchups }: { h: History; year: number; matchups: Match
           );
         })}
       </ol>
-      <p className={c.moreIn}><Link href="/standings">Full standings</Link></p>
+      <p className={c.moreIn}><Link href="/standings">Full standings</Link> <Link href="/standings/odds">Playoff odds</Link></p>
     </section>
   );
 }

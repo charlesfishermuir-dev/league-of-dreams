@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { UpdatedLine } from "@/components/live";
 import { PLAYOFF_TEAMS, StandingsTable } from "@/components/standings-table";
 import { today } from "@/lib/league";
@@ -43,6 +44,7 @@ export default async function StandingsPage() {
               : lead === 0 ? <>{first.ts.team_name} and {second.ts.team_name} are tied for first after {weeksPlayed} of {regularWeeks} weeks.</>
               : <>{first.ts.team_name} in first by {games(lead)} after {weeksPlayed} of {regularWeeks} weeks.</>}
           </p>
+          <p className={c.odds}><Link href="/standings/odds">{over ? "How the race went" : "Playoff odds"}</Link></p>
           <UpdatedLine status={sync.get("matchups")} />
         </div>
       </div>

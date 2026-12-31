@@ -95,3 +95,6 @@
   .row .pct { display: none; }
   .name strong { --max: 21px; }
 }
+
+.odds a { display: inline-grid; place-items: center; min-height: 46px; margin: 10px 0 6px; padding: 6px 20px; background: #fff; color: #111316; font-weight: 700; font-size: 17px; }
+.odds a:hover { background: #d5d8dc; }
