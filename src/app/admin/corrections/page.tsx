@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, PageTitle } from "@/components/ui";
-import { Flash, Label } from "@/components/admin";
+import { Flash, Label } from "@/components/admin/old";
 import { requireAdmin } from "@/lib/supabase-server";
 import { fmtRecord, loadHistory } from "@/lib/history";
 import { deleteCorrection, saveCorrection } from "../actions";

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, PageTitle } from "@/components/ui";
-import { Flash, Label, MARKDOWN_HINT } from "@/components/admin";
+import { Flash, Label, MARKDOWN_HINT } from "@/components/admin/old";
 import { Markdown } from "@/components/markdown";
 import { requireAdmin } from "@/lib/supabase-server";
 import { NEWS_KINDS, type NewsPost } from "@/lib/news";

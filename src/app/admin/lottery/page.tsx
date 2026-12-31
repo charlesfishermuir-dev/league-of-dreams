@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, PageTitle } from "@/components/ui";
-import { Flash } from "@/components/admin";
+import { Flash } from "@/components/admin/old";
 import { requireAdmin } from "@/lib/supabase-server";
 import { loadHistory } from "@/lib/history";
 import { fmtChance, LOTTERY_SPOTS, pickProbabilities, playoffSlots, upcomingLottery } from "@/lib/draft";

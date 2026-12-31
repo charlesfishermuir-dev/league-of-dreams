@@ -49,3 +49,8 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - `/scores` is every MLB game with our players in it, in their teams' colors.
 - Pickups, Trades, Keepers and the Draft room list players the same way: the chip in front is the button for the whole row, and it takes the team's color when he's chosen. Whatever is being put together (an offer, a keeper list) stays in a white bar at the bottom with its button.
 - If a move would overfill the roster, the page asks who goes before it can be sent.
+
+## Commissioner pages
+- They wear a white band instead of a team's color. The title says what needs doing ("2 trades to approve"), then a checklist with the open jobs first.
+- One white button per job. Anything that can't be taken back sits behind a link that opens it, says what will be lost, and needs a typed word.
+- Words are for someone who never sees code: no script names, no commands. If only Claude can do it, the page says "Ask Claude".

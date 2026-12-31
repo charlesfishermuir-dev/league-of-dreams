@@ -1,5 +1,5 @@
 import { Card, PageTitle } from "@/components/ui";
-import { Flash, Label } from "@/components/admin";
+import { Flash, Label } from "@/components/admin/old";
 import { requireAdmin } from "@/lib/supabase-server";
 import { loadHistory } from "@/lib/history";
 import { addAward, deleteAward } from "../actions";
