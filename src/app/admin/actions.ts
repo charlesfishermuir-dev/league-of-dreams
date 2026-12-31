@@ -170,7 +170,8 @@ export async function deleteCorrection(formData: FormData) {
   if (!o) fail("/admin/corrections", "That correction wasn't found.");
   const { error } = await supabase.from("record_overrides").delete().eq("id", id);
   if (error) fail("/admin/corrections", error.message);
-  await supabase.rpc("restore_record_field", { p_year: o.year, p_franchise: o.franchise_id, p_field: o.field, p_value: o.old_value });
+  const { error: undoError } = await supabase.rpc("restore_record_field", { p_year: o.year, p_franchise: o.franchise_id, p_field: o.field, p_value: o.old_value });
+  if (undoError) fail(`/admin/corrections?year=${o.year}`, undoError.message);
   refreshSite();
   redirect(`/admin/corrections?year=${o.year}&deleted=1`);
 }
@@ -183,7 +184,7 @@ export async function saveLotteryOdds(formData: FormData) {
   for (let seed = 1; seed <= 8; seed++) {
     const raw = text(formData, `seed${seed}`);
     const balls = raw === "" ? null : Number(raw);
-    if (balls !== null && !(balls > 0)) fail("/admin/lottery", `Seed ${seed}: use a number above 0, or leave it blank.`);
+    if (balls !== null && !(balls > 0)) fail("/admin/lottery", `Team ${seed}: use a number above 0, or leave it blank.`);
     updates.push({ seed, balls });
   }
   for (const u of updates) {

@@ -92,6 +92,53 @@
 .log li { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 16px; font-size: 17px; }
 .log time { color: var(--color-mute); }
 
+.top > .go { display: inline-grid; place-items: center; margin-top: 20px; }
+.links { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.top .links { margin-top: 6px; }
+.links a { display: flex; align-items: center; min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+
+/* A whole row that goes somewhere. */
+.rows.jump > li { padding: 0; }
+.jump a { display: grid; grid-template-columns: minmax(200px, 340px) minmax(0, 1fr); align-items: center; gap: 2px 20px; min-height: 68px; padding: 11px clamp(16px, 3vw, 44px); }
+.jump a:hover { background: #2b3036; }
+.jump b { font-size: 19px; line-height: 1.25; }
+.jump b:global(.big) { font-size: 30px; line-height: 1; }
+.jump span { font-size: 17px; color: var(--color-mute); }
+.jump [data-open] a { box-shadow: inset 6px 0 #fff; }
+
+/* A row with a button at the end. */
+.items li { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 66px; }
+.items b { display: block; font-size: 18px; }
+.items small { display: block; font-size: 16px; line-height: 1.4; color: var(--color-mute); }
+.items form, .items details { flex: none; }
+
+.form > .long { flex: 1 0 100%; max-width: 760px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; }
+.now { flex: 1 0 100%; font-size: 18px; color: var(--color-mute); }
+.now b { color: #fff; }
+
+.writer { flex: 1 0 100%; max-width: 900px; }
+.writer > div:first-child { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 16px; }
+.writer label { font-weight: 700; font-size: 16px; }
+.writer [role="group"] { display: flex; flex-wrap: wrap; gap: 3px; }
+.writer button { min-height: 44px; padding: 0 14px; background: #323840; font-weight: 700; font-size: 16px; cursor: pointer; }
+.writer button:hover { background: #4a525c; }
+.writer textarea, .paper { width: 100%; margin-top: 6px; background: #fff; color: #111316; }
+.writer textarea { display: block; padding: 14px 16px; font-size: 18px; line-height: 1.5; resize: vertical; }
+.writer textarea[hidden] { display: none; }
+.paper { min-height: 200px; padding: 22px clamp(16px, 3vw, 34px) 28px; }
+
+.years { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 20px; }
+.years a { display: grid; place-items: center; min-height: 44px; padding: 0 13px; background: #24282d; font-weight: 700; font-variant-numeric: tabular-nums; }
+.years a:hover { background: #3a4149; }
+.years a[aria-current] { background: #fff; color: #111316; }
+
+.odds { display: grid; gap: 3px; margin: 0 calc(-1 * clamp(16px, 3vw, 44px)) 16px; }
+.odds li { display: grid; grid-template-columns: minmax(0, 1fr) 96px; align-items: center; gap: 14px; background: #1a1d21; border-left: 14px solid var(--c, #4a525c); padding: 9px clamp(16px, 3vw, 44px) 9px max(12px, calc(clamp(16px, 3vw, 44px) - 14px)); max-width: 900px; }
+.odds b { display: block; font-size: 18px; }
+.odds small { display: block; font-size: 16px; line-height: 1.35; color: var(--color-mute); }
+.odds input { width: 100%; height: 50px; background: #fff; color: #111316; border: 0; padding: 0 12px; font-size: 19px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
 @media (max-width: 760px) {
   .top { padding-top: 22px; }
   .todo li { grid-template-columns: minmax(0, 1fr) auto; }
@@ -102,4 +149,7 @@
   .form > label, .form .short { flex: 1 1 100%; max-width: none; }
   .form > .go, .form > .plain { flex: 1 1 auto; }
   .deal > div, .log li { grid-template-columns: 1fr; }
+  .jump a { grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .items li { flex-wrap: wrap; }
+  .items li > div { flex: 1 1 200px; }
 }

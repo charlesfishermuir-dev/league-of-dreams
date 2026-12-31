@@ -1,86 +1,9 @@
 import Link from "next/link";
-import type { Finish } from "@/lib/history";
-import { FINISH_LABEL } from "@/lib/history";
-
-export function SectionTitle({ children }: { children: React.ReactNode; kicker?: string }) {
-  return <h2 className="big mb-3 mt-12 text-4xl first:mt-0">{children}</h2>;
-}
-
-export function PageTitle({ children, sub }: { children: React.ReactNode; kicker?: string; sub?: React.ReactNode }) {
-  return (
-    <div className="mb-8">
-      <h1 className="big text-6xl sm:text-8xl">{children}</h1>
-      {sub && <div className="mt-3 text-mute">{sub}</div>}
-    </div>
-  );
-}
-
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`border border-line bg-navy-900 ${className}`}>{children}</div>;
-}
-
-const FINISH_STYLE: Record<NonNullable<Finish>, string> = {
-  champion: "bg-gold text-ink",
-  runner_up: "bg-chalk/90 text-ink",
-  third: "bg-navy-600 text-chalk",
-  fourth: "bg-navy-600 text-chalk",
-  semifinal: "bg-navy-600 text-chalk",
-};
-
-export function FinishBadge({ finish }: { finish: Finish }) {
-  if (!finish) return null;
-  return (
-    <span className={`inline-block rounded px-1.5 py-0.5 font-display text-[11px] font-semibold uppercase tracking-wider ${FINISH_STYLE[finish]}`}>
-      {FINISH_LABEL[finish]}
-    </span>
-  );
-}
-
-export function TeamLink({ slug, children }: { slug: string; children: React.ReactNode }) {
-  return (
-    <Link href={`/teams/${slug}`} className="font-medium hover:text-red hover:underline">
-      {children}
-    </Link>
-  );
-}
-
-/** Pill-style switcher driven by the URL, e.g. ?era=post. */
-export function Tabs({ items, active }: { items: { href: string; label: string; key: string }[]; active: string }) {
-  return (
-    <div className="mb-4 flex flex-wrap gap-1.5">
-      {items.map((i) => (
-        <Link
-          key={i.key}
-          href={i.href}
-          scroll={false}
-          className={`rounded-full px-3 py-1 text-sm font-semibold ${
-            i.key === active ? "bg-red text-white" : "bg-navy-800 text-mute hover:text-chalk"
-          }`}
-        >
-          {i.label}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
-export const th = "px-2 py-2 text-left font-display text-xs font-semibold uppercase tracking-wider text-mute";
-export const td = "px-2 py-2";
-
-/** Short footnote pointing to the full explanation of how 2020 is counted. */
-export function Note2020({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-2 text-xs text-mute">
-      <span className="text-chalk">*</span> {children}{" "}
-      <Link href="/history#how-2020-counts" className="text-red hover:underline">How 2020 is counted →</Link>
-    </p>
-  );
-}
 
 /** The full explanation, shown on the History page (and the 2020 season page). */
 export function How2020Counts() {
   return (
-    <Card className="relative overflow-hidden p-5 pl-6">
+    <div className="relative overflow-hidden border border-line bg-navy-900 p-5 pl-6">
       <div id="how-2020-counts" className="absolute -top-28" aria-hidden />
       <h3 className="font-display text-xl font-bold uppercase">How the 2020 season is counted</h3>
       <p className="mt-2 text-sm text-mute">
@@ -98,6 +21,6 @@ export function How2020Counts() {
       <p className="mt-3 text-sm text-mute">
         The <Link href="/history/2020" className="font-semibold underline underline-offset-4">2020 season page</Link> always shows the actual results as played.
       </p>
-    </Card>
+    </div>
   );
 }

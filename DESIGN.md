@@ -54,3 +54,6 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - They wear a white band instead of a team's color. The title says what needs doing ("2 trades to approve"), then a checklist with the open jobs first.
 - One white button per job. Anything that can't be taken back sits behind a link that opens it, says what will be lost, and needs a typed word.
 - Words are for someone who never sees code: no script names, no commands. If only Claude can do it, the page says "Ask Claude".
+- Long writing (news, rules) uses the `Writer` box: buttons for headings, bold, lists and links, and a Preview. Never ask anyone to learn the symbols.
+- Harmless removals (an award, a fix) need a second tap at most. Offer the way back on the same row: Undo, Go back to this.
+- Ask for a value the way a person says it ("Lost in the semifinals", not a code word), and show what the site says now beside it.

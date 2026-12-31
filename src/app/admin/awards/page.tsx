@@ -1,85 +1,46 @@
-import { Card, PageTitle } from "@/components/ui";
-import { Flash, Label } from "@/components/admin/old";
+import a from "@/components/admin/admin.module.css";
+import { Flash, type Said } from "@/components/admin/flash";
+import { Go } from "@/components/admin/go";
+import { loadHistory, type Award } from "@/lib/history";
+import { must } from "@/lib/league";
 import { requireAdmin } from "@/lib/supabase-server";
-import { loadHistory } from "@/lib/history";
 import { addAward, deleteAward } from "../actions";
 
-type Props = { searchParams: Promise<{ saved?: string; deleted?: string; error?: string }> };
-type Award = { id: number; year: number; name: string; franchise_id: number | null; recipient: string | null; note: string | null };
-
-export default async function AdminAwards({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
-  const h = await loadHistory();
-  const { data } = await supabase.from("awards").select("*").order("year", { ascending: false }).order("name");
-  const awards = (data ?? []) as Award[];
-  const names = [...new Set(awards.map((a) => a.name))];
-  const lastYear = h.seasons.at(-1)!.year;
-  const teamName = (a: Award) => (a.franchise_id ? h.teamSeason.get(`${a.year}:${a.franchise_id}`)?.team_name ?? h.franchiseById.get(a.franchise_id)?.name : null);
-
+export default async function AdminAwards({ searchParams }: { searchParams: Promise<Said> }) {
+  const { supabase } = await requireAdmin(), sp = await searchParams, h = await loadHistory();
+  const awards = await must<Award[]>(supabase.from("awards").select("*").order("year", { ascending: false }).order("name"));
+  const names = [...new Set(awards.map((x) => x.name))], teams = [...h.franchises].sort((x, y) => Number(y.active) - Number(x.active) || x.name.localeCompare(y.name));
+  const team = (x: Award) => (x.franchise_id ? h.teamSeason.get(`${x.year}:${x.franchise_id}`)?.team_name ?? h.franchiseById.get(x.franchise_id)?.name : null);
   return (
-    <>
-      <PageTitle kicker="Commissioner" sub="Shown in the trophy case on the History page and on each team's page. Championships are added automatically.">
-        Awards
-      </PageTitle>
-      <Flash sp={await searchParams} />
-
-      <Card className="p-4">
-        <form action={addAward} className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="name">Award</Label>
-            <input id="name" name="name" required list="award-names" placeholder="e.g. Sacko, MVP, Trade of the Year" className="field" />
-            <datalist id="award-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
-          </div>
-          <div>
-            <Label htmlFor="year">Season</Label>
-            <select id="year" name="year" defaultValue={lastYear} className="field">
-              {[...h.seasons].reverse().map((s) => <option key={s.year} value={s.year}>{s.year}</option>)}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="franchise_id">Team</Label>
-            <select id="franchise_id" name="franchise_id" defaultValue="" className="field">
-              <option value="">(not a team)</option>
-              {[...h.franchises].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)).map((f) => (
-                <option key={f.id} value={f.id}>{f.name}{f.active ? "" : " (former)"}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="recipient" hint="optional">Player or detail</Label>
-            <input id="recipient" name="recipient" placeholder="e.g. Aaron Judge" className="field" />
-          </div>
-          <div className="sm:col-span-2">
-            <Label htmlFor="note" hint="optional">Note</Label>
-            <input id="note" name="note" placeholder="e.g. Finished 51-195-18" className="field" />
-          </div>
-          <div><button className="btn">Add award</button></div>
+    <div className="wide">
+      <Flash sp={sp} deleted="Award removed." />
+      <div className={a.top}>
+        <h1 className="big">{awards.length ? `${awards.length} award${awards.length === 1 ? "" : "s"} given out` : "No awards yet"}</h1>
+        <p>An award shows on the page of the team that won it. Championships are already there, so you don&apos;t need to add those.</p>
+      </div>
+      <section className={a.sec}>
+        <h2 className="big">Give an award</h2>
+        <form action={addAward} className={a.form}>
+          <label>Award<input name="name" required list="award-names" autoComplete="off" /></label>
+          <datalist id="award-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
+          <label className={a.short}>Season<select name="year" defaultValue={h.seasons.at(-1)!.year}>{[...h.seasons].reverse().map((s) => <option key={s.year} value={s.year}>{s.year}</option>)}</select></label>
+          <label>Team<select name="franchise_id" required defaultValue=""><option value="" disabled>Choose</option>{teams.map((f) => <option key={f.id} value={f.id}>{f.name}{!f.active && " (former)"}</option>)}</select></label>
+          <label>Player<small>Optional</small><input name="recipient" autoComplete="off" /></label>
+          <label className={a.long}>Note<small>Optional</small><input name="note" autoComplete="off" /></label>
+          <Go className={a.go}>Give it</Go>
         </form>
-      </Card>
-
-      <h2 className="mb-2 mt-8 font-display text-lg font-bold uppercase tracking-wide">In the trophy case</h2>
-      {awards.length === 0 ? (
-        <Card className="p-5 text-center text-mute">No awards yet.</Card>
-      ) : (
-        <Card>
-          <ul className="divide-y divide-line text-sm">
-            {awards.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="w-12 font-display font-bold num">{a.year}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold">{a.name}</span>
-                  <span className="text-mute"> · {[teamName(a), a.recipient].filter(Boolean).join(" · ")}</span>
-                  {a.note && <span className="block text-xs text-mute">{a.note}</span>}
-                </span>
-                <form action={deleteAward}>
-                  <input type="hidden" name="id" value={a.id} />
-                  <button className="text-xs font-semibold text-mute hover:text-red" aria-label={`Remove ${a.name} ${a.year}`}>Remove</button>
-                </form>
-              </li>
+      </section>
+      {awards.length > 0 && (
+        <section className={a.sec}>
+          <h2 className="big">Given out</h2>
+          <ul className={`${a.rows} ${a.items}`}>
+            {awards.map((x) => (
+              <li key={x.id}><div><b>{x.year} {x.name}</b><small>{[team(x), x.recipient].filter(Boolean).join(", ")}{x.note && `. ${x.note}`}</small></div>
+                <details className={a.more}><summary aria-label={`Remove ${x.year} ${x.name}`}>Remove</summary><form action={deleteAward}><input type="hidden" name="id" value={x.id} /><Go className={a.plain}>Yes, remove it</Go></form></details></li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
-    </>
+    </div>
   );
 }

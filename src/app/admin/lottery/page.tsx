@@ -1,119 +1,76 @@
 import Link from "next/link";
-import { Card, PageTitle } from "@/components/ui";
-import { Flash } from "@/components/admin/old";
-import { requireAdmin } from "@/lib/supabase-server";
-import { loadHistory } from "@/lib/history";
+import a from "@/components/admin/admin.module.css";
+import { Flash, type Said } from "@/components/admin/flash";
+import { Go } from "@/components/admin/go";
 import { fmtChance, LOTTERY_SPOTS, pickProbabilities, playoffSlots, upcomingLottery } from "@/lib/draft";
+import { fmtRecord, loadHistory } from "@/lib/history";
+import { fmtTime, must, today } from "@/lib/league";
+import { requireAdmin } from "@/lib/supabase-server";
+import { list, paint, teamLook } from "@/lib/teams";
 import { cancelLotterySchedule, runLottery, saveLotteryOdds, scheduleLottery } from "../actions";
 
-type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
-
-export default async function AdminLottery({ searchParams }: Props) {
-  const { supabase } = await requireAdmin();
-  const h = await loadHistory();
-  const [{ data: oddsRows }, { data: existing }, { data: schedules }] = await Promise.all([
-    supabase.from("lottery_odds").select("*").order("seed"),
-    supabase.from("drafts").select("year"),
-    supabase.from("lottery_schedule").select("*"),
+export default async function AdminLottery({ searchParams }: { searchParams: Promise<Said> }) {
+  const { supabase } = await requireAdmin(), sp = await searchParams;
+  const [h, saved, drafts, schedules] = await Promise.all([
+    loadHistory(), must<{ seed: number; balls: number | null }[]>(supabase.from("lottery_odds").select("seed, balls").order("seed")),
+    must<{ year: number }[]>(supabase.from("drafts").select("year")), must<{ year: number; run_at: string; last_error: string | null }[]>(supabase.from("lottery_schedule").select("*")),
   ]);
-  const odds = (oddsRows ?? []).map((o) => ({ seed: o.seed as number, balls: o.balls === null ? null : Number(o.balls) }));
-  const up = upcomingLottery(h, odds);
-  const alreadyRun = (existing ?? []).some((d) => d.year === up.draftYear);
+  const odds = saved.map((o) => ({ seed: o.seed, balls: o.balls === null ? null : Number(o.balls) })), up = upcomingLottery(h, odds), year = up.draftYear;
+  const drawn = drafts.some((d) => d.year === year), set = schedules.find((x) => x.year === year);
   const first = up.oddsSet ? pickProbabilities(up.entrants.map((e) => e.balls!)).map((p) => p[0]) : null;
-  const playoff = playoffSlots(h, up.basedOn);
-  const schedule = (schedules ?? []).find((x) => x.year === up.draftYear);
-  const todayCentral = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); // YYYY-MM-DD
-  const fmtCentral = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
+  // The time already picked, as the form's own boxes want it: 2027-01-20 and 19:30, in Central time.
+  const [day, time] = set ? new Date(set.run_at).toLocaleString("sv-SE", { timeZone: "America/Chicago" }).split(" ") : [today(), "12:00"];
+  const played = up.entrants.some((e) => e.ts.wins + e.ts.losses + e.ts.ties > 0);
+  const names = (l: { team_name: string }[]) => list(l.map((t) => t.team_name));
   return (
-    <>
-      <PageTitle kicker="Commissioner" sub={<>Shown on the public <Link href="/draft" className="text-red hover:underline">Draft Lottery page</Link>.</>}>
-        Draft lottery
-      </PageTitle>
-      <Flash sp={await searchParams} />
+    <div className="wide">
+      <Flash sp={sp} saved="Saved." deleted="The lottery isn't scheduled any more." />
+      <div className={a.top}>
+        <h1 className="big">{drawn ? `The ${year} lottery is done` : set ? `The ${year} lottery is set` : up.complete ? `The ${year} lottery isn't set` : `No ${year} lottery yet`}</h1>
+        <p>{drawn ? "The picks are on the site, and it can't be drawn again. You can still change the odds for next time." : set ? `It draws itself ${fmtTime(set.run_at)}. A countdown is on the home page and the Draft page.` : up.complete ? "Check the odds, then pick a time or draw it yourself." : `It can be drawn once the ${up.basedOn} season is over.`}</p>
+        <p className={a.links}><Link href={drawn ? `/draft/${year}` : "/draft"}>{drawn ? "See the results" : "See the Draft page"}</Link></p>
+      </div>
 
-      <h2 className="mb-2 font-display text-lg font-bold uppercase tracking-wide">1. Odds</h2>
-      <Card className="p-4">
-        <p className="mb-3 text-sm text-mute">
-          Balls (or percentages) for each lottery seed; chances are proportional, so any numbers work. Seed 1 is the worst record.
-          {up.entrants.length > 0 && ` Teams shown are ${up.complete ? "this year's lottery teams" : "projected from current standings"}.`}
-        </p>
-        <form action={saveLotteryOdds} className="space-y-2">
-          {Array.from({ length: LOTTERY_SPOTS }, (_, i) => {
-            const seed = i + 1;
-            const e = up.entrants[i];
-            return (
-              <div key={seed} className="flex items-center gap-3">
-                <label htmlFor={`seed${seed}`} className="min-w-0 flex-1 text-sm">
-                  <span className="font-semibold">Seed {seed}</span>
-                  <span className="text-mute"> · {seed === 1 ? "worst record" : seed === 8 ? "best non-playoff record" : `${13 - seed}th place`}</span>
-                  {e && <span className="block truncate text-xs text-mute">{e.ts.team_name} ({e.ts.wins}-{e.ts.losses}-{e.ts.ties})</span>}
-                </label>
-                <input id={`seed${seed}`} name={`seed${seed}`} inputMode="decimal" defaultValue={odds[i]?.balls ?? ""} className="field w-24 text-right" />
-                <span className="w-16 text-right text-xs text-mute num">{first ? `${fmtChance(first[i])} #1` : ""}</span>
-              </div>
-            );
-          })}
-          <button className="btn mt-2">Save odds</button>
-        </form>
-      </Card>
-
-      <h2 className="mb-2 mt-8 font-display text-lg font-bold uppercase tracking-wide">2. Schedule it (runs itself)</h2>
-      <Card className="p-4 text-sm">
-        {alreadyRun ? (
-          <p className="text-mute">Already drawn.</p>
-        ) : (
-          <>
-            {schedule && (
-              <div className="mb-3 rounded-md bg-navy-800 p-3">
-                <p>
-                  <span className="font-semibold">Scheduled:</span> {fmtCentral(schedule.run_at)} CT. A countdown is showing on the Draft page and Home.
-                </p>
-                {schedule.last_error && <p className="mt-1 text-red">Not run yet: {schedule.last_error} (it retries every minute)</p>}
-                <form action={cancelLotterySchedule} className="mt-2">
-                  <input type="hidden" name="year" value={up.draftYear} />
-                  <button className="text-sm font-semibold text-mute hover:text-red">Cancel the scheduled time</button>
-                </form>
-              </div>
-            )}
-            <form action={scheduleLottery} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="year" value={up.draftYear} />
-              <label className="text-xs text-mute">Date<input type="date" name="day" defaultValue={todayCentral} className="field mt-1 block" /></label>
-              <label className="text-xs text-mute">Time (Central)<input type="time" name="time" defaultValue="12:00" className="field mt-1 block" /></label>
-              <button className="btn">{schedule ? "Change time" : "Schedule"}</button>
-            </form>
-            <p className="mt-2 text-xs text-mute">At that minute the database draws the lottery on its own and everyone watching the countdown sees the reveal start.</p>
-          </>
-        )}
-      </Card>
-
-      <h2 className="mb-2 mt-8 font-display text-lg font-bold uppercase tracking-wide">3. Or run it right now</h2>
-      <Card className="p-4 text-sm">
-        {alreadyRun ? (
-          <p>
-            The {up.draftYear} lottery has been run. <Link href={`/draft/${up.draftYear}`} className="text-red hover:underline">See the results →</Link>
-          </p>
-        ) : !up.complete ? (
-          <p className="text-mute">Available once the {up.basedOn} season (including the playoffs) is finished.</p>
-        ) : !up.oddsSet ? (
-          <p className="text-mute">Save the odds for all 8 seeds first.</p>
-        ) : (
-          <form action={runLottery} className="space-y-3">
-            <input type="hidden" name="year" value={up.draftYear} />
-            <p>
-              Draws picks 1–8 among: {up.entrants.map((e) => e.ts.team_name).join(", ")}.
-              Picks 9–12: {playoff.map((t) => t.team_name).join(", ")}.
-            </p>
-            <p className="font-semibold text-red">
-              This can only be done once. The result is published immediately and can&apos;t be re-drawn, so run it when the league is watching.
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <input name="confirm" placeholder={`Type ${up.draftYear}`} className="field w-32" />
-              <button className="btn">Run the lottery</button>
-            </div>
+      {!drawn && (
+        <section className={a.sec}>
+          <h2 className="big">Pick a time</h2>
+          <p>It draws itself at that minute, and everyone watching the countdown sees the picks come out.</p>
+          {set?.last_error && <p><b>It was due but hasn&apos;t been drawn: {set.last_error}</b> It tries again every minute.</p>}
+          <form key={set?.run_at ?? ""} action={scheduleLottery} className={a.form}>
+            <input type="hidden" name="year" value={year} />
+            <label>Day<input type="date" name="day" required defaultValue={day} /></label><label>Time<small>Central time</small><input type="time" name="time" required defaultValue={time.slice(0, 5)} /></label>
+            <Go className={a.go}>{set ? "Change the time" : "Set the time"}</Go>
           </form>
-        )}
-      </Card>
-    </>
+          {set && <details className={a.more}><summary>Cancel it</summary><form action={cancelLotterySchedule}><input type="hidden" name="year" value={year} /><Go className={a.plain}>Yes, cancel it</Go></form></details>}
+          {up.complete && up.oddsSet && (
+            <details className={a.more}>
+              <summary>Draw it right now</summary>
+              <p>Picks 1 to 8 are drawn among {names(up.entrants.map((e) => e.ts))}. Picks 9 to 12 go to {names(playoffSlots(h, up.basedOn))}.</p>
+              <p><b>This happens once.</b> The result goes on the site right away and can&apos;t be drawn again, so do it when the league is watching.</p>
+              <form action={runLottery} className={a.form}><input type="hidden" name="year" value={year} /><label>Type {year}<input name="confirm" required autoComplete="off" inputMode="numeric" /></label><Go className={a.go}>Draw the lottery</Go></form>
+            </details>
+          )}
+        </section>
+      )}
+
+      <section className={a.sec}>
+        <h2 className="big">Odds</h2>
+        <p>How many balls each team gets. Any numbers work, because only their size next to each other matters.{!drawn && !up.complete && (played ? " The teams are in the order of the standings right now." : ` The teams will fall into order once the ${up.basedOn} season starts.`)}</p>
+        <form action={saveLotteryOdds}>
+          <ol className={a.odds}>
+            {Array.from({ length: LOTTERY_SPOTS }, (_, i) => {
+              const e = up.entrants[i];
+              return (
+                <li key={i} style={played && e ? paint(teamLook(h.franchiseById.get(e.ts.franchise_id)?.slug ?? "", e.ts.year)) : undefined}>
+                  <label htmlFor={`seed${i + 1}`}><b>{played && e ? e.ts.team_name : i ? `Team ${i + 1}` : "Team 1, the worst record"}</b><small>{played && !i && "Worst record. "}{played && e && `${fmtRecord(e.ts.wins, e.ts.losses, e.ts.ties)} in ${e.ts.year}. `}{first && `${fmtChance(first[i])} for the first pick.`}</small></label>
+                  <input id={`seed${i + 1}`} name={`seed${i + 1}`} inputMode="decimal" autoComplete="off" defaultValue={odds[i]?.balls ?? ""} />
+                </li>
+              );
+            })}
+          </ol>
+          <Go className={a.go}>Save the odds</Go>
+        </form>
+      </section>
+    </div>
   );
 }

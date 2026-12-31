@@ -1,52 +1,52 @@
 import Link from "next/link";
-import { Card, PageTitle } from "@/components/ui";
-import { UpdatedLine } from "@/components/live";
+import a from "@/components/admin/admin.module.css";
+import { must } from "@/lib/league";
+import { fmtUpdated, type SyncStatus } from "@/lib/live";
 import { requireAdmin } from "@/lib/supabase-server";
-import type { SyncStatus } from "@/lib/live";
 
+const count = (n: number, s: string) => `${n} ${s}${n === 1 ? "" : "s"}`;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "long", day: "numeric", year: "numeric" });
+const FEEDS: Record<string, string> = {
+  matchups: "Matchups and standings", rosters: "Rosters", transactions: "Pickups and drops", trades: "Trades", draft_picks: "Draft picks",
+  history: "Past seasons", own_scoring: "Our own players and scoring",
+};
+
+/** The commissioner's front page: anything that needs doing, the way to every job, and whether the updates are working. */
 export default async function AdminHome() {
   const { supabase } = await requireAdmin();
-  const [{ count: drafts }, { count: published }, { data: rules }, { count: awards }, { count: corrections }, { data: sync }] =
-    await Promise.all([
-      supabase.from("news").select("id", { count: "exact", head: true }).eq("published", false),
-      supabase.from("news").select("id", { count: "exact", head: true }).eq("published", true),
-      supabase.from("rules_versions").select("created_at").order("id", { ascending: false }).limit(1),
-      supabase.from("awards").select("id", { count: "exact", head: true }),
-      supabase.from("record_overrides").select("id", { count: "exact", head: true }),
-      supabase.from("sync_status").select("*").order("dataset"),
-    ]);
-
-  const tiles = [
-    { href: "/admin/news/new", title: "Write a post", body: `${published ?? 0} published · ${drafts ?? 0} draft${drafts === 1 ? "" : "s"}` },
-    { href: "/admin/rules", title: "Edit the rules", body: rules?.[0] ? `Last changed ${new Date(rules[0].created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Not written yet" },
-    { href: "/admin/awards", title: "Awards", body: `${awards ?? 0} in the trophy case` },
-    { href: "/admin/corrections", title: "Correct a record", body: `${corrections ?? 0} website correction${corrections === 1 ? "" : "s"}` },
+  const total = async (q: PromiseLike<{ count: number | null; error: { message: string } | null }>) => { const { count: n, error } = await q; if (error) throw new Error(error.message); return n ?? 0; };
+  const [trades, drafts, posts, awards, fixes, rules, feeds] = await Promise.all([
+    total(supabase.from("trades").select("id", { count: "exact", head: true }).eq("status", "accepted")),
+    total(supabase.from("news").select("id", { count: "exact", head: true }).eq("published", false)),
+    total(supabase.from("news").select("id", { count: "exact", head: true }).eq("published", true)),
+    total(supabase.from("awards").select("id", { count: "exact", head: true })),
+    total(supabase.from("record_overrides").select("id", { count: "exact", head: true })),
+    must<{ created_at: string }[]>(supabase.from("rules_versions").select("created_at").order("id", { ascending: false }).limit(1)),
+    must<SyncStatus[]>(supabase.from("sync_status").select("*").order("dataset")),
+  ]);
+  const broken = feeds.filter((f) => f.ok === false);
+  const title = trades ? `${count(trades, "trade")} to approve` : broken.length ? "Updates are failing" : drafts ? `${count(drafts, "unfinished post")}` : "Nothing needs you";
+  const jobs = [
+    { href: "/admin/league", label: "Run the league", now: trades ? `${count(trades, "trade")} waiting for you.` : "Managers, keepers, the draft, trades and fixes." },
+    { href: "/admin/news", label: "News", now: posts + drafts ? `${posts} on the site, ${drafts} unfinished.` : "Nothing written yet." },
+    { href: "/admin/rules", label: "Rules", now: rules[0] ? `Last changed ${day(rules[0].created_at)}.` : "Not written yet." },
+    { href: "/admin/awards", label: "Awards", now: awards ? `${count(awards, "award")} given out.` : "None given out yet." },
+    { href: "/admin/lottery", label: "Draft lottery", now: "Odds, and when it's drawn." },
+    { href: "/admin/corrections", label: "Corrections", now: fixes ? `${count(fixes, "record")} fixed here.` : "Fix a wrong record or stat from any season." },
   ];
-
   return (
-    <>
-      <PageTitle kicker="Commissioner">Dashboard</PageTitle>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {tiles.map((t) => (
-          <Link key={t.href} href={t.href} className="group">
-            <Card className="h-full p-4 transition group-hover:border-red">
-              <p className="font-display text-xl font-bold uppercase">{t.title} →</p>
-              <p className="text-sm text-mute">{t.body}</p>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      <h2 className="mb-2 mt-8 font-display text-lg font-bold uppercase tracking-wide">Fantrax sync</h2>
-      <Card className="divide-y divide-line">
-        {(sync as SyncStatus[] | null)?.map((s) => (
-          <div key={s.dataset} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-            <span className="font-semibold capitalize">{s.dataset}</span>
-            <UpdatedLine status={s} label="Last good sync" />
-            {s.ok === false && <p className="w-full text-xs text-red">{s.message}</p>}
-          </div>
-        ))}
-      </Card>
-    </>
+    <div className="wide">
+      <div className={a.top}><h1 className="big">{title}</h1>{broken.length > 0 && <p>The site still shows the last good numbers. Ask Claude to look at it.</p>}</div>
+      <section className={a.sec} aria-label="Jobs">
+        <ul className={`${a.rows} ${a.jump}`}>{jobs.map((j) => <li key={j.href}><Link href={j.href}><b className="big">{j.label}</b><span>{j.now}</span></Link></li>)}</ul>
+      </section>
+      <section className={a.sec}>
+        <h2 className="big">Automatic updates</h2>
+        <p>When each part of the site last updated by itself.</p>
+        <ul className={`${a.rows} ${a.log}`}>
+          {feeds.map((f) => <li key={f.dataset}><b>{FEEDS[f.dataset] ?? f.dataset}</b><span>{f.ok === false ? <><b>The last try failed.</b> It last worked {fmtUpdated(f.last_success)}.</> : `${fmtUpdated(f.last_success)}${f.dataset === "history" ? ". This one only runs when it's needed." : ""}`}</span></li>)}
+        </ul>
+      </section>
+    </div>
   );
 }
