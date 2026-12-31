@@ -35,10 +35,12 @@ showing the last good data with a warning, and "Updated … ago" times show how 
 browser, including a phone's mail app:
 
 ```html
-<h2>Sign in to League of Dreams</h2>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
-<p>Or type this code on the sign-in page: <strong>{{ .Token }}</strong></p>
-<p>They work once and expire in an hour. If you didn't ask for it, ignore this email.</p>
+<h2>League of Dreams</h2>
+<p>Your sign-in code:</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+<p>Type it on the page where you asked to sign in.</p>
+<p>Or <a href="{{ .ConfirmationURL }}">sign in with this link</a> instead.</p>
+<p>The code and the link work once, for one hour. If you didn't ask to sign in, ignore this email.</p>
 ```
 
 ## Secrets
