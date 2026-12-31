@@ -1,7 +1,7 @@
 /* The chat fills the window under the site's header. On a phone it takes the whole screen, like an app. */
 .app { --vh: 100dvh; --vt: 0px; display: grid; grid-template-columns: 290px minmax(0, 1fr); height: calc(100dvh - 65px); background: #111316; overflow-wrap: anywhere; }
 body:has(.app) :global(.site-foot) { display: none; }
-.app button, .sheet button { cursor: pointer; }
+.app button, .panel button, .sheet button { cursor: pointer; }
 
 .channels { display: flex; flex-direction: column; gap: 10px; padding: 18px 12px; background: #1a1d21; overflow-y: auto; min-height: 0; }
 .channels header { display: flex; justify-content: space-between; align-items: center; padding: 0 8px; }
@@ -21,13 +21,30 @@ body:has(.app) :global(.site-foot) { display: none; }
 .channels li .named { background: #d3222a; color: #fff; }
 .channels summary { padding: 12px; font-weight: 700; color: var(--color-mute); cursor: pointer; }
 
+.group { font-size: 30px; padding: 14px 12px 4px; }
+.channels li a[data-thread] b { font-size: 17px; line-height: 1.25; }
+.channels li a[data-thread] small { display: block; font-size: 14px; color: inherit; }
+
+/* The same chat under a matchup's score: as tall as what's been said, up to a point. */
+.panel { background: #111316; margin: 28px 0; overflow-wrap: anywhere; }
+.panel > header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 60px; padding: 8px 20px; background: #1a1d21; }
+.panel > header h2 { font-size: 32px; line-height: 1; }
+.panel > header p { flex: 1; color: var(--color-mute); font-size: 15px; }
+.panel > header a { display: grid; place-items: center; min-height: 44px; padding: 0 14px; background: #24282d; font-weight: 700; }
+.panel > header a:hover { background: #323840; }
+.panel .scroll { flex: none; max-height: min(440px, 55dvh); overscroll-behavior: auto; }
+.panel .start { padding: 18px 20px 10px; }
+.panel .start:not(:only-child) { display: none; }
+.panel .start h2 { display: none; }
+.panel .start p { margin: 0; }
+
 .room { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .top { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--color-line); }
 .top > div { flex: 1; min-width: 0; }
 .top h2 { font-size: 30px; line-height: 1; overflow-wrap: anywhere; }
 .top p { font-size: 15px; color: var(--color-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.top button { min-height: 44px; padding: 0 14px; font-weight: 700; background: #24282d; }
-.top button:hover { background: #323840; }
+.top button, .top a { display: grid; place-items: center; min-height: 44px; padding: 0 14px; font-weight: 700; background: #24282d; }
+.top button:hover, .top a:hover { background: #323840; }
 .top .back { display: none; }
 .offline { background: #fff; color: #111316; font-weight: 700; padding: 8px 20px; }
 
@@ -187,7 +204,11 @@ body:has(.app) :global(.site-foot) { display: none; }
   .app:not([data-listing]) .channels, .app[data-listing] .room { display: none; }
   .top { padding: max(6px, env(safe-area-inset-top)) 8px 6px; gap: 6px; }
   .top .back { display: block; }
-  .top button { padding: 0 11px; font-size: 15px; }
+  .top button, .top a { padding: 0 11px; font-size: 15px; }
+  .panel > header { padding: 8px 12px; }
+  .panel > header p { order: 1; flex-basis: 100%; }
+  .panel > header a { margin-left: auto; }
+  .panel .start { padding-left: 12px; padding-right: 12px; }
   .top h2 { font-size: 23px; }
   .top p { display: none; }
   .message { padding-left: 12px; padding-right: 12px; }

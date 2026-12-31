@@ -16,5 +16,5 @@ export default async function MyMatchup() {
   const games = p ? await must<Matchup[]>(supabase.from("own_matchups").select("*").eq("year", p.year).eq("period", p.period)) : [];
   const m = games.find((x) => x.home_id === team || x.away_id === team);
   if (!m) return <h1 className="big text-5xl sm:text-7xl">{p ? "No matchup this week" : "The new schedule isn't set yet"}</h1>;
-  return <Match db={supabase} m={m} h={h} period={p} name={weekName(p, games)} categories={CATS} sync={sync[0]} />;
+  return <Match db={supabase} m={m} h={h} period={p} name={weekName(p, games)} categories={CATS} sync={sync[0]} game={m.id} />;
 }

@@ -48,6 +48,8 @@ export type Matchup = {
   status: "final" | "live" | "upcoming";
   /** 2020 only: every team played every other team each week. */
   all_play: boolean;
+  /** "site:12" for a game from our own schedule. */
+  fantrax_matchup_id?: string | null;
 };
 
 export type Award = { id: number; year: number; name: string; franchise_id: number | null; recipient: string | null; note: string | null };

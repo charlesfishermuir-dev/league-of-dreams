@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { channelName } from "@/lib/chat/threads";
 import type { Channel, Message, Person } from "@/lib/chat/types";
 import type { Chat } from "@/lib/chat/use-chat";
 import { paint } from "@/lib/teams";
@@ -19,7 +20,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
   const shelf = chat.shelves[channel.id], unread = chat.unread[channel.id];
   const mine = useMemo(() => chat.waiting.filter((w) => w.channel_id === channel.id), [chat.waiting, channel.id]);
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLOListElement>(null);
-  const stuck = useRef(true), before = useRef({ first: 0, height: 0, top: 0 }), busy = useRef(false), started = useRef(false);
+  const stuck = useRef(true), before = useRef({ first: 0, height: 0, top: 0 }), busy = useRef(false), shown = useRef(false), started = useRef(false);
   const [away, setAway] = useState(false), [trouble, setTrouble] = useState(false), [from, setFrom] = useState<number | null>(null), [glow, setGlow] = useState(0);
   const [reply, setReply] = useState<Message | null>(null), [editing, setEditing] = useState<Message | null>(null);
   const { latest, more, read, around } = chat;
@@ -37,7 +38,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
     if (!started.current && from !== null) {
       started.current = true;
       const line = b.querySelector("[data-new]");
-      if (line && !jump) { line.scrollIntoView({ block: "start" }); stuck.current = b.scrollHeight - b.scrollTop - b.clientHeight < NEAR; } else if (!jump) bottom();
+      if (line && !jump) { b.scrollTop += line.getBoundingClientRect().top - b.getBoundingClientRect().top; stuck.current = b.scrollHeight - b.scrollTop - b.clientHeight < NEAR; } else if (!jump) bottom();
     } else if (before.current.first && first < before.current.first) b.scrollTop = before.current.top + b.scrollHeight - before.current.height;
     else if (stuck.current && !jump) bottom();
     before.current = { first, height: b.scrollHeight, top: b.scrollTop };
@@ -53,8 +54,14 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
 
   const seen = useCallback(() => {
     const last = shelf?.list.at(-1)?.id;
-    if (last && stuck.current && !shelf.newer && document.visibilityState === "visible" && unread && last > unread.last_read) void read(channel.id, last);
+    if (last && shown.current && stuck.current && !shelf.newer && document.visibilityState === "visible" && unread && last > unread.last_read) void read(channel.id, last);
   }, [shelf, unread, read, channel.id]);
+  // Under a matchup's score the chat can be further down the page, and then nothing in it has been read yet.
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => { shown.current = e.isIntersecting; if (e.isIntersecting) seen(); }, { threshold: 0.5 });
+    if (box.current) watch.observe(box.current);
+    return () => watch.disconnect();
+  }, [seen]);
   useEffect(() => {
     seen();
     document.addEventListener("visibilitychange", seen);
@@ -79,7 +86,8 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
     stuck.current = false;
     around(channel.id, jump.id).then(() => setTimeout(() => {
       if (!on) return;
-      box.current?.querySelector(`[data-id="${jump.id}"]`)?.scrollIntoView({ block: "center" });
+      const b = box.current, m = b?.querySelector(`[data-id="${jump.id}"]`)?.getBoundingClientRect();
+      if (b && m) b.scrollTop += m.top - b.getBoundingClientRect().top - (b.clientHeight - m.height) / 2;
       setGlow(jump.id);
       setTimeout(() => on && setGlow(0), 2500);
     }, 60)).catch(() => on && setTrouble(true));
@@ -103,12 +111,12 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
   const newAt = from !== null && from !== Infinity ? list.find((m) => m.id > from && m.author_id !== me && !m.deleted_at && (!m.move || m.move.type === "trade"))?.id : undefined;
   return (
     <>
-      <div className={c.scroll} ref={box} onScroll={scrolled} tabIndex={0} role="log" aria-label={`Messages in #${channel.slug}`}>
+      <div className={c.scroll} ref={box} onScroll={scrolled} tabIndex={0} role="log" aria-label={`Messages in ${channelName(channel)}`}>
         {trouble && !shelf ? <p className={c.empty}>Couldn&apos;t load the messages. <button type="button" onClick={load}>Try again</button></p>
           : !shelf ? <p className={c.empty}>Loading messages</p> : (
             <ol ref={inner} className={c.messages}>
               {shelf.older ? <li className={c.hint}>Loading earlier messages</li>
-                : <li className={c.start}><h2 className="big">#{channel.slug}</h2><p>{channel.topic && `${channel.topic}. `}{list.length ? "This is where it starts." : channel.archived ? "Nothing was ever posted here." : "Nobody has posted here yet. Go first."}</p></li>}
+                : <li className={c.start}><h2 className="big">{channelName(channel)}</h2><p>{channel.year ? `${channel.week}, ${channel.year}. ` : channel.topic && `${channel.topic}. `}{list.length ? "This is where it starts." : channel.archived ? "Nothing was ever posted here." : "Nobody has posted here yet. Go first."}</p></li>}
               {list.map((m, i) => {
                 const prev = list[i - 1], newDay = !prev || day(prev.created_at) !== day(m.created_at), joined = !newDay && m.id !== newAt && follows(prev, m), who = byId.get(m.franchise_id);
                 return (
@@ -159,7 +167,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
           )}
       </div>
       {away && shelf && <button type="button" className={c.latest} onClick={toLatest}>{unread?.unread ? `${unread.unread} new, go to latest` : "Go to latest"}</button>}
-      <Composer key={channel.id} me={me} channel={channel} people={people} reply={reply} editing={editing}
+      <Composer key={channel.slug} me={me} channel={channel} people={people} reply={reply} editing={editing}
         onCancel={() => { setReply(null); setEditing(null); }}
         onEdit={async (m, body) => (await chat.call("chat_edit", { p_id: m.id, p_body: body })).error}
         onSend={(body, image) => {

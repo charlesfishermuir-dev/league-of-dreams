@@ -1,4 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Thread } from "@/components/chat/thread";
+import { chatPeople } from "@/lib/chat/people";
+import { emptyThread } from "@/lib/chat/threads";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { UpdatedLine } from "@/components/live";
 import { fit, glue } from "@/lib/fit";
@@ -12,8 +15,8 @@ import { Lineups } from "./lineups";
 import { Scoreboard } from "./scoreboard";
 import c from "./match.module.css";
 
-/** One matchup, player by player: the score, then both lineups side by side for any day or the whole week. */
-export async function Match({ db, m, h, period, name, categories, sync, now = today() }: { db: Pick<SupabaseClient, "from">; m: Matchup; h: History; period: Period; name: string; categories: string[]; sync?: SyncStatus; now?: string }) {
+/** One matchup, player by player: the score, its chat when `game` says which one it is on our own schedule, then both lineups side by side. */
+export async function Match({ db, m, h, period, name, categories, sync, game, now = today() }: { db: Pick<SupabaseClient, "from">; m: Matchup; h: History; period: Period; name: string; categories: string[]; sync?: SyncStatus; game?: number; now?: string }) {
   const places = Object.fromEntries((await must<{ slot: string; places: number | null }[]>(db.from("lineup_slots").select("slot, places"))).map((s) => [s.slot, s.places]));
   const d = await loadMatchDays({ db, m, from: period.start_date!, to: period.end_date!, today: now, categories, places });
   const team = (id: number) => { const f = h.franchiseById.get(id)!; return { name: h.teamSeason.get(`${m.year}:${id}`)?.team_name ?? f.name, look: paint(teamLook(f.slug, m.year)) }; };
@@ -30,6 +33,7 @@ export async function Match({ db, m, h, period, name, categories, sync, now = to
         {live && <UpdatedLine status={sync} live />}
       </div>
       <Scoreboard m={m} h={h} categories={categories} />
+      {game && <Thread game={emptyThread(game, m, name, h.franchiseById)} people={chatPeople(h)} />}
       <Lineups key={d.open} views={d.views} open={d.open} started={m.status !== "upcoming"} names={[away.name, home.name]} looks={[away.look, home.look]} categories={categories} />
       {d.gap.length > 0 && <p className={c.small}>The players&apos; {d.gap.join(" and ")} {d.gap.length > 1 ? "don't" : "doesn't"} quite add up to the official score, which is the one that counts.</p>}
     </div>

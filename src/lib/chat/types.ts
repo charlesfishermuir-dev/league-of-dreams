@@ -1,6 +1,11 @@
 import type { Look } from "@/lib/teams";
 
-export type Channel = { id: number; slug: string; topic: string; archived: boolean; position: number };
+/** A channel, or a matchup's thread when the last five are filled in. */
+export type Channel = {
+  id: number; slug: string; topic: string; archived: boolean; position: number;
+  year: number | null; period: number | null; week: string | null; home_id: number | null; away_id: number | null;
+};
+export const CHANNEL = "id,slug,topic,archived,position,year,period,week,home_id,away_id";
 /** Someone who can be in the chat: a manager's name and their team, never an email. */
 export type Person = { id: number; name: string; team: string; slug: string; look: Look };
 export type Reaction = { emoji: string; franchise_id: number; user_id: string };

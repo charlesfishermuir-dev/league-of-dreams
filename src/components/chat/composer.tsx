@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IMAGE_TYPES, prepare } from "@/lib/chat/image";
+import { channelName } from "@/lib/chat/threads";
 import type { Channel, Message, Person } from "@/lib/chat/types";
 import { Face, gist } from "./parts";
 import c from "./chat.module.css";
@@ -14,7 +15,7 @@ export function Composer({ me, channel, people, reply, editing, onCancel, onSend
   me: string; channel: Channel; people: Person[]; reply: Message | null; editing: Message | null;
   onCancel: () => void; onSend: (body: string, image: Picked | null) => void; onEdit: (m: Message, body: string) => Promise<string | null>;
 }) {
-  const key = `lod-chat-draft:${me}:${channel.id}`;
+  const key = `lod-chat-draft:${me}:${channel.year ? channel.slug : channel.id}`;
   const [text, setText] = useState(""), [image, setImage] = useState<Picked | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   const [at, setAt] = useState<{ from: number; word: string } | null>(null), [pick, setPick] = useState(0);
   const area = useRef<HTMLTextAreaElement>(null), file = useRef<HTMLInputElement>(null);
@@ -104,7 +105,7 @@ export function Composer({ me, channel, people, reply, editing, onCancel, onSend
       <div className={c.line}>
         {!editing && <button type="button" className={c.add} disabled={busy} onClick={() => file.current?.click()} aria-label="Add a picture">+</button>}
         <input ref={file} type="file" accept={IMAGE_TYPES.join(",")} hidden onChange={(e) => { void add(e.target.files?.[0]); e.target.value = ""; }} />
-        <textarea ref={area} rows={1} value={text} aria-label={`Message #${channel.slug}`} placeholder={`Message #${channel.slug}`} enterKeyHint={"enter"}
+        <textarea ref={area} rows={1} value={text} aria-label={`Message ${channelName(channel)}`} placeholder={channel.year ? "Message this matchup" : `Message #${channel.slug}`} enterKeyHint={"enter"}
           role="combobox" aria-expanded={found.length > 0} aria-controls="chat-names" aria-autocomplete="list" aria-activedescendant={found.length ? `chat-name-${pick}` : undefined}
           onChange={(e) => { write(e.target.value); look(e.target); }} onBlur={() => setAt(null)}
           onPaste={(e) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); void add(f); } }}

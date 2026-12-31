@@ -158,6 +158,8 @@ switching: draft picks appear on the public draft page as they're made.
 - For a new season, `league_config.year` has to move on and last season's keepers, draft and schedule settings be reset. There's no button for that yet.
 - After the switch-over, every finished trade, pickup and drop posts itself in the chat's #moves channel (`0017_chat_moves.sql`). Offers, refusals and vetoes
   never do. Only trades add to the unread number. Archiving the channel turns the posts off. The database change has to go in before the site that shows it.
+- Every weekly matchup has its own chat under the score and in Chat (`0018_chat_threads.sql`). It's made when someone first posts, every manager can read
+  and post in all of them, and it stays after the week ends. Your own matchup's thread, and any you've posted in, add to your unread number.
 
 **Tests.** `tests/test_league_rules.py` tries every rule, and `tests/replay_2026.py` replays all of 2026 through the database and compares it with
 Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scoring alone (`scripts/backtest_fetch.py lineups` and `boxes` download its data).

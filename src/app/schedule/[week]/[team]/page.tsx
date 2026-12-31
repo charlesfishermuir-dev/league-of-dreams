@@ -30,5 +30,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MatchPage({ params }: Props) {
   const x = await find(params);
   if (!x) notFound();
-  return <Match db={supabase} m={x.m} h={x.h} period={x.p} name={x.name} categories={x.season.categories} sync={x.sync.get("matchups")} />;
+  return <Match db={supabase} m={x.m} h={x.h} period={x.p} name={x.name} categories={x.season.categories} sync={x.sync.get("matchups")} game={Number(x.m.fantrax_matchup_id?.match(/^site:(\d+)$/)?.[1]) || undefined} />;
 }

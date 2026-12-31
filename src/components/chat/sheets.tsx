@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/chat/live";
+import { channelName } from "@/lib/chat/threads";
 import { MESSAGE, type Channel, type Message, type Person } from "@/lib/chat/types";
 import type { Chat } from "@/lib/chat/use-chat";
 import { day, clock, Face, gist } from "./parts";
@@ -61,6 +62,8 @@ export function MessageSheet({ m, me, admin, chat, onClose }: { m: Message; me: 
   );
 }
 
+const where = (x?: Channel) => (x ? `${channelName(x)}${x.week ? `, ${x.week}` : ""}, ` : "");
+
 function Found({ list, people, channels, onPick }: { list: Message[]; people: Person[]; channels?: Channel[]; onPick: (m: Message) => void }) {
   return (
     <ul className={c.found}>
@@ -68,7 +71,7 @@ function Found({ list, people, channels, onPick }: { list: Message[]; people: Pe
         <li key={m.id}>
           <button type="button" onClick={() => onPick(m)}>
             <Face who={people.find((p) => p.id === m.franchise_id)} name={m.author} />
-            <span><b>{m.author}</b> <small>{channels && `#${channels.find((x) => x.id === m.channel_id)?.slug}, `}{day(m.created_at)}, {clock(m.created_at)}</small><span>{gist(m)}</span></span>
+            <span><b>{m.author}</b> <small>{channels && where(channels.find((x) => x.id === m.channel_id))}{day(m.created_at)}, {clock(m.created_at)}</small><span>{gist(m)}</span></span>
           </button>
         </li>
       ))}
@@ -90,7 +93,7 @@ export function SearchSheet({ people, channels, onPick, onClose }: { people: Per
   }, [word]);
   return (
     <Sheet title="Search" onClose={onClose} side>
-      <input className={c.search} type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" placeholder="Search every channel" />
+      <input className={c.search} type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search messages" placeholder="Search every channel and matchup" />
       <p className={c.result} role="status">{bad ? "Search didn't work. Check your connection." : !list ? "Type at least two letters." : !list.length ? `Nothing says "${word}".` : list.length === 50 ? "The 50 most recent matches" : `${list.length} ${list.length === 1 ? "match" : "matches"}`}</p>
       {list && <Found list={list} people={people} channels={channels} onPick={onPick} />}
     </Sheet>
@@ -105,7 +108,7 @@ export function PinSheet({ channel, people, onPick, onClose }: { channel: Channe
   }, [channel.id]);
   return (
     <Sheet title="Pinned" onClose={onClose} side>
-      {bad ? <p className={c.result}>Couldn&apos;t load the pins. Check your connection.</p> : !list ? <p className={c.result}>Loading</p> : !list.length ? <p className={c.result}>Nothing is pinned in #{channel.slug}. The commissioner can pin a message from its menu.</p>
+      {bad ? <p className={c.result}>Couldn&apos;t load the pins. Check your connection.</p> : !list ? <p className={c.result}>Loading</p> : !list.length ? <p className={c.result}>Nothing is pinned in {channel.year ? "this thread" : `#${channel.slug}`}. The commissioner can pin a message from its menu.</p>
         : <Found list={list} people={people} onPick={onPick} />}
     </Sheet>
   );

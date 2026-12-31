@@ -26,6 +26,9 @@ class Rules(unittest.TestCase):
         self.q("create or replace function _now() returns timestamptz language sql stable security definer as $$ select at from public.test_clock $$")
         self.clock("2027-04-13 09:00")  # a Tuesday morning, Central
         self.q("update league_config set lineups_open = true, claims_open = true, trades_open = true")
+        # Start before anyone has made a schedule or picked keepers, whatever the real league has done by now.
+        for table in ("own_periods", "keepers", "keeper_lists"):
+            self.q(f"delete from {table} where year = 2027")
         # A tidy team for each manager: known hitters and pitchers, all healthy.
         self.q("delete from roster_spots where franchise_id in (1, 2, 5)")
         self.q("delete from lineup_days where franchise_id in (1, 2, 5)")

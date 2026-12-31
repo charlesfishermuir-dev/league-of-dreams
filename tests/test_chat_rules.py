@@ -29,6 +29,8 @@ class ChatRules(unittest.TestCase):
         cls.c.execute("set local lock_timeout = '5s'")
         if not cls.c.execute("select to_regclass('public.chat_messages')").fetchone()[0]:
             cls.c.execute((ROOT / "supabase/migrations/0014_chat.sql").read_text())
+        if not cls.c.execute("select 1 from information_schema.columns where table_name = 'chat_channels' and column_name = 'home_id'").fetchone():
+            cls.c.execute((ROOT / "supabase/migrations/0018_chat_threads.sql").read_text())
         for i, m in MAIL.items():
             cls.c.execute("insert into auth.users (id, email, aud, role) values (%s, %s, 'authenticated', 'authenticated')", (i, m))
         cls.c.execute("insert into team_managers values ('a@chat.test', 2), ('b@chat.test', 5), ('boss@chat.test', 7)")
@@ -182,6 +184,85 @@ class ChatRules(unittest.TestCase):
         self.no("select chat_save_channel(null, 'hot takes', '', false)", says="already")
         self.q("select chat_save_channel(%s, 'hot-takes', '', true)", n)
         self.no("select chat_post(gen_random_uuid(), %s, 'x')", n, says="closed")
+
+    def game(self, *teams, without=()):
+        """A game on this season's schedule with these teams in it, or without those."""
+        return self.q("""select id from own_matchups where year = (select year from league_config) and array[home_id, away_id] @> %s::int[]
+            and not array[home_id, away_id] && %s::int[] order by id limit 1""", list(teams), list(without))[0][0]
+
+    def in_thread(self, room, body="hi"):
+        return self.q("select chat_post(gen_random_uuid(), %s, %s)", room, body)[0][0]
+
+    def waiting(self, room):
+        return next(r[1:3] for r in self.q("select * from chat_unread()") if r[0] == room)
+
+    def test_a_matchup_has_one_thread(self):
+        self.be(A)
+        g = self.game(2, 5)
+        room = self.q("select chat_open_thread(%s)", g)[0][0]
+        self.be(B)
+        self.assertEqual(self.q("select chat_open_thread(%s)", g)[0][0], room)
+        self.in_thread(room)
+        row = self.q("select c.home_id = m.home_id and c.away_id = m.away_id and c.period = m.period and c.year = m.year, c.topic, c.slug from chat_channels c, own_matchups m where c.id = %s and m.id = %s", room, g)[0]
+        self.assertTrue(row[0])
+        self.assertIn(" vs ", row[1])
+        self.assertRegex(row[2], r"^\d{4}-week-\d+-.+-vs-.+$")
+        self.no("select chat_open_thread(-1)", says="isn't on the schedule")
+
+    def test_threads_are_for_managers_only(self):
+        self.be(A)
+        g = self.game(2)
+        room = self.q("select chat_open_thread(%s)", g)[0][0]
+        self.in_thread(room, "secret")
+        self.be(OUT)
+        self.no("select chat_open_thread(%s)", g, says="Only league managers")
+        self.no("select chat_post(gen_random_uuid(), %s, 'x')", room, says="Only league managers")
+        self.assertEqual(self.q("select count(*) from chat_messages where channel_id = %s", room)[0][0], 0)
+        self.be(None)
+        self.no("select chat_open_thread(%s)", g, says="permission denied")
+
+    def test_only_your_threads_add_to_unread(self):
+        self.be(BOSS)
+        mine, other = (self.q("select chat_open_thread(%s)", g)[0][0] for g in (self.game(2, 7), self.game(7, without=(2, 5))))
+        self.in_thread(mine)
+        self.in_thread(other)
+        self.be(A)
+        self.assertEqual((self.waiting(mine), self.waiting(other)), ((1, 0), (0, 0)))
+        self.c.execute("reset role")
+        name = self.q("select _chat_person(2)")[0][0]
+        self.be(BOSS)
+        self.in_thread(other, f"@{name} look at this")
+        self.be(A)
+        self.assertEqual(self.waiting(other), (1, 1))  # named, so it counts
+        self.in_thread(other, "joining in")
+        self.be(BOSS)
+        self.in_thread(other, "welcome")
+        self.be(A)
+        self.assertEqual(self.waiting(other)[0], 1)  # now following it
+        self.c.execute("reset role")
+        self.c.execute("update chat_channels set year = year - 1, slug = 'old-' || slug where id in (%s, %s)", (mine, other))
+        self.be(A)
+        self.assertEqual((self.waiting(mine)[0], self.waiting(other)[0]), (0, 0))  # last season's are quiet
+
+    def test_threads_cannot_be_renamed_or_faked(self):
+        self.be(BOSS)
+        room = self.q("select chat_open_thread(%s)", self.game(2))[0][0]
+        self.no("select chat_save_channel(%s, 'x', '', true)", room, says="can't be changed")
+        self.no("select chat_save_channel(null, '2027 week 3 a vs b', '', false)", says="kept for matchup")
+        new = self.q("select chat_save_channel(null, 'zz-next', '', false)")[0][0]
+        self.assertLess(self.q("select position from chat_channels where id = %s", new)[0][0], 1000)
+        for (i, s) in self.q("select id, slug from chat_channels where year is null and not archived and id <> %s", new):
+            self.q("select chat_save_channel(%s, %s, '', true)", i, s)
+        self.no("select chat_save_channel(%s, 'zz-next', '', true)", new, says="at least one")
+
+    def test_a_thread_outlives_the_schedule(self):
+        self.be(A)
+        g = self.game(2)
+        i = self.in_thread(self.q("select chat_open_thread(%s)", g)[0][0], "still here")
+        self.c.execute("reset role")
+        self.c.execute("delete from own_matchups where id = %s", (g,))
+        self.be(A)
+        self.assertEqual(self.msg(i)[0], "still here")
 
     def test_reactions(self):
         self.be(A)

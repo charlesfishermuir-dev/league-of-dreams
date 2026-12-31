@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { db, listen } from "./live";
-import { MESSAGE, type Channel, type Message, type Unread, type Waiting } from "./types";
+import { CHANNEL, MESSAGE, type Channel, type Message, type Unread, type Waiting } from "./types";
 
 const PAGE = 40, BATCH = 200;
 /** What's loaded of one channel: an unbroken run of messages, and whether there are more on either side. */
@@ -16,8 +16,10 @@ const byId = (a: Message, b: Message) => a.id - b.id;
  * Everything the chat knows, kept in step with the database. Every change there gets a number (rev). We remember the
  * highest one seen and always ask for "everything after", so nothing is missed after a dropped connection.
  */
-export function useChat(me: string, first: Channel[]) {
-  const [channels, setChannels] = useState(first);
+export function useChat(me: string, first: Channel[], games: Channel[] = []) {
+  const [saved, setChannels] = useState(first);
+  // Threads nobody has posted in yet stand at the end until the real one takes their place.
+  const channels = useMemo(() => [...saved, ...games.filter((g) => !saved.some((x) => x.slug === g.slug))], [saved, games]);
   const [shelves, setShelves] = useState<Record<number, Shelf>>({});
   const [unread, setUnread] = useState<Record<number, Unread>>({});
   const [waiting, setWaiting] = useState<Waiting[]>([]);
@@ -74,6 +76,14 @@ export function useChat(me: string, first: Channel[]) {
     if (data) setUnread(Object.fromEntries((data as Unread[]).map((u) => [u.channel_id, u])));
   }, []);
 
+  /** The list of channels. None at all means they were taken off the manager list: the database now shows them nothing at all. */
+  const rooms = useCallback(async () => {
+    const { data } = await db().from("chat_channels").select(CHANNEL).order("position").order("id", { ascending: false });
+    if (!data) return;
+    if (data.length) setChannels(data as Channel[]);
+    setOut(!data.length);
+  }, []);
+
   /** Ask for everything that changed since last time. Never runs twice at once: a second request waits and runs after. */
   const sync = useCallback(async () => {
     if (syncing.current) { again.current = true; return; }
@@ -94,14 +104,12 @@ export function useChat(me: string, first: Channel[]) {
             if (found.length < BATCH) break;
           }
         }
-        const [{ data: chans }] = await Promise.all([db().from("chat_channels").select("id,slug,topic,archived,position").order("position"), counts()]);
-        // Taken off the manager list: the database now shows them nothing at all.
-        if (chans) { if (chans.length) setChannels(chans as Channel[]); setOut(!chans.length); }
+        await Promise.all([rooms(), counts()]);
       } while (again.current);
     } finally {
       syncing.current = false;
     }
-  }, [counts, merge]);
+  }, [counts, merge, rooms]);
 
   /** Sends what's waiting, oldest first. The same id goes with every try, so a retry of one that did arrive changes nothing. */
   const flush = useCallback(async () => {
@@ -112,6 +120,17 @@ export function useChat(me: string, first: Channel[]) {
         const w = queue.current.find((x) => !x.error);
         if (!w) break;
         const fail = (error: string) => setQueue(queue.current.map((x) => (x.client_id === w.client_id ? { ...x, error } : x)));
+        if (w.channel_id < 0) { // the first message in a matchup's thread makes the thread
+          const { data, error } = await db().rpc("chat_open_thread", { p_matchup: -w.channel_id });
+          if (error) {
+            if (isNetwork(error)) break;
+            fail(error.code?.startsWith("P0") ? error.message : "That didn't send.");
+            continue;
+          }
+          await rooms();
+          setQueue(queue.current.map((x) => (x.channel_id === w.channel_id ? { ...x, channel_id: data as number } : x)));
+          continue;
+        }
         let path = w.image?.path ?? null;
         if (w.image && !path) {
           const file = files.current.get(w.client_id);
@@ -143,7 +162,7 @@ export function useChat(me: string, first: Channel[]) {
     } finally {
       sending.current = false;
     }
-  }, [me, merge, setQueue]);
+  }, [me, merge, rooms, setQueue]);
 
   useEffect(() => {
     try {
@@ -152,6 +171,7 @@ export function useChat(me: string, first: Channel[]) {
     } catch { /* nothing usable saved */ }
     const both = () => { void sync(); void flush(); };
     const stop = listen({ changed: both, status: setLive });
+    both(); // don't wait for the live connection to show what's new
     const t = setInterval(() => { if (queue.current.some((w) => !w.error)) void flush(); }, 5000);
     const gone = db().auth.onAuthStateChange((e) => { if (e === "SIGNED_OUT") setOut(true); });
     return () => { stop(); clearInterval(t); gone.data.subscription.unsubscribe(); };
