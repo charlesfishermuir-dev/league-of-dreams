@@ -25,7 +25,7 @@ const DRAFT: Record<string, string> = { setup: "hasn't started", live: "is on", 
 export default async function LeagueAdmin({ searchParams }: Props) {
   const sp = await searchParams, { supabase } = await requireAdmin(), config = await loadConfig(supabase);
   if (!config) return <div className="wide"><div className={a.top}><h1 className="big">Not set up yet</h1><p>The league&apos;s own tables aren&apos;t in the database. Ask Claude to set them up.</p></div></div>;
-  const [teams, managers, trades, saved, rooms, periods, status, owned, log] = await Promise.all([
+  const [teams, managers, trades, saved, rooms, periods, status, owned, log, board] = await Promise.all([
     loadFranchises(supabase),
     must<{ email: string; franchise_id: number }[]>(supabase.from("team_managers").select("*").order("email")),
     loadTrades(supabase),
@@ -35,11 +35,14 @@ export default async function LeagueAdmin({ searchParams }: Props) {
     must<SyncStatus[]>(supabase.from("sync_status").select("*").eq("dataset", "own_scoring")),
     loadOwned(supabase),
     must<{ id: number; at: string; action: string; detail: Record<string, unknown> }[]>(supabase.from("league_log").select("*").order("id", { ascending: false }).limit(12)),
+    must<{ pick: number; franchise_id: number; skipped: boolean }[]>(supabase.from("draft_picks").select("pick, franchise_id, skipped").eq("year", config.year).is("player", null).order("pick")),
   ]);
   const names = new Map(teams.map((t) => [t.id, t.name])), look = (id: number) => paint(teamLook(teams.find((t) => t.id === id)?.slug ?? ""));
   const waiting = trades.filter((t) => t.status === "accepted").reverse(), room = rooms[0], drafting = room?.status === "live" || room?.status === "paused";
   const noManager = teams.filter((t) => !managers.some((m) => m.franchise_id === t.id)), noKeepers = teams.filter((t) => !saved.some((s) => s.franchise_id === t.id));
   const found = sp.q ? await findPlayers(supabase, { q: sp.q, limit: 8 }) : [], begun = !!periods[0] && periods[0].start_date <= today(), score = status[0];
+  // Every pick that can be made now: the one on the clock, then the ones missed when time ran out.
+  const missed = board.filter((b) => b.skipped), can = room?.status === "live" ? [...board.filter((b) => b.pick === room.current_pick), ...missed] : [];
   const each = (l: typeof teams) => list(l.map((t) => t.name));
 
   const checks = [
@@ -52,7 +55,7 @@ export default async function LeagueAdmin({ searchParams }: Props) {
     { ok: !!score?.ok, label: "Scoring", yes: `Working. It last ran ${fmtUpdated(score?.last_success)}.`, no: score ? "The last run failed. Ask Claude to look at it." : "It hasn't run yet. Ask Claude to start it." },
     { ok: config.live, label: "Switch over", yes: "This site runs the league.", no: "Fantrax is still the real league. Do this last.", go: "#switch" },
   ].sort((x, y) => Number(x.ok) - Number(y.ok)), left = checks.filter((c) => !c.ok).length;
-  const title = waiting.length ? `${count(waiting.length, "trade")} to approve` : room?.status === "live" ? `Pick ${room.current_pick} is on the clock` : room?.status === "paused" ? "The draft is paused" : left ? `${count(left, "thing")} left to do` : "Everything is running";
+  const title = waiting.length ? `${count(waiting.length, "trade")} to approve` : room?.status === "live" ? (room.current_pick ? `Pick ${room.current_pick} is on the clock` : `${count(missed.length, "missed pick")} to come`) : room?.status === "paused" ? "The draft is paused" : left ? `${count(left, "thing")} left to do` : "Everything is running";
 
   return (
     <div className="wide">
@@ -126,15 +129,19 @@ export default async function LeagueAdmin({ searchParams }: Props) {
 
       <section className={a.sec} id="draft">
         <h2 className="big">Draft</h2>
-        <p>{room?.status === "live" ? <>It&apos;s on, at pick {room.current_pick}{room.deadline_at && <>, which runs until {fmtTime(room.deadline_at)}</>}.</> : <>The draft {DRAFT[room?.status ?? "setup"]}.</>} {!drafting && room?.status !== "done" && !config.keepers_final && "Keepers have to be final first."}</p>
+        <p>{room?.status === "live" ? room.current_pick ? <>It&apos;s on, at pick {room.current_pick}{room.deadline_at && <>, which runs until {fmtTime(room.deadline_at)}</>}. If time runs out, the next team is up.</> : <>Everyone has had a turn. It ends when the missed picks are in. Pickups stay closed until then.</> : <>The draft {DRAFT[room?.status ?? "setup"]}.</>} {!drafting && room?.status !== "done" && !config.keepers_final && "Keepers have to be final first."}</p>
+        {drafting && missed.length > 0 && <p><b>Missed picks: {list(missed.map((b) => `${b.pick} (${names.get(b.franchise_id)})`))}.</b> They can make them at any time while the draft is on, or you can do it for them under <a href="#fix">Fix something</a>.</p>}
         <Link href="/draft-room" className={a.link}>Open the draft room</Link>
         <form action={runDraft} className={a.form}>
           {(!room || room.status === "setup") && <><label className={a.short}>Hours per pick<input name="hours" type="number" min="0.1" step="any" defaultValue={room?.hours_per_pick ?? 12} /></label><Go name="op" value="start" className={a.go}>Start the draft</Go></>}
-          {room?.status === "live" && <><Go name="op" value="pause" className={a.go}>Pause</Go><Go name="op" value="skip" className={a.plain}>Skip this pick</Go></>}
+          {room?.status === "live" && <><Go name="op" value="pause" className={a.go}>Pause</Go>{room.current_pick && <Go name="op" value="skip" className={a.plain}>Go to the next team</Go>}</>}
           {room?.status === "paused" && <Go name="op" value="resume" className={a.go}>Resume</Go>}
           {/* Once the season is on, taking back a pick would drop a player and close pickups for everyone. */}
           {room && room.status !== "setup" && !(room.status === "done" && begun) && <Go name="op" value="undo" className={a.plain}>Undo the last pick</Go>}
         </form>
+        {room?.status === "live" && !room.current_pick && (
+          <details className={a.more}><summary>End the draft without them</summary><p>The teams with missed picks lose them, and pickups open again.</p><form action={runDraft}><Go name="op" value="finish" className={a.plain}>Yes, end the draft</Go></form></details>
+        )}
       </section>
 
       <section className={a.sec} id="schedule">
@@ -145,7 +152,7 @@ export default async function LeagueAdmin({ searchParams }: Props) {
 
       <section className={a.sec} id="fix">
         <h2 className="big">Fix something</h2>
-        <p>Find a player to move him, fix a past lineup, add a position{room?.status === "live" && ", or draft him for the team on the clock"}. Every fix goes in the league log.</p>
+        <p>Find a player to move him, fix a past lineup, add a position{room?.status === "live" && ", or draft him for a team that's up or missed its pick"}. Every fix goes in the league log.</p>
         <form action="/admin/league#fix" className={a.form} role="search"><label>Player<input name="q" type="search" defaultValue={sp.q} autoComplete="off" /></label><Go className={a.go}>Find</Go></form>
         {found.length > 0 && (
           <ul className={a.rows}>
@@ -156,7 +163,9 @@ export default async function LeagueAdmin({ searchParams }: Props) {
                   <h3><Link href={playerHref(p.id, p.name)} prefetch={false}>{p.name}</Link></h3>
                   <p>{p.team ?? "No team"} {posLabel(p).replaceAll(",", "/")}{p.level > 1 && ", minors"}{p.on_il && ", injured"}. {own ? names.get(own) : "Free agent"}.</p>
                   <div className={a.jobs}>
-                    {room?.status === "live" && !own && <form action={draftForTeam}><input type="hidden" name="player" value={p.id} /><Go className={a.go}>Draft him with pick {room.current_pick}</Go></form>}
+                    {can.length > 0 && !own && <form action={draftForTeam} className={a.inline}><input type="hidden" name="player" value={p.id} />
+                      {can.length === 1 ? <input type="hidden" name="pick" value={can[0].pick} /> : <select name="pick" aria-label="Which pick" defaultValue="" required><option value="" disabled>Which pick</option>{can.map((b) => <option key={b.pick} value={b.pick}>{b.pick}, {names.get(b.franchise_id)}</option>)}</select>}
+                      <Go className={a.go}>{can.length === 1 ? `Draft him with pick ${can[0].pick}` : "Draft him"}</Go></form>}
                     <details className={a.more}><summary>Move him</summary>
                       <form action={forceMove} className={a.form}><input type="hidden" name="player" value={p.id} />
                         <label>To<select name="team" defaultValue="" required><option value="" disabled>Choose</option>{own && <option value="0">Free agents</option>}{teams.filter((t) => t.id !== own).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>

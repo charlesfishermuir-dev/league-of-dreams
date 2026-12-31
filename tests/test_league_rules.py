@@ -103,7 +103,7 @@ class Rules(unittest.TestCase):
         self.refuse("permission denied", None, "select drop_player(2, %s)", self.a[0])
 
     def test_no_back_doors(self):
-        for fn in ("_leave_team(%s, 2, '2027-04-13')", "_join_team(%s, 5, '2027-04-13', 'x')", "_make_pick(%s, null)", "_publish()", "draft_tick()"):
+        for fn in ("_leave_team(%s, 2, '2027-04-13')", "_join_team(%s, 5, '2027-04-13', 'x')", "_make_pick(1, %s, null)", "_publish()", "draft_tick()"):
             self.refuse("permission denied", "a@x.co", f"select {fn}", *([self.a[0]] if "%s" in fn else []))
         for table in ("league_config", "roster_spots", "lineup_spots", "players", "own_matchups", "pick_assets"):
             self.as_("a@x.co", f"delete from {table}")
@@ -402,29 +402,70 @@ class Rules(unittest.TestCase):
         self.refuse("already on a team", "a@x.co", "select draft_player(2, %s)", self.a[0])
         self.as_("a@x.co", "select draft_player(2, %s)", self.free[0])
         self.assertEqual(on_clock(), (2, 5))
-        # Team 5's time runs out: the first player in its queue who is still available is taken.
+        # Team 5's time runs out: nobody is picked for them, even with a queue, and the next team is up on a fresh clock.
         self.as_("b@x.co", "select save_queue(5, %s)", self.free[1:3])
-        self.q("insert into draft_queue values (5, %s, 0)", self.free[0])
         self.clock("2027-02-07 20:59")
         self.q("select draft_tick()")
         self.assertEqual(on_clock()[0], 2)
         self.clock("2027-02-07 21:00")
         self.q("select draft_tick()")
         self.assertEqual(on_clock(), (3, 2))
+        self.assertIsNone(self.one("select player_id from draft_picks where year = 2027 and pick = 2"))
+        due = lambda: str(self.one("select deadline_at at time zone 'America/Chicago' from draft_room"))
+        self.assertEqual(due(), "2027-02-08 18:00:00")
+        # They pick late, while someone else is on the clock, which doesn't move that team's clock.
+        self.clock("2027-02-08 10:00")
+        self.refuse("isn't your pick", "z@x.co", "select draft_player(1, %s)", self.free[1])
+        self.as_("b@x.co", "select draft_player(5, %s)", self.free[1])
+        self.assertEqual((on_clock(), due()), ((3, 2), "2027-02-08 18:00:00"))
         self.assertEqual(self.one("select player_id from draft_picks where year = 2027 and pick = 2"), self.free[1])
-        # An empty queue just waits, and the commissioner can undo, skip or pick for a team.
-        self.clock("2027-02-09 21:00")
-        self.q("select draft_tick()")
-        self.assertEqual(on_clock()[0], 3)
+        self.refuse("isn't your pick", "b@x.co", "select draft_player(5, %s)", self.free[2])
+        # Undo takes back the latest one made. It was late, so it's missed again and the clock stays where it is.
         self.as_("boss@test.local", "select run_draft('undo')")
-        self.assertEqual(on_clock()[0], 2)
+        self.assertEqual((on_clock(), due()), ((3, 2), "2027-02-08 18:00:00"))
         self.assertIsNone(self.one("select franchise_id from roster_spots where player_id = %s", self.free[1]))
-        self.as_("boss@test.local", "select run_draft('skip')")
-        self.as_("boss@test.local", "select draft_for_team(%s)", self.free[2])
-        self.assertEqual(on_clock()[0], 4)
-        for n in range(4, 61):
+        self.as_("boss@test.local", "select draft_for_team(%s, p_pick => 2)", self.free[1])
+        self.refuse("can't be made", "boss@test.local", "select draft_for_team(%s, p_pick => 2)", self.free[2])
+        self.refuse("can't be made", "boss@test.local", "select draft_for_team(%s, p_pick => 9)", self.free[2])
+
+    def test_missed_picks(self):
+        self.ready_to_draft()
+        room = lambda: self.q("select current_pick, status from draft_room")[0]
+        made = lambda: [r[0] for r in self.q("select pick from draft_picks where year = 2027 and player_id is not null order by pick")]
+        self.q("update draft_picks set franchise_id = case when pick in (1, 2, 4) then 2 when pick in (3, 60) then 5 else 1 end where year = 2027")
+        for day in (8, 9, 10):
+            self.clock(f"2027-02-{day:02} 21:00")
+            self.q("select draft_tick()")
+            self.q("select draft_tick()")  # running again the same minute changes nothing
+        self.assertEqual(room(), (4, "live"))
+        # On the clock with two missed: the pick on the clock is made first, then the oldest missed.
+        self.as_("boss@test.local", "select run_draft('pause')")
+        self.refuse("isn't running", "a@x.co", "select draft_player(2, %s)", self.free[0])
+        self.as_("boss@test.local", "select run_draft('resume')")
+        for n, want in enumerate(([4], [1, 4], [1, 2, 4])):
+            self.as_("a@x.co", "select draft_player(2, %s)", self.free[n])
+            self.assertEqual(made(), want)
+        self.refuse("isn't your pick", "a@x.co", "select draft_player(2, %s)", self.free[3])
+        self.refuse("can't do that", "boss@test.local", "select run_draft('finish')")
+        for _ in range(5, 61):
             self.as_("boss@test.local", "select run_draft('skip')")
-        self.assertEqual(self.one("select status from draft_room"), "done")
+        # Everyone has had a turn: it stays open for the missed picks, with no clock.
+        self.assertEqual(room(), (None, "live"))
+        self.q("select draft_tick()")
+        self.refuse("can't do that", "boss@test.local", "select run_draft('skip')")
+        self.refuse("closed during the draft", "a@x.co", "select claim_player(2, %s)", self.free[4])
+        self.clock("2027-02-11 10:00")
+        self.as_("b@x.co", "select draft_player(5, %s)", self.free[3])
+        self.assertEqual((made(), room()), ([1, 2, 3, 4], (None, "live")))
+        self.as_("boss@test.local", "select run_draft('finish')")
+        self.assertEqual(room(), (None, "done"))
+        self.refuse("isn't running", "b@x.co", "select draft_player(5, %s)", self.free[4])
+        # Undoing after the end opens it again, and it ends by itself when the last pick comes in.
+        self.as_("boss@test.local", "select run_draft('undo')")
+        self.assertEqual((made(), room()), ([1, 2, 4], (None, "live")))
+        self.q("update draft_picks set player = 'x' where year = 2027 and player is null and pick <> 3")
+        self.as_("b@x.co", "select draft_player(5, %s)", self.free[3])
+        self.assertEqual(room(), (None, "done"))
 
     def test_draft_clock_sleeps_at_night(self):
         end = lambda s, h=12: str(self.one("select _pick_deadline(%s::timestamp at time zone 'America/Chicago', %s) at time zone 'America/Chicago'", s, h))

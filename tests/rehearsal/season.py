@@ -186,22 +186,25 @@ def main() -> int:
         if full:
             L.must_refuse("the limit is 26", mail(owner), "select draft_player(%s, %s)", owner, p)
             how["(with a drop to make room)"] += 1
-        if pick % 7 == 0 and not full:  # asleep at the wheel: the queue picks when time runs out
+        if pick % 7 == 0 and not full:  # asleep at the wheel: the next team is up, and this pick is made late
             q("delete from draft_queue where franchise_id = %s", owner)
-            q("insert into draft_queue values (%s, %s, 1)", owner, drafted[1])  # already taken: must be passed over
-            q("insert into draft_queue values (%s, %s, 2)", owner, p)
+            q("insert into draft_queue values (%s, %s, 1)", owner, p)  # only a list: nobody is picked from it
             L.clock(str(due - timedelta(minutes=1)))
             q("select draft_tick()")
-            L.check(room()[0] == pick, f"draft: pick {pick} was made before time ran out")
+            L.check(room()[0] == pick, f"draft: pick {pick} was passed before time ran out")
             L.clock(str(due))
             q("select draft_tick()")
-            how["by the clock"] += 1
-        elif pick % 11 == 0 and not full:  # no queue: the pick waits for the commissioner
+            after = room()
+            L.check(after[0] == pick + 1 and not one("select player_id from draft_picks where year = %s and pick = %s", YEAR, pick), f"draft: pick {pick} should have been passed, with no player")
+            L.as_(mail(owner), "select draft_player(%s, %s)", owner, p)
+            L.check(room() == after, f"draft: making pick {pick} late moved the clock")
+            how["late, after time ran out"] += 1
+        elif pick % 11 == 0 and not full:  # missed, then made by the commissioner
             q("delete from draft_queue where franchise_id = %s", owner)
             L.clock(str(due + timedelta(hours=1)))
             q("select draft_tick()")
-            L.check(room()[0] == pick, f"draft: pick {pick} went by without a player")
-            L.as_(BOSS, "select draft_for_team(%s)", p)
+            L.check(room()[0] == pick + 1, f"draft: pick {pick} wasn't passed")
+            L.as_(BOSS, "select draft_for_team(%s, p_pick => %s)", p, pick)
             how["by the commissioner"] += 1
         else:
             L.clock(str(datetime.fromisoformat(L.now) + timedelta(minutes=47)))

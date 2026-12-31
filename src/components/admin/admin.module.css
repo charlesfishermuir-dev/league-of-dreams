@@ -57,6 +57,7 @@
 .person > span { min-width: 0; overflow-wrap: anywhere; font-size: 17px; }
 .inline { display: flex; gap: 6px; }
 .inline input { flex: 1; min-width: 0; height: 50px; background: #fff; color: #111316; border: 0; padding: 0 12px; font-size: 17px; font-weight: 700; }
+.inline select { min-width: 0; height: 50px; background: #fff; color: #111316; border: 0; padding: 0 12px; font-size: 17px; font-weight: 700; }
 .inline input::placeholder { color: #5b636d; font-weight: 500; }
 
 .more summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; list-style: none; }

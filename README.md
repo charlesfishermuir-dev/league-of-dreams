@@ -153,7 +153,8 @@ switching: draft picks appear on the public draft page as they're made.
 - `.github/workflows/scoring.yml` runs `scripts/live.py`. While games are on it stays running and rescores every minute.
 - Official scoring changes count for 7 days after a game. Once a playoff round is set, earlier results stand.
 - Position eligibility: 20 games last season or 10 this season; pitchers 5 or 3 (starts for SP, relief for RP). The commissioner can add positions.
-- When a drafter's time runs out, the top available player in their queue is taken. With an empty queue the pick waits for them or the commissioner.
+- When a drafter's time runs out, the next team is up (`0020_missed_picks.sql`). Nobody is picked for anyone; a queue is only the manager's own list. The team that missed can
+  still make its pick at any time while the draft is on. After the last turn the draft stays open for missed picks until they're in or the commissioner ends it.
 - Anything the commissioner forces is written in a log every manager can see.
 - For a new season, `league_config.year` has to move on and last season's keepers, draft and schedule settings be reset. There's no button for that yet.
 - After the switch-over, every finished trade, pickup and drop posts itself in the chat's #moves channel (`0017_chat_moves.sql`). Offers, refusals and vetoes

@@ -10,7 +10,7 @@ import { loadHistory } from "@/lib/history";
 import { findPlayers, fmtTime, loadConfig, loadFranchises, loadOwned, loadPicks, must, pickLabel, posLabel, PLAYER_COLUMNS, type Player } from "@/lib/league";
 import { playerHref } from "@/lib/player-href";
 import { loadRanks, playsAt } from "@/lib/rank-list";
-import { initials, paint, teamLook } from "@/lib/teams";
+import { initials, list as words, paint, teamLook } from "@/lib/teams";
 import { loadTrades, type Trade } from "@/components/trades";
 import { CardBody, Told, Top } from "./card";
 import { Clock } from "./clock";
@@ -196,9 +196,11 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
   const room = rooms[0], list = await search(db, f, new Set(owned.keys()), 50);
   const [cards, queued, mineRanked] = await Promise.all([toCards(list).then(ranked), toCards(rows.map((r) => r.players)).then(ranked), ranked(roster.cards)]), ids = queued.map((p) => p.id);
   const live = room?.status === "live", now = board.find((b) => b.pick === room?.current_pick), mine = live && now?.franchise_id === team, look = teams.look(team);
+  // Missed when time ran out. Those teams can still pick whenever they like.
+  const missed = live ? board.filter((b) => !b.player && b.skipped) : [], owed = missed.filter((b) => b.franchise_id === team), others = missed.filter((b) => b.franchise_id !== team), can = mine || owed.length > 0;
   const next = board.filter((b) => !b.player && !b.skipped && b.pick > (room?.current_pick ?? 0)), until = next.findIndex((b) => b.franchise_id === team), done = board.filter((b) => b.player).slice(-8).reverse();
   const late = !!room?.deadline_at && isPast(room.deadline_at), back = `/draft-room?${new URLSearchParams({ q: f.q, pos: f.pos, sort: f.sort })}`;
-  const title = !room || room.status === "setup" ? `The ${config.year} draft hasn't started` : room.status === "done" ? "The draft is over" : room.status === "paused" ? "The draft is paused" : mine ? "You're on the clock" : `${teams.names.get(now?.franchise_id ?? 0)} are up`;
+  const title = !room || room.status === "setup" ? `The ${config.year} draft hasn't started` : room.status === "done" ? "The draft is over" : room.status === "paused" ? "The draft is paused" : mine ? "You're on the clock" : !now ? (owed.length ? "You still have a pick" : "Waiting on missed picks") : `${teams.names.get(now?.franchise_id ?? 0)} are up`;
   const hidden = ids.map((id) => <input key={id} type="hidden" name="queue" value={id} />);
   return (
     <div className="wide">
@@ -208,10 +210,13 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
       <div>
       <section className={c.clock} style={live && now ? teams.look(now.franchise_id) : undefined} data-live={live || undefined}>
         <h1 className="big">{title}</h1>
-        {live && now && <><p><b>Round {now.round}, pick {now.pick}.</b> {late ? "Time is up. The first available player in their queue gets taken, or the pick waits for them." : room.deadline_at && <>Until {fmtTime(room.deadline_at)}. The clock stops from 10 pm to 7 am.</>}{!mine && until >= 0 && ` You pick ${until === 0 ? "next" : `after ${until} more`}.`}</p>
+        {live && now && <><p><b>Round {now.round}, pick {now.pick}.</b> {late ? "Time is up. The next team is up in a moment." : room.deadline_at && <>Until {fmtTime(room.deadline_at)}. The clock stops from 10 pm to 7 am.</>}{!mine && until >= 0 && ` You pick ${until === 0 ? "next" : `after ${until} more`}.`}</p>
           {!late && room.deadline_at && <b className="big"><Clock until={room.deadline_at} /></b>}</>}
-        {!live && <p>{room?.status === "done" ? <Link href={`/draft/${config.year}`}>See the full board</Link> : "You can line up your queue now. If your time runs out, the first available player in it is picked for you."}</p>}
+        {!live && <p>{room?.status === "done" ? <Link href={`/draft/${config.year}`}>See the full board</Link> : "You can line up your queue now. If your time runs out, the next team goes, and you can still make your pick later."}</p>}
+        {live && !now && <p>Everyone has had a turn. The draft ends when the missed picks are in.</p>}
       </section>
+      {owed.length > 0 && <p className={c.owed} style={look}><b>You missed {owed.length === 1 ? `pick ${owed[0].pick}` : `picks ${words(owed.map((b) => String(b.pick)))}`}.</b> You can still make {owed.length === 1 ? "it" : "them"} at any time.{mine && now && ` Your next player counts as pick ${now.pick}, so the draft keeps moving.`}</p>}
+      {others.length > 0 && <p className={c.late}>Missed picks still to come: {words(others.map((b) => `${b.pick} (${teams.names.get(b.franchise_id)})`))}.</p>}
       {next.length > 0 && (
         <ol className={c.next} aria-label="Next picks">{next.slice(0, 12).map((b) => <li key={b.pick} style={teams.look(b.franchise_id)} data-me={b.franchise_id === team || undefined}><span>{b.pick}</span><b>{b.franchise_id === team ? "You" : teams.names.get(b.franchise_id)}</b></li>)}</ol>
       )}
@@ -220,7 +225,7 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
       <div>
       <section>
         <div className={c.bar}><h2 className="big">My queue</h2></div>
-        <p className={c.small}>{queued.length ? "Only you can see this. The first one still available is picked if your time runs out." : "Empty. Add players from the list below. Only you can see it."}</p>
+        <p className={c.small}>{queued.length ? "Only you can see this. It's your own list, and nobody is ever picked for you." : "Empty. Add players from the list below. Only you can see it."}</p>
         <form action={change} style={look}>
           {hidden}<input type="hidden" name="back" value={back} />
           <ol className={c.list}>
@@ -234,7 +239,7 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
         </form>
       </section>
       <Finder path="/draft-room" f={f} />
-      <Picker key={back} items={cards.map((p) => ({ ...p, owner: null }))} look={look} year={year} roster={{ ...roster, cards: mineRanked }} send={mine ? draft : null} word={mine ? "Draft" : "Queue"} verb="Draft" field="player" closed="" queue={{ ids, change, back }} />
+      <Picker key={back} items={cards.map((p) => ({ ...p, owner: null }))} look={look} year={year} roster={{ ...roster, cards: mineRanked }} send={can ? draft : null} word={can ? "Draft" : "Queue"} verb="Draft" field="player" closed="" queue={{ ids, change, back }} />
       {done.length > 0 && (
         <section>
           <div className={c.bar}><h2 className="big">Latest picks</h2><Link href={`/draft/${config.year}`} className={c.link}>Full board</Link></div>

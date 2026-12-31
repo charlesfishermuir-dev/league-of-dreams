@@ -65,7 +65,7 @@ export async function runDraft(f: FormData) {
 }
 
 export async function draftForTeam(f: FormData) {
-  await run("draft_for_team", { p_player: num(f, "player") }, "Pick made.");
+  await run("draft_for_team", { p_player: num(f, "player"), p_pick: num(f, "pick") }, "Pick made.");
 }
 
 export async function forceMove(f: FormData) {

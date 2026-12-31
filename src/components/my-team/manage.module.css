@@ -117,6 +117,9 @@ button.chip:focus-visible { outline: none; }
 .clock p { font-size: 17px; line-height: 1.45; max-width: 46em; }
 .clock a { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .clock > b { grid-area: 1 / 2 / 3 / 3; font-size: clamp(56px, 9vw, 130px); font-variant-numeric: tabular-nums; }
+.owed { background: var(--c); color: var(--i); border-top: 3px solid #111316; }
+.late { background: #24282d; }
+.owed, .late { font-size: 17px; line-height: 1.4; padding: 13px clamp(16px, 3vw, 44px); }
 .next { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: thin; padding-top: 3px; }
 .next li { flex: 1 0 132px; background: var(--c); color: var(--i); padding: 8px 12px 10px; line-height: 1.2; }
 .next span { display: block; font-size: 14px; }
