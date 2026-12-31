@@ -93,6 +93,8 @@
 .log li { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 0 16px; font-size: 17px; }
 .log time { color: var(--color-mute); }
 
+.points { display: grid; gap: 6px; max-width: 46em; margin: 6px 0 12px; padding-left: 20px; list-style: disc; font-size: 17px; line-height: 1.45; }
+
 .top > .go { display: inline-grid; place-items: center; margin-top: 20px; }
 .links { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .top .links { margin-top: 6px; }

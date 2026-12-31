@@ -3,12 +3,12 @@ import a from "@/components/admin/admin.module.css";
 import { Go } from "@/components/admin/go";
 import { Told } from "@/components/my-team/card";
 import { loadTrades, type Trade } from "@/components/trades";
-import { findPlayers, fmtDate, fmtTime, loadConfig, loadFranchises, loadOwned, must, pickLabel, posLabel, SLOTS, today } from "@/lib/league";
+import { addDays, findPlayers, fmtDate, fmtTime, loadConfig, loadFranchises, loadOwned, must, pickLabel, posLabel, SLOTS, today } from "@/lib/league";
 import { fmtUpdated, type SyncStatus } from "@/lib/live";
 import { playerHref } from "@/lib/player-href";
 import { requireAdmin } from "@/lib/supabase-server";
 import { list, paint, teamLook } from "@/lib/teams";
-import { createSeason, decideTrade, draftForTeam, finalizeKeepers, forceMove, forceSlot, goLive, runDraft, saveSettings, setManager, setPositions } from "./actions";
+import { createSeason, decideTrade, draftForTeam, finalizeKeepers, forceMove, forceSlot, goLive, runDraft, saveSettings, setManager, setPositions, startNewSeason } from "./actions";
 
 type Props = { searchParams: Promise<{ q?: string; done?: string; error?: string }> };
 
@@ -25,7 +25,7 @@ const DRAFT: Record<string, string> = { setup: "hasn't started", live: "is on", 
 export default async function LeagueAdmin({ searchParams }: Props) {
   const sp = await searchParams, { supabase } = await requireAdmin(), config = await loadConfig(supabase);
   if (!config) return <div className="wide"><div className={a.top}><h1 className="big">Not set up yet</h1><p>The league&apos;s own tables aren&apos;t in the database. Ask Claude to set them up.</p></div></div>;
-  const [teams, managers, trades, saved, rooms, periods, status, owned, log, board] = await Promise.all([
+  const [teams, managers, trades, saved, rooms, periods, status, owned, log, board, won] = await Promise.all([
     loadFranchises(supabase),
     must<{ email: string; franchise_id: number }[]>(supabase.from("team_managers").select("*").order("email")),
     loadTrades(supabase),
@@ -36,6 +36,7 @@ export default async function LeagueAdmin({ searchParams }: Props) {
     loadOwned(supabase),
     must<{ id: number; at: string; action: string; detail: Record<string, unknown> }[]>(supabase.from("league_log").select("*").order("id", { ascending: false }).limit(12)),
     must<{ pick: number; franchise_id: number; skipped: boolean }[]>(supabase.from("draft_picks").select("pick, franchise_id, skipped").eq("year", config.year).is("player", null).order("pick")),
+    must<{ franchise_id: number }[]>(supabase.from("own_standings").select("franchise_id").eq("year", config.year).eq("finish", "champion")),
   ]);
   const names = new Map(teams.map((t) => [t.id, t.name])), look = (id: number) => paint(teamLook(teams.find((t) => t.id === id)?.slug ?? ""));
   const waiting = trades.filter((t) => t.status === "accepted").reverse(), room = rooms[0], drafting = room?.status === "live" || room?.status === "paused";
@@ -43,9 +44,12 @@ export default async function LeagueAdmin({ searchParams }: Props) {
   const found = sp.q ? await findPlayers(supabase, { q: sp.q, limit: 8 }) : [], begun = !!periods[0] && periods[0].start_date <= today(), score = status[0];
   // Every pick that can be made now: the one on the clock, then the ones missed when time ran out.
   const missed = board.filter((b) => b.skipped), can = room?.status === "live" ? [...board.filter((b) => b.pick === room.current_pick), ...missed] : [];
+  // The next season can start once there's a champion and MLB's scoring changes no longer count.
+  const settles = config.live && won[0] && periods.length ? addDays(periods.at(-1)!.end_date, 8) : null, over = !!settles && settles <= today(), next = config.year + 1;
   const each = (l: typeof teams) => list(l.map((t) => t.name));
 
   const checks = [
+    ...(over ? [{ ok: false, label: "New season", yes: "", no: `The ${config.year} season is over. Start ${next} when you're ready.`, go: "#next" }] : []),
     { ok: new Set(owned.values()).size === 12, label: "Rosters", yes: "All 12 teams have their players.", no: "Some teams have no players yet. Ask Claude to copy the rosters over from Fantrax." },
     { ok: !noManager.length, label: "Managers", yes: "Every team has a manager's email.", no: `No email yet for ${each(noManager)}.`, go: "#managers" },
     { ok: periods.length > 0, label: "Schedule", yes: periods[0] && `Opening Day is ${fmtDate(periods[0].start_date)}.`, no: "Not made yet.", go: "#schedule" },
@@ -55,7 +59,7 @@ export default async function LeagueAdmin({ searchParams }: Props) {
     { ok: !!score?.ok, label: "Scoring", yes: `Working. It last ran ${fmtUpdated(score?.last_success)}.`, no: score ? "The last run failed. Ask Claude to look at it." : "It hasn't run yet. Ask Claude to start it." },
     { ok: config.live, label: "Switch over", yes: "This site runs the league.", no: "Fantrax is still the real league. Do this last.", go: "#switch" },
   ].sort((x, y) => Number(x.ok) - Number(y.ok)), left = checks.filter((c) => !c.ok).length;
-  const title = waiting.length ? `${count(waiting.length, "trade")} to approve` : room?.status === "live" ? (room.current_pick ? `Pick ${room.current_pick} is on the clock` : `${count(missed.length, "missed pick")} to come`) : room?.status === "paused" ? "The draft is paused" : left ? `${count(left, "thing")} left to do` : "Everything is running";
+  const title = waiting.length ? `${count(waiting.length, "trade")} to approve` : room?.status === "live" ? (room.current_pick ? `Pick ${room.current_pick} is on the clock` : `${count(missed.length, "missed pick")} to come`) : room?.status === "paused" ? "The draft is paused" : over ? `The ${config.year} season is over` : left ? `${count(left, "thing")} left to do` : "Everything is running";
 
   return (
     <div className="wide">
@@ -192,7 +196,28 @@ export default async function LeagueAdmin({ searchParams }: Props) {
         {sp.q && !found.length && <p>No player matches &quot;{sp.q}&quot;.</p>}
       </section>
 
-      <section className={a.sec} id="switch">
+      {config.live && (
+        <section className={a.sec} id="next">
+          <h2 className="big">Start the {next} season</h2>
+          {!over ? <p>{settles ? <>{names.get(won[0].franchise_id)} won it. Official scoring changes still count for a week, so you can start {next} from {fmtDate(settles)}.</> : <>You can do this after the {config.year} championship is decided.</>}</p> : <>
+            <p>This moves the league on to {next}. Every result, roster, trade and pick from {config.year} stays in the history, and every team keeps its players until keepers are final.</p>
+            <details className={a.more}>
+              <summary>Start {next}</summary>
+              <ul className={a.points}>
+                <li>Keepers, the draft and the schedule start fresh for {next}.</li>
+                <li>Lineups and pickups close until you open them. Trading stays {config.trades_open ? "open" : "closed"}, with no deadline until you set one.</li>
+                <li>Trade offers nobody answered are withdrawn.</li>
+                <li>Teams can trade picks through the {next + 4} draft.</li>
+              </ul>
+              <p><b>There&apos;s no button to go back.</b></p>
+              <form action={startNewSeason} className={a.form}><input type="hidden" name="year" value={next} /><label>Type {next}<input name="confirm" autoComplete="off" inputMode="numeric" required /></label><Go className={a.go}>Start {next}</Go></form>
+            </details>
+          </>}
+        </section>
+      )}
+
+      {/* Fantrax only ever had the seasons before the switch, so there's nothing to go back to after the first one here. */}
+      {(!config.live || config.year === 2027) && <section className={a.sec} id="switch">
         <h2 className="big">{config.live ? "Back to Fantrax" : "Switch over"}</h2>
         <p>{config.live ? "This stops our scoring from updating the public pages and lets Fantrax update them again."
           : "This makes the site the real league. The public pages use our rosters and scoring, and updates from Fantrax stop. The front page moves to the new season two weeks before Opening Day."}</p>
@@ -201,7 +226,7 @@ export default async function LeagueAdmin({ searchParams }: Props) {
           {!config.live && <p><b>Ask Claude first.</b> The practice moves have to be cleared out and a backup taken before you do this.</p>}
           <form action={goLive} className={a.form}><input type="hidden" name="on" value={config.live ? "0" : "1"} /><label>Type SWITCH<input name="confirm" autoComplete="off" required /></label><Go className={a.go}>{config.live ? "Switch back" : "Switch over"}</Go></form>
         </details>
-      </section>
+      </section>}
 
       <section className={a.sec}>
         <h2 className="big">League log</h2>

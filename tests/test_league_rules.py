@@ -9,7 +9,7 @@ import json
 import os
 import re
 import unittest
-from datetime import date
+from datetime import date, timedelta
 
 import psycopg
 
@@ -109,7 +109,7 @@ class Rules(unittest.TestCase):
             self.as_("a@x.co", f"delete from {table}")
             self.assertGreater(self.one(f"select count(*) from {table}") if table != "own_matchups" else 1, 0)
             self.refuse("row-level security", "a@x.co", f"insert into {table} select * from {table} limit 1") if table not in ("own_matchups",) else None
-        for call in ("go_live(true)", "finalize_keepers()", "run_draft('start')", "decide_trade(1, true)", "set_manager('a@x.co', 5)",
+        for call in ("go_live(true)", "start_new_season(2028)", "finalize_keepers()", "run_draft('start')", "decide_trade(1, true)", "set_manager('a@x.co', 5)",
                      "save_league_config('{}')", "force_move(1, 2, 'x')", "create_season('2027-03-24', '2027-07-12')"):
             self.refuse("Only the commissioner", "a@x.co", f"select {call}")
 
@@ -466,6 +466,50 @@ class Rules(unittest.TestCase):
         self.q("update draft_picks set player = 'x' where year = 2027 and player is null and pick <> 3")
         self.as_("b@x.co", "select draft_player(5, %s)", self.free[3])
         self.assertEqual(room(), (None, "done"))
+
+    def test_new_season(self):
+        boss, go = "boss@test.local", "select start_new_season(2028)"
+        self.refuse("Only the commissioner", "a@x.co", go)
+        self.refuse("next season is 2028", boss, "select start_new_season(2029)")
+        self.refuse("isn't running the league", boss, go)
+        self.season()
+        self.q("insert into own_standings (year, franchise_id, place, wins, losses, ties) select 2027, id, id, 0, 0, 0 from franchises where active on conflict do nothing")
+        self.q("update league_config set live = true, keepers_final = true, trade_deadline = '2027-08-01', keeper_deadline = '2027-02-01'")
+        self.refuse("isn't over", boss, go)
+        self.q("update own_standings set finish = 'champion' where year = 2027 and franchise_id = 1")
+        ends = self.one("select max(end_date) from own_periods where year = 2027")
+        self.clock(f"{ends + timedelta(days=7)} 12:00")
+        self.refuse("can still be corrected", boss, go)
+        self.clock(f"{ends + timedelta(days=8)} 12:00")
+        self.q("update league_config set trade_deadline = null")
+        offer = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", self.a[:1], self.b[:1])
+        self.q("update trades set status = 'accepted' where id = %s", offer)
+        self.refuse("trade waiting", boss, go)
+        self.q("update trades set status = 'proposed' where id = %s", offer)
+        self.q("update pick_assets set owner_id = 5 where year = 2028 and round = 1 and origin_id = 2")  # traded earlier: stays traded
+        old = "select md5(string_agg(x, ',' order by x)) from (select m::text x from matchups m union all select (to_jsonb(t) - 'id')::text from team_seasons t union all select o::text from own_matchups o union all select r::text from roster_spots r union all select k::text from keepers k) q"
+        self.q("select _publish()")
+        before = self.one(old)
+        self.as_(boss, go)
+        self.assertEqual(self.one(old), before)
+        self.assertEqual(self.q("select year, live, keepers_final, lineups_open, claims_open, trades_open, trade_deadline, keeper_deadline from league_config")[0], (2028, True, False, False, False, True, None, None))
+        self.assertEqual(self.one("select status from trades where id = %s", offer), "cancelled")
+        self.assertEqual(self.q("select min(year) filter (where year >= 2028), max(year), count(*) filter (where year = 2032 and owner_id = origin_id) from pick_assets")[0], (2028, 2032, 60))
+        self.assertEqual(self.one("select owner_id from pick_assets where year = 2028 and round = 1 and origin_id = 2"), 5)
+        self.refuse("next season is 2029", boss, go)  # a second press does nothing
+        # Scoring keeps running all winter without a schedule, last year's picks are used up, and keepers start again.
+        self.q("select _publish()")
+        self.assertEqual(self.one("select year from seasons where is_current"), 2027)
+        pick = lambda y: [self.one("select id from pick_assets where year = %s and owner_id = 2 order by id limit 1", y)]
+        self.refuse("draft is over", "a@x.co", "select propose_trade(2, 5, '{}', %s, %s, '{}')", self.b[:1], pick(2027))
+        self.as_("a@x.co", "select propose_trade(2, 5, '{}', %s, %s, '{}')", self.b[:1], pick(2032))
+        self.as_("a@x.co", "select save_keepers(2, %s)", self.a[:3])
+        self.assertEqual(self.one("select count(*) from keepers where year = 2028"), 3)
+
+    def test_used_picks_cannot_be_traded(self):
+        self.q("insert into draft_room (year, status) values (2027, 'done') on conflict (year) do update set status = 'done'")
+        mine = self.one("select id from pick_assets where year = 2027 and owner_id = 2 limit 1")
+        self.refuse("2027 draft is over", "a@x.co", "select propose_trade(2, 5, '{}', %s, %s, '{}')", self.b[:1], [mine])
 
     def test_draft_clock_sleeps_at_night(self):
         end = lambda s, h=12: str(self.one("select _pick_deadline(%s::timestamp at time zone 'America/Chicago', %s) at time zone 'America/Chicago'", s, h))

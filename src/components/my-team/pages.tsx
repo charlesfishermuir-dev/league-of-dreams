@@ -98,10 +98,12 @@ const STATUS: Record<string, string> = { proposed: "Waiting for an answer", acce
 
 export async function Trades({ db, team, sp, propose, answer }: Base & { propose: Send; answer: Send }) {
   const rosterOf = async (id: number) => { const r = await loadRosterCards(db, id); return { ...r, cards: await ranked(r.cards) }; };
-  const [config, teams, trades, mine, myPicks, year, ranks] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks()]);
+  const [config, teams, trades, mine, allPicks, year, ranks] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks()]);
   if (!config) return <Missing />;
+  // Picks from a draft that's over are used up.
+  const drafted = await must<{ year: number }[]>(db.from("draft_room").select("year").eq("year", config.year).eq("status", "done")), ahead = (l: typeof allPicks) => l.filter((p) => p.year >= config.year + drafted.length), myPicks = ahead(allPicks);
   const partner = teams.list.find((t) => String(t.id) === sp.with && t.id !== team);
-  const [theirs, theirPicks] = partner ? await Promise.all([rosterOf(partner.id), loadPicks(db, partner.id)]) : [null, []];
+  const [theirs, theirPicks] = partner ? await Promise.all([rosterOf(partner.id), loadPicks(db, partner.id).then(ahead)]) : [null, []];
   const own = trades.filter((t) => t.proposer_id === team || t.partner_id === team), open = own.filter((t) => ["proposed", "accepted"].includes(t.status)), past = own.filter((t) => !open.includes(t)).slice(0, 15);
   const asked = open.filter((t) => t.partner_id === team && t.status === "proposed"), late = !!config.trade_deadline && isPast(config.trade_deadline), can = config.trades_open && !late;
   const side = (id: number, roster: typeof mine, picks: typeof myPicks) => ({ name: teams.names.get(id) ?? "", look: teams.look(id), roster, picks: picks.map((p) => ({ id: p.id, label: pickLabel(p, teams.names) })) });

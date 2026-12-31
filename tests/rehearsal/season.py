@@ -347,6 +347,38 @@ def main() -> int:
     print("public standings, seeds and champion the same:", table == real["standings"])
     L.check(one(other_years, YEAR) == history, "another season's results changed")
     print("other seasons untouched:", one(other_years, YEAR) == history)
+
+    # ---------- the winter after: on to the next season ----------
+    nxt, last = YEAR + 1, one("select max(end_date) from own_periods where year = %s", YEAR)
+    for t in ("draft_picks", "draft_order", "draft_lotteries", "lottery_schedule", "drafts"):  # the real one may have been drawn already
+        q(f"delete from {t} where year = %s", nxt)
+    L.clock(f"{last + timedelta(days=7)} 12:00")
+    L.must_refuse("can still be corrected", BOSS, "select start_new_season(%s)", nxt)
+    L.clock(f"{last + timedelta(days=8)} 12:00")
+    waiting = [r[0] for r in q("select id from trades where status = 'accepted'")]
+    if waiting:
+        L.must_refuse("trade waiting", BOSS, "select start_new_season(%s)", nxt)
+    for t in waiting:
+        L.as_(BOSS, "select decide_trade(%s, false)", t)
+    kept = "select md5(string_agg(x, ',' order by x)) from (select m::text x from matchups m union all select (to_jsonb(t) - 'id')::text from team_seasons t union all select d::text from draft_picks d where year <= %s union all select r::text from roster_spots r) q"
+    before = one(kept, YEAR)
+    L.as_(BOSS, "select start_new_season(%s)", nxt)
+    L.check(one(kept, YEAR) == before, "new season: something from the finished one changed")
+    live.score(L.c, nxt, last + timedelta(days=9))
+    L.as_(BOSS, "select run_lottery_now(%s)", nxt)
+    board = q("select count(*), count(*) filter (where d.franchise_id = a.owner_id) from draft_picks d join pick_assets a on a.year = d.year and a.round = d.round and a.origin_id = d.origin_franchise_id where d.year = %s", nxt)[0]
+    L.check(board == (60, 60), f"new season: the draft board shows {board} picks with the right owner")
+    for t in teams:
+        L.as_(mail(t), "select save_keepers(%s, %s)", t, [r[0] for r in q("select player_id from roster_spots where franchise_id = %s order by 1 limit 21", t)])
+    L.as_(BOSS, "select finalize_keepers()")
+    L.as_(BOSS, "select run_draft('start', 12)")
+    up = one("select franchise_id from draft_picks where year = %s and pick = 1", nxt)
+    L.as_(mail(up), "select draft_player(%s, %s)", up, one("select id from players p where level = 1 and team_id is not null and not exists (select 1 from roster_spots r where r.player_id = p.id) limit 1"))
+    L.as_(BOSS, "select create_season(%s, %s)", f"{nxt}-03-24", f"{nxt}-07-12")
+    live.score(L.c, nxt, date(nxt, 1, 5))
+    L.check(one("select year from seasons where is_current") == YEAR and one(other_years, YEAR) == history, "new season: the public pages moved too early")
+    print(f"on to {nxt}: lottery, keepers, first pick and schedule all fine")
+
     print(f"\nplayed somewhere on Fantrax that our rules don't allow: {len(not_eligible)} lineup spots,", dict(Counter((n, s) for n, s, _ in not_eligible)))
     kinds = Counter((what, why) for _, what, why in L.refused)
     print(f"\nrefused: {len(L.refused)}")

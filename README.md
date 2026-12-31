@@ -156,7 +156,9 @@ switching: draft picks appear on the public draft page as they're made.
 - When a drafter's time runs out, the next team is up (`0020_missed_picks.sql`). Nobody is picked for anyone; a queue is only the manager's own list. The team that missed can
   still make its pick at any time while the draft is on. After the last turn the draft stays open for missed picks until they're in or the commissioner ends it.
 - Anything the commissioner forces is written in a log every manager can see.
-- For a new season, `league_config.year` has to move on and last season's keepers, draft and schedule settings be reset. There's no button for that yet.
+- **Start the next season** on Run the league (`0021_new_season.sql`) moves `league_config.year` on. It works from eight days after the championship week. Everything is kept by year,
+  so the finished season isn't touched. It can be pressed before or after the lottery. The public pages stay on the finished season until two weeks before the new Opening Day.
+  The Draft pages' results for the finished season are separate: run `scripts/draft_values.py`.
 - After the switch-over, every finished trade, pickup and drop posts itself in the chat's #moves channel (`0017_chat_moves.sql`). Offers, refusals and vetoes
   never do. Only trades add to the unread number. Archiving the channel turns the posts off. The database change has to go in before the site that shows it.
 - Every weekly matchup has its own chat under the score and in Chat (`0018_chat_threads.sql`). It's made when someone first posts, every manager can read

@@ -55,6 +55,12 @@ export async function createSeason(f: FormData) {
   await run("create_season", { p_opening: text(f, "opening"), p_break_monday: text(f, "break") }, "Schedule created.");
 }
 
+export async function startNewSeason(f: FormData) {
+  const year = text(f, "year");
+  confirmed(f, year);
+  await run("start_new_season", { p_year: Number(year) }, `Welcome to ${year}. The checklist shows what's next.`);
+}
+
 export async function finalizeKeepers(f: FormData) {
   confirmed(f, "FINAL");
   await run("finalize_keepers", {}, "Keepers are final. Everyone else is a free agent.");

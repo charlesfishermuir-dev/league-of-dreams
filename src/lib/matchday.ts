@@ -24,8 +24,10 @@ export const FILED = process.env.REHEARSAL_MLB ? 0 : 2026;
 type Saved = { names: Record<string, string>; both: number[]; weeks: Record<string, Record<string, Record<string, [number, string, (Raw | 0)?, Raw?][]>>> };
 const saved = cache(async (): Promise<Saved> => JSON.parse(await readFile(path.join(process.cwd(), "data", `lineups_${FILED}.json`), "utf8")));
 
-/** Can we show who played for this season's matchups? */
-export const hasLineups = (year: number, config: Config | null) => year === FILED || (!!config?.live && config.year === year);
+/** The first season run on this site. */
+const OURS = FILED ? FILED + 1 : 2026;
+/** Can we show who played for this season's matchups? Every season run here keeps its lineups, also after the league has moved on. */
+export const hasLineups = (year: number, config: Config | null) => year === FILED || (!!config?.live && year >= OURS && year <= config.year);
 
 const NONE: Record<string, never> = {};
 const toLine = (bat: Raw | null, pit: Raw | null): Line => ({
