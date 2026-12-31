@@ -8,10 +8,11 @@ type Who = { me: string; team: number; admin: boolean; channels: Channel[] };
 const Panel = dynamic(() => import("./thread-panel"), { ssr: false });
 
 /**
- * The matchup's own chat, under its score. The page around it is public, so this asks the database who is looking,
- * and shows nothing at all to anyone who isn't a manager. Visitors never even load the chat's code.
+ * The chat inside another page: a matchup's own thread under its score, or the draft channel when no game is given.
+ * A matchup's page is public, so this asks the database who is looking, and shows nothing at all to anyone who isn't
+ * a manager. Visitors never even load the chat's code.
  */
-export function Thread({ game, people }: { game: Channel; people: Person[] }) {
+export function Thread({ game, people }: { game?: Channel; people: Person[] }) {
   const [who, setWho] = useState<Who | null>(null);
   useEffect(() => {
     if (!/(^|;\s*)sb-[^=]+-auth-token/.test(document.cookie)) return;

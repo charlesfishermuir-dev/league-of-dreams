@@ -164,3 +164,13 @@ button.chip:focus-visible { outline: none; }
   .clock { grid-template-columns: 1fr; }
   .clock > b { grid-area: auto; }
 }
+
+/* The draft room: on a wide screen the chat has the right side to itself, otherwise it sits under the pick order. */
+.room { display: grid; grid-template-columns: minmax(0, 1fr); }
+.chat { min-height: 60px; }
+@media (min-width: 1200px) {
+  .room { grid-template: auto 1fr / minmax(0, 1fr) 390px; }
+  .chat { grid-area: 1 / 2 / 3 / 3; }
+  .room .clock h1 { grid-column: 1 / -1; font-size: clamp(64px, 6vw, 96px); }
+  .room .clock > b { grid-area: 2 / 2; font-size: clamp(64px, 6vw, 110px); line-height: .9; }
+}

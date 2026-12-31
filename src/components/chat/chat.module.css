@@ -30,13 +30,22 @@ body:has(.app) :global(.site-foot) { display: none; }
 .panel > header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 60px; padding: 8px 20px; background: #1a1d21; }
 .panel > header h2 { font-size: 32px; line-height: 1; }
 .panel > header p { flex: 1; color: var(--color-mute); font-size: 15px; }
-.panel > header a { display: grid; place-items: center; min-height: 44px; padding: 0 14px; background: #24282d; font-weight: 700; }
-.panel > header a:hover { background: #323840; }
+.panel > header a, .panel > header button { display: grid; place-items: center; min-height: 44px; padding: 0 14px; background: #24282d; font-weight: 700; }
+.panel > header p b { color: #fff; }
+.panel > header a:hover, .panel > header button:hover { background: #323840; }
 .panel .scroll { flex: none; max-height: min(440px, 55dvh); overscroll-behavior: auto; }
 .panel .start { padding: 18px 20px 10px; }
 .panel .start:not(:only-child) { display: none; }
 .panel .start h2 { display: none; }
 .panel .start p { margin: 0; }
+.beside { margin: 0; }
+.beside > header h2 { font-size: 30px; }
+/* In the draft room, a column of its own that stays in view while the page scrolls. It fits under the headers, so the message box shows from the start. */
+@media (min-width: 1200px) {
+  .beside { position: sticky; top: 65px; display: flex; flex-direction: column; height: max(420px, calc(100dvh - 191px)); max-height: 820px; border-left: 1px solid var(--color-line); }
+  .beside .room { flex: 1; }
+  .beside .scroll { flex: 1; max-height: none; overscroll-behavior: contain; }
+}
 
 .room { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .top { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--color-line); }
@@ -235,7 +244,7 @@ body:has(.app) :global(.site-foot) { display: none; }
   .top .back { display: block; }
   .top button, .top a { padding: 0 11px; font-size: 15px; }
   .panel > header { padding: 8px 12px; }
-  .panel > header p { order: 1; flex-basis: 100%; }
+  .panel:not(.beside) > header p { order: 1; flex-basis: 100%; }
   .panel > header a { margin-left: auto; }
   .panel .start { padding-left: 12px; padding-right: 12px; }
   .top h2 { font-size: 23px; }

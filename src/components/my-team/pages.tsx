@@ -1,9 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Image from "next/image";
 import Link from "next/link";
+import { Thread } from "@/components/chat/thread";
 import { AutoRefresh } from "@/components/refresh";
 import { loadRosterCards, ranked, rankedToKeep, statYear, toCards } from "@/lib/cards";
+import { chatPeople } from "@/lib/chat/people";
 import { fit } from "@/lib/fit";
+import { loadHistory } from "@/lib/history";
 import { findPlayers, fmtTime, loadConfig, loadFranchises, loadOwned, loadPicks, must, pickLabel, posLabel, PLAYER_COLUMNS, type Player } from "@/lib/league";
 import { playerHref } from "@/lib/player-href";
 import { loadRanks, playsAt } from "@/lib/rank-list";
@@ -183,7 +186,7 @@ type Room = { year: number; status: string; current_pick: number | null; deadlin
 type Board = { pick: number; round: number; player: string | null; player_id: number | null; skipped: boolean; franchise_id: number };
 
 export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & { draft: Send; queue: Send }) {
-  const f = find(sp), [config, teams, owned, roster, year] = await Promise.all([loadConfig(db), teamsOf(db), loadOwned(db), loadRosterCards(db, team), statYear()]);
+  const f = find(sp), [config, teams, owned, roster, year, h] = await Promise.all([loadConfig(db), teamsOf(db), loadOwned(db), loadRosterCards(db, team), statYear(), loadHistory()]);
   if (!config) return <Missing />;
   const [rooms, board, rows] = await Promise.all([
     must<Room[]>(db.from("draft_room").select("*").eq("year", config.year)),
@@ -201,6 +204,8 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
     <div className="wide">
       <AutoRefresh seconds={20} />
       <Told sp={sp} />
+      <div className={c.room}>
+      <div>
       <section className={c.clock} style={live && now ? teams.look(now.franchise_id) : undefined} data-live={live || undefined}>
         <h1 className="big">{title}</h1>
         {live && now && <><p><b>Round {now.round}, pick {now.pick}.</b> {late ? "Time is up. The first available player in their queue gets taken, or the pick waits for them." : room.deadline_at && <>Until {fmtTime(room.deadline_at)}. The clock stops from 10 pm to 7 am.</>}{!mine && until >= 0 && ` You pick ${until === 0 ? "next" : `after ${until} more`}.`}</p>
@@ -210,6 +215,9 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
       {next.length > 0 && (
         <ol className={c.next} aria-label="Next picks">{next.slice(0, 12).map((b) => <li key={b.pick} style={teams.look(b.franchise_id)} data-me={b.franchise_id === team || undefined}><span>{b.pick}</span><b>{b.franchise_id === team ? "You" : teams.names.get(b.franchise_id)}</b></li>)}</ol>
       )}
+      </div>
+      <div className={c.chat}><Thread people={chatPeople(h)} /></div>
+      <div>
       <section>
         <div className={c.bar}><h2 className="big">My queue</h2></div>
         <p className={c.small}>{queued.length ? "Only you can see this. The first one still available is picked if your time runs out." : "Empty. Add players from the list below. Only you can see it."}</p>
@@ -233,6 +241,8 @@ export async function DraftRoom({ db, team, sp, draft, queue: change }: Base & {
           <ol className={c.done}>{done.map((b) => <li key={b.pick} style={teams.look(b.franchise_id)}><span>{b.pick}</span>{b.player_id ? <Link href={playerHref(b.player_id, b.player!)} prefetch={false}>{b.player}</Link> : <b>{b.player}</b>}<small>{teams.names.get(b.franchise_id)}</small></li>)}</ol>
         </section>
       )}
+      </div>
+      </div>
     </div>
   );
 }

@@ -160,6 +160,8 @@ switching: draft picks appear on the public draft page as they're made.
   never do. Only trades add to the unread number. Archiving the channel turns the posts off. The database change has to go in before the site that shows it.
 - Every weekly matchup has its own chat under the score and in Chat (`0018_chat_threads.sql`). It's made when someone first posts, every manager can read
   and post in all of them, and it stays after the week ends. Your own matchup's thread, and any you've posted in, add to your unread number.
+- The draft room shows the #draft channel beside the picks, or folded under the pick order on a phone. If it's renamed, the first channel with "draft" in its
+  name is used, then the first open one.
 - Any manager can post a poll in the chat (`0019_chat_polls.sql`): one say per team, everyone sees who picked what, and it can't be changed once posted.
   It closes at the time chosen, or when its author or the commissioner closes it.
 
