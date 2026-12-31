@@ -7,7 +7,7 @@ import { MatchupBar } from "@/components/matchup";
 import { fit } from "@/lib/fit";
 import { fmtPct, fmtRecord, headToHead, INF_SPOT_YEAR, loadHistory, managerTotals, SHORT_SEASON, type History, type TeamSeason } from "@/lib/history";
 import {
-  bestSeasons, blowouts, fewestWins, isLast, longestRun, longestWait, most, pctOf, recordSeasons, sweeps, teamWeeks, titleRuns, weekHigh, weekRun, type Mark, type Week,
+  bestSeasons, blowouts, fewestWins, isLast, longestRun, longestWait, most, pctOf, recordSeasons, sweeps, teamWeeks, titleRuns, WEEK_CATS, weekHigh, weekRun, type Mark, type Week,
 } from "@/lib/records";
 import { cap, initials, list, paint, teamLook, word } from "@/lib/teams";
 import c from "./records.module.css";
@@ -16,7 +16,6 @@ export const metadata: Metadata = { title: "Records", description: "The League o
 export const revalidate = 300;
 
 const CATS = ["R", "HR", "RBI", "SB", "AVG", "OPS", "K", "W", "L", "SV", "ERA", "WHIP"];
-const WEEK_CATS: [string, string][] = [["HR", "Home runs"], ["R", "Runs"], ["RBI", "Runs batted in"], ["SB", "Stolen bases"], ["K", "Strikeouts"], ["W", "Pitching wins"], ["SV", "Saves"]];
 const span = (y: number[]) => (y.length > 1 ? `${y[0]} to ${y.at(-1)}` : `${y[0]}`);
 
 export default async function RecordsPage() {

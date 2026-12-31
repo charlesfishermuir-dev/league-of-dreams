@@ -32,6 +32,10 @@ export async function loadPost(slug: string): Promise<NewsPost | null> {
   return (data as NewsPost) ?? null;
 }
 
+/** A saved recap's web address says which week it's for, whatever its headline is changed to. */
+export const recapSlug = (year: number, week: number) => `recap-${year}-week-${week}`;
+export const isRecapOf = (slug: string, year: number, week: number) => new RegExp(`^${recapSlug(year, week)}(-\\d+)?$`).test(slug);
+
 /** First paragraph of a post as plain text, for previews. */
 export function excerpt(body: string, max = 180): string {
   const para = body.split(/\n\s*\n/).find((p) => p.trim() && !p.trim().startsWith("#")) ?? "";

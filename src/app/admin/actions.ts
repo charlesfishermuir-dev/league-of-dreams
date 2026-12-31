@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { recapSlug } from "@/lib/news";
 import { requireAdmin, supabaseForUser } from "@/lib/supabase-server";
 
 // Every action re-checks the commissioner login, and the database checks it
@@ -31,8 +32,9 @@ export async function saveNews(formData: FormData) {
   const { supabase, email } = await requireAdmin();
   const id = Number(formData.get("id")) || null;
   const title = text(formData, "title");
+  const recap = /^(\d{4})-(\d{1,2})$/.exec(text(formData, "recap")); // a new post that began as a week's recap
   const intent = text(formData, "intent"); // 'draft' | 'publish' | 'unpublish'
-  const back = id ? `/admin/news/${id}` : "/admin/news/new";
+  const back = id ? `/admin/news/${id}` : `/admin/news/new${recap ? `?recap=${recap[0]}` : ""}`;
   if (!title) fail(back, "A title is needed.");
 
   const fields: Record<string, unknown> = {
@@ -55,8 +57,8 @@ export async function saveNews(formData: FormData) {
     redirect(`/admin/news/${id}?saved=1`);
   }
 
-  // New post: make a unique web address from the title.
-  let slug = slugify(title);
+  // New post: make a unique web address from the title, or from the week for a recap.
+  let slug = recap ? recapSlug(Number(recap[1]), Number(recap[2])) : slugify(title);
   const { data: taken } = await supabase.from("news").select("slug").like("slug", `${slug}%`);
   if (taken?.some((r) => r.slug === slug)) slug = `${slug}-${(taken?.length ?? 0) + 1}`;
   const { data, error } = await supabase

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import a from "@/components/admin/admin.module.css";
-import { must } from "@/lib/league";
-import { fmtUpdated, type SyncStatus } from "@/lib/live";
+import { must, today } from "@/lib/league";
+import { fmtUpdated, loadCurrentSeason, type SyncStatus } from "@/lib/live";
+import { isRecapOf, recapSlug } from "@/lib/news";
+import { finishedWeeks } from "@/lib/recap";
 import { requireAdmin } from "@/lib/supabase-server";
 
 const count = (n: number, s: string) => `${n} ${s}${n === 1 ? "" : "s"}`;
@@ -25,10 +27,17 @@ export default async function AdminHome() {
     must<SyncStatus[]>(supabase.from("sync_status").select("*").order("dataset")),
   ]);
   const broken = feeds.filter((f) => f.ok === false);
-  const title = trades ? `${count(trades, "trade")} to approve` : broken.length ? "Updates are failing" : drafts ? `${count(drafts, "unfinished post")}` : "Nothing needs you";
+  // The latest finished week, until its recap is saved or ten days have gone by.
+  const { year, periods, matchups } = await loadCurrentSeason(), latest = finishedWeeks(periods, matchups)[0];
+  let recap = false;
+  if (latest?.end_date && (Date.parse(today()) - Date.parse(latest.end_date)) / 864e5 <= 10) {
+    const saved = await must<{ slug: string }[]>(supabase.from("news").select("slug").like("slug", `${recapSlug(year, latest.period)}%`));
+    recap = !saved.some((x) => isRecapOf(x.slug, year, latest.period));
+  }
+  const title = trades ? `${count(trades, "trade")} to approve` : broken.length ? "Updates are failing" : drafts ? `${count(drafts, "unfinished post")}` : recap ? "The weekly recap is ready" : "Nothing needs you";
   const jobs = [
     { href: "/admin/league", label: "Run the league", now: trades ? `${count(trades, "trade")} waiting for you.` : "Managers, keepers, the draft, trades and fixes." },
-    { href: "/admin/news", label: "News", now: posts + drafts ? `${posts} on the site, ${drafts} unfinished.` : "Nothing written yet." },
+    { href: "/admin/news", label: "News", now: recap ? "The weekly recap is ready to read." : posts + drafts ? `${posts} on the site, ${drafts} unfinished.` : "Nothing written yet." },
     { href: "/admin/rules", label: "Rules", now: rules[0] ? `Last changed ${day(rules[0].created_at)}.` : "Not written yet." },
     { href: "/admin/awards", label: "Awards", now: awards ? `${count(awards, "award")} given out.` : "None given out yet." },
     { href: "/admin/lottery", label: "Draft lottery", now: "Odds, and when it's drawn." },

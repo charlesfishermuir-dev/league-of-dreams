@@ -195,6 +195,13 @@ Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scor
 4. To see the site itself that night, build and start it with `NODE_OPTIONS="--require ./tests/rehearsal/then.cjs"`, `REHEARSAL_NOW` and
    `REHEARSAL_MLB`, pointed at a local PostgREST.
 
+### Weekly recaps
+
+When a week's games are all final, Commissioner → News offers a written-up recap (`src/lib/recap.ts`): results, standings, best in each stat, records
+and streaks, all as of that week. It's worked out each time it's opened, so it includes stat corrections, and nothing is stored or public until the
+commissioner saves or publishes it. A saved one is an ordinary post whose address, `recap-2027-week-5`, says which week it covers. The overview says
+when a new one is ready, for ten days or until it's saved.
+
 ### Weekly backup
 
 Every Monday morning `.github/workflows/backup.yml` saves the whole league (rosters, picks, schedule, history, chat and its pictures, sign-in addresses) to a

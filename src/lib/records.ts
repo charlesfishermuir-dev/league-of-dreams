@@ -81,6 +81,8 @@ export function teamWeeks(h: History): Week[] {
 /** Weeks where one team took every category. */
 export const sweeps = (weeks: Week[]) => weeks.filter((w) => w.w > 0 && w.l === 0 && w.t === 0);
 
+/** The stats with a single-week record: ones that count up. */
+export const WEEK_CATS: [string, string][] = [["HR", "Home runs"], ["R", "Runs"], ["RBI", "Runs batted in"], ["SB", "Stolen bases"], ["K", "Strikeouts"], ["W", "Pitching wins"], ["SV", "Saves"]];
 export function weekHigh(weeks: Week[], cat: string) {
   const have = weeks.filter((w) => w.stats[cat] !== undefined && w.stats[cat] !== null);
   const top = Math.max(...have.map((w) => w.stats[cat]));
