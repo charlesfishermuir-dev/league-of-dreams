@@ -360,6 +360,35 @@ class Rules(unittest.TestCase):
         self.q("update league_config set trade_deadline = _now() - interval '1 second'")
         self.refuse("deadline", "a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[1]], [self.b[0]])
 
+    def test_trade_block(self):
+        on = lambda who: self.as_(who, "select coalesce(array_agg(player_id order by player_id), '{}') from trade_block")
+        wants = lambda who: self.as_(who, "select string_agg(wants, '|' order by franchise_id) from trade_wants")
+        self.as_("a@x.co", "select set_trade_block(2, %s, '  A closer,\n or   speed ')", self.a[:3])
+        self.as_("b@x.co", "select set_trade_block(5, %s, '')", self.b[:1])
+        self.assertEqual(on("z@x.co"), sorted(self.a[:3] + self.b[:1]))
+        self.assertEqual((wants("b@x.co"), on("boss@test.local")), ("A closer, or speed", on("a@x.co")))
+        self.assertEqual(on("stranger@x.co"), [])
+        self.refuse("permission denied", None, "select count(*) from trade_block")
+        self.refuse("permission denied", "a@x.co", "delete from trade_block where true")
+        self.refuse("your own team", "b@x.co", "select set_trade_block(2, '{}', '')")
+        self.refuse("permission denied", None, "select set_trade_block(2, '{}', '')")
+        self.refuse("isn't on your team", "a@x.co", "select set_trade_block(2, %s, '')", [self.a[0], self.b[0]])
+        self.refuse("under 140", "a@x.co", "select set_trade_block(2, '{}', %s)", "x" * 141)
+        # Saving again keeps when a player went up, and takes off the ones left out. The other team's stay.
+        self.clock("2027-04-14 09:00")
+        self.as_("a@x.co", "select set_trade_block(2, %s, 'Speed')", [self.a[1], self.a[2], self.a[3]])
+        self.assertEqual(self.one("select count(*) from trade_block where added_at < '2027-04-14'"), 3)
+        self.assertEqual((on("a@x.co"), wants("a@x.co")), (sorted(self.a[1:4] + self.b[:1]), "Speed"))
+        # Dropped or traded, he comes off by himself. A lineup change leaves him on.
+        self.as_("a@x.co", "select drop_player(2, %s)", self.a[1])
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[2]], [self.b[0]])
+        self.assertEqual(len(on("a@x.co")), 3)
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.as_("boss@test.local", "select decide_trade(%s, true)", t)
+        self.assertEqual(on("a@x.co"), [self.a[3]])
+        self.as_("a@x.co", "select set_trade_block(2, null, null)")
+        self.assertEqual((on("a@x.co"), wants("a@x.co")), ([], None))
+
     def test_uneven_trade_needs_a_drop(self):
         self.q("update league_config set max_roster = %s", len(self.b))
         t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", self.a[:2], [self.b[0]])

@@ -1,0 +1,24 @@
+.list { display: grid; gap: 22px; margin-top: 22px; }
+.trade { background: #1a1d21; }
+.trade > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 12px clamp(16px, 3vw, 44px); font-size: 19px; line-height: 1.3; }
+.trade > p span { color: var(--color-mute); font-size: 16px; }
+.trade > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.trade section { background: var(--c); color: var(--i); padding: 14px clamp(16px, 3vw, 44px) 18px; min-width: 0; }
+.trade header { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
+.trade header > span { --max: 32px; flex: 1; min-width: 0; font-weight: 700; }
+.trade header > b { font-size: 44px; line-height: .9; }
+.trade header small { font-size: 16px; }
+.trade ul { margin-top: 10px; }
+.trade ul li { display: flex; align-items: start; justify-content: space-between; gap: 14px; padding: 6px 0; line-height: 1.3; }
+.trade ul strong { font-size: 18px; }
+.trade ul small { display: block; font-size: 15px; font-weight: 500; }
+.trade ul b { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trade a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (max-width: 760px) {
+  table tbody tr.row { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+  tbody tr.row td { padding-left: 14px; padding-right: 0; text-align: left; }
+  .trade > div { grid-template-columns: 1fr; }
+  .trade > p { font-size: 17px; }
+  .trade header > span { --max: 28px; }
+  .trade header > b { font-size: 38px; }
+}

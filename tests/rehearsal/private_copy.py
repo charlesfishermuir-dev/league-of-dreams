@@ -16,7 +16,7 @@ from psycopg.types.json import Jsonb
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 SNAPSHOT = ROOT / "data" / "cache" / "rehearsal_snapshot.pkl"
-PRIVATE = {"admins", "team_managers", "schema_migrations"}
+PRIVATE = {"admins", "team_managers", "schema_migrations", "trade_block", "trade_wants"}
 
 
 def snapshot(fresh: bool) -> dict:

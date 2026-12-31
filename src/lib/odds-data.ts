@@ -76,7 +76,7 @@ export const loadOdds = cache(async (): Promise<Odds | null> => {
   const plain = (o: SeasonOdds) => teams.map((t) => o.get(t)!.in);
   // Past weeks don't change unless a result does, so they're only worked out again when one has.
   const mark = matchups.filter((m) => m.status === "final").map((m) => `${m.id}:${m.home_w}-${m.home_l}`).join();
-  const by = await unstable_cache(async (_results: string) => Array.from({ length: done + 1 }, (_x, w) => plain(seasonOdds(model, strong(w), games, w, { runs: 2000 }).odds)), ["odds-by-week", String(year)], { revalidate: 86_400 })(mark);
+  const by = await unstable_cache(async () => Array.from({ length: done + 1 }, (_x, w) => plain(seasonOdds(model, strong(w), games, w, { runs: 2000 }).odds)), ["odds-by-week", String(year), mark], { revalidate: 86_400 })();
 
   const under = matchups.filter((m) => m.status === "live"), p = periods.find((x) => x.period === under[0]?.period), config = await loadConfig();
   const rest = p?.start_date && p.end_date && config?.live ? await loadRest(supabase, [...new Set(under.flatMap((m) => [m.home_id, m.away_id]))], p).catch(() => null) : null;

@@ -9,8 +9,8 @@ import { supabase } from "./supabase";
 import { teamLook, type Look } from "./teams";
 
 const FANTRAX = ids as Record<string, { mlb_id: number; name: string }>;
-/** Fantrax's player id -> MLB's. The league's rosters and moves still use Fantrax's until it's switched over. */
-export const mlbId = (fantrax: string | null | undefined): number | undefined => (fantrax ? FANTRAX[fantrax]?.mlb_id ?? (/^\d{5,7}$/.test(fantrax) ? Number(fantrax) : undefined) : undefined);
+/** Fantrax's player id -> MLB's. The league's rosters and moves still use Fantrax's until it's switched over; ours are MLB's, as "mlb:660271". */
+export const mlbId = (fantrax: string | null | undefined): number | undefined => (fantrax ? FANTRAX[fantrax]?.mlb_id ?? (/^(?:mlb:)?\d{5,7}$/.test(fantrax) ? Number(fantrax.replace("mlb:", "")) : undefined) : undefined);
 
 /** Who owns whom right now: MLB player id -> team id. From Fantrax until the league is switched over, then from our own rosters. */
 export const loadOwners = cache(async (year: number): Promise<Map<number, number>> => {

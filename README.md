@@ -209,6 +209,21 @@ asked every 15 seconds while games are on. Watch buttons open `mlb.com/tv/g{game
 shown inside another site, so "Follow my players" opens it in its own window and moves that window. It goes to a hitter first, then a pitcher, then whoever
 is on deck, and waits 45 seconds after an at-bat because the picture runs behind the numbers. Whether someone has MLB.TV is kept on their device only.
 
+### Playoff odds and matchup chances
+
+`/standings/odds` plays the rest of the season out 4,000 times (`src/lib/odds.ts`): each team is as good as its own weeks so far say, with the ups and
+downs of real weeks from past seasons. During a week, a matchup page shows each side's chance to win from where the score stands and what's left to
+play, and My Team says yours. Nothing is stored. `node --env-file=.env scripts/odds_check.ts` replays every season with weekly results and shows how
+often the odds were right. They don't know about trades, injuries or the weekly minimums.
+
+### Trade block and trade report card
+
+The trade block is on the managers' Trades page: tables `trade_block` and `trade_wants`, saved with `set_trade_block`. A player who's dropped or
+traded comes off by himself. `/news/trades` is public and scores every trade of the season (`src/lib/report.ts`): what each side's players did in the
+majors while on that team, in category wins beyond a free pickup, the rankings' measure. A used pick counts as the player taken with it. For 2026 the
+days come from `data/trades_2026.json` (`scripts/season_trades.py`, from the daily lineups, because Fantrax's list of moves has gaps); from 2027 they
+come from our own lineups. What a pickup is worth is in `data/yardstick.json`, made by `scripts/yardstick.ts` after a season ends.
+
 ### Weekly backup
 
 Every Monday morning `.github/workflows/backup.yml` saves the whole league (rosters, picks, schedule, history, chat and its pictures, sign-in addresses) to a

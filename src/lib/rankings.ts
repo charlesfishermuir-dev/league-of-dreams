@@ -37,7 +37,8 @@ function worth(side: Side, l: Line, avg: Record<string, number>): Record<string,
   return out;
 }
 
-function rateSide(side: Side, all: Entry[]) {
+/** Everything measured from a season's players: each one's worth, the average line, a full season's playing time and what a pickup brings, by position. */
+function measure(side: Side, all: Entry[]) {
   const players = all.filter((p) => time(side, p.line) > 0), spots = SPOTS[side];
   const at = (p: Entry) => { const has = spots.filter((s) => p.pos.includes(s)); return has.length ? has : side === "hit" ? ["UT"] : ["SP"]; };
   // Full-time for the season so far: an injured player is only measured against a pickup for the time he played.
@@ -46,10 +47,11 @@ function rateSide(side: Side, all: Entry[]) {
     return t[Math.min(t.length - 1, REGULARS[role])] || 1;
   };
   const fullOf = Object.fromEntries([...spots, "UT"].map((s) => [s, full(s)]));
-  let pool = [...players].sort((a, b) => time(side, b.line) - time(side, a.line)).slice(0, CARRIED[side]);
+  let avg: Record<string, number> = {}, pool = [...players].sort((a, b) => time(side, b.line) - time(side, a.line)).slice(0, CARRIED[side]);
   let rated: { p: Entry; w: Record<string, number>; v: number }[] = [];
   for (let i = 0; i < 12; i++) {
-    const t = pool.reduce((a, p) => a + time(side, p.line), 0) || 1, avg: Record<string, number> = {};
+    const t = pool.reduce((a, p) => a + time(side, p.line), 0) || 1;
+    avg = {};
     for (const c of side === "hit" ? ["AVG", "OPS"] : ["ERA", "WHIP"]) avg[c] = pool.reduce((a, p) => a + (p.line[c as keyof Line] ?? 0) * time(side, p.line), 0) / t;
     rated = players.map((p) => { const w = worth(side, p.line, avg); return { p, w, v: sum(w) }; }).sort((a, b) => b.v - a.v);
     const need = new Set<Entry>(spots.flatMap((s) => rated.filter((r) => at(r.p).includes(s)).slice(0, FEWEST[s]).map((r) => r.p)));
@@ -65,11 +67,28 @@ function rateSide(side: Side, all: Entry[]) {
     const played = best.reduce((a, r) => a + Math.min(1, time(side, r.p.line) / fullOf[s]), 0) || 1; // what they'd bring playing full-time
     wire[s] = Object.fromEntries(SIDES[side].map((c) => [c, best.reduce((a, r) => a + r.w[c], 0) / played]));
   }
+  return { rated, at, avg, fullOf, wire };
+}
+
+function rateSide(side: Side, all: Entry[]) {
+  const { rated, at, fullOf, wire } = measure(side, all);
   return new Map(rated.map(({ p, w }) => {
     // Someone who plays several positions counts where he helps most.
     const options = at(p).map((s) => { const share = Math.min(1, time(side, p.line) / fullOf[s]); const cats = Object.fromEntries(SIDES[side].map((c) => [c, w[c] - share * wire[s][c]])); return { pos: s, cats, value: sum(cats), share }; });
     return [p.id, options.reduce((a, b) => (b.value > a.value ? b : a))];
   }));
+}
+
+/** A finished season boiled down to what's needed to score any stretch of play against a free pickup. Saved in data/yardstick.json by scripts/yardstick.ts. */
+export type Yardstick = Record<Side, { avg: Record<string, number>; full: Record<string, number>; pickup: Record<string, number> }>;
+export const yardstick = (players: Entry[]): Yardstick => {
+  const of = (s: Side) => { const { avg, fullOf, wire } = measure(s, players); return { avg, full: fullOf, pickup: Object.fromEntries(Object.entries(wire).map(([p, w]) => [p, sum(w)])) }; };
+  return { hit: of("hit"), pit: of("pit") };
+};
+/** Category wins a line was worth beyond a pickup's at his position, over the same playing time. */
+export function beyondPickup(side: Side, l: Line, pos: string[], y: Yardstick): number {
+  const t = time(side, l), k = y[side], spots = SPOTS[side].filter((s) => pos.includes(s)), at = spots.length ? spots : side === "hit" ? ["UT"] : ["SP"];
+  return t ? sum(worth(side, l, k.avg)) - Math.min(...at.map((s) => Math.min(1, t / k.full[s]) * k.pickup[s])) : 0;
 }
 
 /** What he should be worth over three seasons: the forecast one, plus two more from `later` (fitted in scripts/outlook.ts on how players of his age and worth held up). */

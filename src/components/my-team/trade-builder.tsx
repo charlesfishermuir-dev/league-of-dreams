@@ -14,9 +14,9 @@ const NONE = new Set<number>();
 const listed = (names: string[]) => (names.join(", ") || "nothing yet").replace(/\.?$/, ".");
 
 /** Build an offer: tap what each side gives. The bar at the bottom always says what the deal is. */
-export function TradeBuilder({ me, them, partner, year, send }: { me: TradeSide; them: TradeSide; partner: number; year: number | null; send: (f: FormData) => Promise<void> }) {
+export function TradeBuilder({ me, them, partner, year, send, block, want }: { me: TradeSide; them: TradeSide; partner: number; year: number | null; /** Who's on either team's trade block. */ block: number[]; /** Someone already picked out from their block. */ want?: number; send: (f: FormData) => Promise<void> }) {
   const [side, setSide] = useState(0), [span, setSpan] = useState<Span>("season"), [drops, setDrops] = useState(NONE);
-  const [men, setMen] = useState([NONE, NONE]), [picks, setPicks] = useState([NONE, NONE]);
+  const [men, setMen] = useState([NONE, want ? new Set([want]) : NONE]), [picks, setPicks] = useState([NONE, NONE]);
   const both = [me, them], s = both[side], put = <T,>(a: T[], i: number, v: T) => a.map((x, n) => (n === i ? v : x));
   const said = (i: number) => [...both[i].roster.cards.filter((p) => men[i].has(p.id)).map((p) => p.name), ...both[i].picks.filter((p) => picks[i].has(p.id)).map((p) => p.label)];
   const active = (list: Card[], on: Set<number>) => list.filter((p) => on.has(p.id) && !p.inIl).length;
@@ -36,7 +36,7 @@ export function TradeBuilder({ me, them, partner, year, send }: { me: TradeSide;
           {s.roster.cards.map((p) => (
             <li key={p.id} className={c.card} data-on={men[side].has(p.id) || undefined}>
               <button type="button" className={c.chip} aria-pressed={men[side].has(p.id)} aria-label={`${side ? "Get" : "Give"} ${p.name}`} onClick={() => { setMen(put(men, side, flip(men[side], p.id))); if (!side) setDrops((d) => (d.has(p.id) ? flip(d, p.id) : d)); }}><b className="big">{side ? "Get" : "Give"}</b></button>
-              <CardBody p={p} span={span} />
+              <CardBody p={p} span={span} note={block.includes(p.id) && <small>On the trade block</small>} />
             </li>
           ))}
         </ul>

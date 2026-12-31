@@ -21,6 +21,7 @@ export type Outcome = {
 };
 export type Pick = DraftPick & { team: string; manager: string; slug: string; look: Look; from: string | null; name: string | null; out: Outcome | null };
 
+type Pick2<T, K extends keyof T> = { [P in K]: T[P] };
 const years = saved.years as unknown as Record<string, Record<string, Outcome>>;
 export const THROUGH = saved.through;
 
@@ -77,7 +78,7 @@ export function longRun(picks: Pick[]) {
 export const ranked = (n: number) => `${n > 1 ? `${ordinal(n)} ` : ""}most valuable player`;
 
 /** "60 HR, 125 RBI, 14 SB, .247", or for a pitcher "16 W, 252 K, 1.80 ERA". */
-export function statLine(o: Outcome): string {
+export function statLine(o: Pick2<Outcome, "line" | "kind">): string {
   const l = o.line;
   if (!l) return "Didn't play in the majors that season";
   if (o.kind === "pit") return [l.SV >= 5 ? `${l.SV} SV` : `${l.W}-${l.L}`, `${l.K} K`, `${fmtStat("ERA", l.ERA)} ERA`, `${fmtStat("WHIP", l.WHIP)} WHIP`].join(", ");

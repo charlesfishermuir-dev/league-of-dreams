@@ -57,6 +57,10 @@ export async function answerTrade(f: FormData) {
     answer === "accept" ? "Accepted. The commissioner has to approve it next." : answer === "reject" ? "Trade turned down." : "Offer withdrawn.");
 }
 
+export async function saveBlock(f: FormData) {
+  await run("set_trade_block", { p_players: nums(f, "block"), p_wants: String(f.get("wants") ?? "") }, "/trades", "/trades", "Your trade block is saved.");
+}
+
 export async function saveKeepers(f: FormData) {
   await run("save_keepers", { p_players: nums(f, "keep") }, "/keepers", "/keepers", "Keepers saved.");
 }

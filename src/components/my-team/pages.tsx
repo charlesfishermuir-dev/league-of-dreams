@@ -13,6 +13,7 @@ import { loadRanks, playsAt } from "@/lib/rank-list";
 import { initials, list as words, paint, teamLook } from "@/lib/teams";
 import { loadTrades, type Trade } from "@/components/trades";
 import { CardBody, Told, Top } from "./card";
+import { MyBlock } from "./block";
 import { Clock } from "./clock";
 import { KeeperList } from "./keepers";
 import { Picker } from "./picker";
@@ -96,9 +97,19 @@ function monday() {
 
 const STATUS: Record<string, string> = { proposed: "Waiting for an answer", accepted: "Agreed. The commissioner has to approve it", rejected: "Turned down", cancelled: "Withdrawn", vetoed: "Not approved", done: "Completed" };
 
-export async function Trades({ db, team, sp, propose, answer }: Base & { propose: Send; answer: Send }) {
+type Block = { player_id: number; roster_spots: { franchise_id: number; players: Player } };
+/** Who's on the block, by team, and what each team wants. */
+async function loadBlock(db: SupabaseClient) {
+  const [men, wants] = await Promise.all([
+    must<Block[]>(db.from("trade_block").select(`player_id, roster_spots(franchise_id, players(${PLAYER_COLUMNS}))`).order("added_at", { ascending: false }).order("player_id")),
+    must<{ franchise_id: number; wants: string }[]>(db.from("trade_wants").select("franchise_id, wants")),
+  ]);
+  return { ids: men.map((m) => m.player_id), of: (id: number) => men.filter((m) => m.roster_spots.franchise_id === id).map((m) => m.roster_spots.players), wants: new Map(wants.map((w) => [w.franchise_id, w.wants])) };
+}
+
+export async function Trades({ db, team, sp, propose, answer, block: saveBlock }: Base & { propose: Send; answer: Send; block: Send }) {
   const rosterOf = async (id: number) => { const r = await loadRosterCards(db, id); return { ...r, cards: await ranked(r.cards) }; };
-  const [config, teams, trades, mine, allPicks, year, ranks] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks()]);
+  const [config, teams, trades, mine, allPicks, year, ranks, block] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks(), loadBlock(db)]);
   if (!config) return <Missing />;
   // Picks from a draft that's over are used up.
   const drafted = await must<{ year: number }[]>(db.from("draft_room").select("year").eq("year", config.year).eq("status", "done")), ahead = (l: typeof allPicks) => l.filter((p) => p.year >= config.year + drafted.length), myPicks = ahead(allPicks);
@@ -109,6 +120,7 @@ export async function Trades({ db, team, sp, propose, answer }: Base & { propose
   const side = (id: number, roster: typeof mine, picks: typeof myPicks) => ({ name: teams.names.get(id) ?? "", look: teams.look(id), roster, picks: picks.map((p) => ({ id: p.id, label: pickLabel(p, teams.names) })) });
   /** How far over the limit saying yes would put this team, before dropping anyone. */
   const over = (t: Trade) => mine.used - t.items.filter((i) => i.from_id === team && mine.cards.some((p) => p.id === i.player_id && !p.inIl)).length + t.items.filter((i) => i.to_id === team && i.player_id && !i.players?.on_il).length - mine.max;
+  const offered = teams.list.filter((t) => t.id !== team && (block.of(t.id).length || block.wants.has(t.id))), onBlock = block.of(team);
   return (
     <div className="wide">
       <Told sp={sp} />
@@ -121,10 +133,31 @@ export async function Trades({ db, team, sp, propose, answer }: Base & { propose
             : t.proposer_id === team && <form action={answer} className={c.answer}><input type="hidden" name="trade" value={t.id} /><div><button name="answer" value="cancel" className={c.plain}>Take back the offer</button></div></form>}
         </Deal>
       ))}
+      {!late && !partner && (
+        <section id="block">
+          <div className={c.bar}><h2 className="big">Trade block</h2></div>
+          {offered.length ? <ul className={c.block}>
+            {offered.map((t) => (
+              <li key={t.id} style={teams.look(t.id)}>
+                <h3 className="big">{t.name}</h3>
+                {block.wants.has(t.id) && <p><b>Looking for</b> {block.wants.get(t.id)}</p>}
+                {block.of(t.id).length > 0 && <ul>{block.of(t.id).map((p) => (
+                  <li key={p.id}><span><Link href={playerHref(p.id, p.name)} prefetch={false}>{p.name}</Link><small>{p.team ?? "No team"} {posLabel(p).replaceAll(",", "/")}{p.on_il && ", injured"}. {ranks.place(p.id)}</small></span>{can && <Link href={`/trades?with=${t.id}&get=${p.id}#new`} prefetch={false} aria-label={`Make an offer for ${p.name}`}>Offer</Link>}</li>
+                ))}</ul>}
+                {can && !block.of(t.id).length && <Link href={`/trades?with=${t.id}#new`} prefetch={false} className={c.link}>Make an offer</Link>}
+              </li>
+            ))}
+          </ul> : <p className={c.small}>No other team has anyone on it yet.</p>}
+          <details className={c.mine}>
+            <summary>{onBlock.length ? `Your block: ${words(onBlock.map((p) => p.name))}` : block.wants.has(team) ? "Your block: nobody yet" : "Put your own players on it"}<span>Change</span></summary>
+            <MyBlock key={`${onBlock.map((p) => p.id)}${block.wants.get(team)}`} cards={mine.cards} on={onBlock.map((p) => p.id)} wants={block.wants.get(team) ?? ""} look={teams.look(team)} send={saveBlock} />
+          </details>
+        </section>
+      )}
       {can && (
         <section id="new">
           <div className={c.bar}><h2 className="big">{partner ? "Your offer" : "Who with?"}</h2>{partner && <Link href="/trades" scroll={false} className={c.link}>Pick another team</Link>}</div>
-          {partner && theirs ? <TradeBuilder key={partner.id} me={side(team, mine, myPicks)} them={side(partner.id, theirs, theirPicks)} partner={partner.id} year={year} send={propose} /> : (
+          {partner && theirs ? <TradeBuilder key={`${partner.id}:${sp.get}`} block={block.ids} want={theirs.cards.find((p) => String(p.id) === sp.get)?.id} me={side(team, mine, myPicks)} them={side(partner.id, theirs, theirPicks)} partner={partner.id} year={year} send={propose} /> : (
             <ul className={c.teams}>
               {teams.list.filter((t) => t.id !== team).map((t) => { const l = teamLook(t.slug); return (
                 <li key={t.id}><Link href={`/trades?with=${t.id}#new`} prefetch={false} style={paint(l)}>{l.logo ? <Image src={l.logo} alt="" width={160} height={160} sizes="80px" /> : <i className="big" aria-hidden>{initials(t.name)}</i>}<span className="fit-box"><b className="big fit" style={fit(t.name)}>{t.name}</b></span></Link></li>
@@ -133,6 +166,7 @@ export async function Trades({ db, team, sp, propose, answer }: Base & { propose
           )}
         </section>
       )}
+      <p className={c.small} style={{ paddingTop: 20 }}><Link href="/news/trades" className={c.link}>See who&apos;s winning this season&apos;s trades</Link></p>
       {past.length > 0 && <section><div className={c.bar}><h2 className="big">Past offers</h2></div>{past.map((t) => <Deal key={t.id} t={t} team={team} teams={teams} />)}</section>}
     </div>
   );

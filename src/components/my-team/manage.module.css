@@ -97,8 +97,23 @@ button.chip:focus-visible { outline: none; }
 .picks button { min-height: 46px; padding: 6px 14px; background: #24282d; font-weight: 700; font-variant-numeric: tabular-nums; }
 .picks button[aria-pressed="true"] { background: var(--c); color: var(--i); }
 .note { display: block; padding: 30px clamp(16px, 3vw, 44px) 0; font-weight: 700; }
-.note textarea { display: block; width: 100%; max-width: 640px; margin-top: 8px; background: #fff; color: #111316; padding: 11px 12px; font-size: 17px; }
+.note :is(textarea, input) { display: block; width: 100%; max-width: 640px; margin-top: 8px; background: #fff; color: #111316; padding: 11px 12px; font-size: 17px; }
 
+.block { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 3px; }
+.block > li { background: #1a1d21; box-shadow: inset 8px 0 var(--c); padding: 14px 20px 14px clamp(20px, 3vw, 44px); }
+.block h3 { font-size: 28px; }
+.block p { font-size: 17px; line-height: 1.4; padding: 4px 0; overflow-wrap: anywhere; }
+.block li li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; border-top: 1px solid #323840; }
+.block li li:first-child { border-top: 0; }
+.block li li a { font-weight: 700; font-size: 18px; }
+.block li li a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.block li li small { display: block; font-size: 15px; color: var(--color-mute); }
+.block li li > a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 16px; background: #323840; font-size: 16px; }
+.mine { margin-top: 3px; background: #1a1d21; }
+.mine summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 58px; padding: 8px clamp(16px, 3vw, 44px); cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; }
+.mine summary::-webkit-details-marker { display: none; }
+.mine summary span { text-decoration: underline; text-underline-offset: 4px; flex: none; }
+.mine[open] summary span { display: none; }
 .deal { margin-top: 14px; background: #1a1d21; }
 .deal > p { padding: 12px clamp(16px, 3vw, 44px); font-size: 16px; line-height: 1.4; }
 .deal > div { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }

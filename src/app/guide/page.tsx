@@ -52,7 +52,9 @@ export default async function Guide() {
         <li>Press <b>Send offer</b>. You can take it back any time before the commissioner decides.</li>
         <li>If they say yes, it goes to the commissioner, who approves every trade. Nobody moves until then.</li>
       </ol>
+      <p>The <b>trade block</b> on that page shows who other teams would trade and what they&apos;re looking for. Put your own players on it there. Only managers see it.</p>
       <p>Offers made to you are at the top of the same page. The site doesn&apos;t send alerts yet, so tell the other manager when you make one.{config?.trade_deadline && <> The trade deadline is {fmtTime(config.trade_deadline)}.</>}</p>
+      <p>Once a trade goes through, the <Link href="/news/trades">trade report card</Link> keeps score of who&apos;s getting more out of it.</p>
     </> },
     { id: "keepers", title: "Choose your keepers", go: config?.keepers_final ? undefined : ["/keepers", "Keepers"], body: <>
       {trial && <p className={c.wait}><b>Wait for the commissioner before saving your real list.</b> Lists saved during practice get erased.</p>}

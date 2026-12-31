@@ -155,6 +155,17 @@ export async function loadForm(ids: number[], from: string, to: string): Promise
   return new Map(people.map((p) => [p.id, { hitting: of(p, "hitting"), pitching: of(p, "pitching") }]));
 }
 
+/** Everyone's game-by-game lines for a season, by player: enough to add up any stretch of days. Forty players to a request. */
+export async function loadLogs(ids: number[], year: number, keep: number): Promise<Map<number, Record<Group, (Line & { date: string })[]>>> {
+  const all = [...new Set(ids)].sort((a, b) => a - b), chunks = Array.from({ length: Math.ceil(all.length / 40) }, (_, i) => all.slice(i * 40, i * 40 + 40));
+  const answers = await Promise.all(chunks.map((c) => get<{ people: (Stats & { id: number })[] }>("people", {
+    personIds: c.join(","), hydrate: `stats(group=[hitting,pitching],type=[gameLog],season=${year},gameType=R)`,
+    fields: "people,id,stats,group,displayName,splits,date,stat,gamesPlayed,atBats,hits,runs,homeRuns,rbi,stolenBases,baseOnBalls,hitByPitch,sacFlies,totalBases,outs,earnedRuns,strikeOuts,wins,losses,saves",
+  }, keep)));
+  const of = (p: Stats, g: Group) => (p.stats?.find((s) => s.group.displayName === g)?.splits ?? []).map((s) => ({ ...line(s.stat, g), date: s.date ?? "" }));
+  return new Map(answers.flatMap((a) => a.people).map((p) => [p.id, { hitting: of(p, "hitting"), pitching: of(p, "pitching") }]));
+}
+
 type RawBox = { teams: Record<"home" | "away", { players: Record<string, { person: { id: number }; stats: { batting?: Raw; pitching?: Raw } }> }> };
 const BAT: [string, string][] = [["atBats", "AB"], ["hits", "H"], ["runs", "R"], ["homeRuns", "HR"], ["rbi", "RBI"], ["stolenBases", "SB"]];
 const PIT: [string, string][] = [["outs", "OUTS"], ["earnedRuns", "ER"], ["strikeOuts", "K"], ["wins", "W"], ["losses", "L"], ["saves", "SV"]];

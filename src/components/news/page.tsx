@@ -53,7 +53,7 @@ export async function News({ posts }: { posts: NewsPost[] }) {
 
       {trades.length > 0 && (
         <section>
-          <div className={c.pad}><h2 className={`big ${c.h2}`}>Every trade in {year}</h2></div>
+          <div className={c.pad}><h2 className={`big ${c.h2}`}>Every trade in {year}</h2><Link href="/news/trades" className={c.read}>See who won each one</Link></div>
           <TradeWire rows={trades.map((trade) => ({ trade, date: fmtDay(trade.at) }))} />
         </section>
       )}
