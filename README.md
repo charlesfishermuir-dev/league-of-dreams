@@ -202,6 +202,13 @@ and streaks, all as of that week. It's worked out each time it's opened, so it i
 commissioner saves or publishes it. A saved one is an ordinary post whose address, `recap-2027-week-5`, says which week it covers. The overview says
 when a new one is ready, for ten days or until it's saved.
 
+### Who's up, and MLB.TV
+
+My Team and the matchup pages show who's at bat, on deck and pitching (`src/lib/up.ts`, `/api/up`, `src/components/watch`), from MLB's schedule feed,
+asked every 15 seconds while games are on. Watch buttons open `mlb.com/tv/g{game}`, which MLB's own app also answers to. MLB doesn't let its player be
+shown inside another site, so "Follow my players" opens it in its own window and moves that window. It goes to a hitter first, then a pitcher, then whoever
+is on deck, and waits 45 seconds after an at-bat because the picture runs behind the numbers. Whether someone has MLB.TV is kept on their device only.
+
 ### Weekly backup
 
 Every Monday morning `.github/workflows/backup.yml` saves the whole league (rosters, picks, schedule, history, chat and its pictures, sign-in addresses) to a

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { readUp, type RawUp, type UpGame } from "./up";
 
 // Player stats straight from MLB's public stats feed (statsapi.mlb.com), the same one the scoring uses.
 // Nothing here is saved: each answer is kept for a few minutes, then asked for again.
@@ -129,6 +130,13 @@ export async function loadSlate(day: string): Promise<Map<number, SlateGame>> {
     pk: g.gamePk, start: g.status.startTimeTBD ? null : g.gameDate, state: g.status.abstractGameState, detail: g.status.detailedState, inning: [g.linescore?.inningState?.toLowerCase(), g.linescore?.currentInningOrdinal].filter(Boolean).join(" of the "),
     home: side(g.teams.home, g.lineups?.homePlayers), away: side(g.teams.away, g.lineups?.awayPlayers),
   }]));
+}
+
+/** Every game being played now, with who's up. After midnight the late games still belong to the day before. */
+export async function loadUp(now = new Date()): Promise<UpGame[]> {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Chicago" }), fields = "dates,games,gamePk,status,abstractGameState,detailedState,teams,home,away,team,id,abbreviation,score,linescore,currentInningOrdinal,inningState,outs,offense,defense,batter,onDeck,pitcher,broadcasts,type,name,language,availability,availabilityCode";
+  const { dates } = await get<{ dates: { games: RawUp[] }[] }>("schedule", { sportId: "1", startDate: day(new Date(now.getTime() - 5 * 3600e3)), endDate: day(now), hydrate: "linescore,team,broadcasts(all)", fields }, 0);
+  return readUp(dates.flatMap((d) => d.games));
 }
 
 /** What a list of players did between two days, all in one request. */

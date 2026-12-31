@@ -35,6 +35,7 @@ export default async function Guide() {
         <li>A player locks {s.lineups.lock_minutes_before_game === 1 ? "one minute" : `${s.lineups.lock_minutes_before_game} minutes`} before his game. Until then you can still move him, even if other games are on.</li>
         <li>Up to {injured} players on a major-league injured list can sit in IL spots without counting toward your {roster}. When one comes off that list, move him out. If you don&apos;t by the next day, you can&apos;t make pickups or trades until you do.</li>
       </ul>
+      <p>During games, the top of My Team shows which of your players are at bat, on deck or pitching. If you have MLB.TV, turn on the watch buttons there. On a computer, <b>Follow my players</b> opens MLB.TV in a second window that moves to each starter&apos;s game.</p>
       <p>You need {s.scoring.min_at_bats} at-bats and {s.scoring.min_innings} innings in every matchup. <Link href="/rules#minimums">What happens if you fall short</Link></p>
     </> },
     { id: "pickups", title: "Pick up a player", go: ["/pickups", "Pickups"], body: <>

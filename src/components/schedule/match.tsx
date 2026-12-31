@@ -11,6 +11,7 @@ import { fmtDateRange, type Period, type SyncStatus } from "@/lib/live";
 import { loadMatchDays, minimums } from "@/lib/matchday";
 import { leaderOf } from "@/lib/matchup";
 import { paint, teamLook } from "@/lib/teams";
+import { Watch } from "@/components/watch/watch";
 import { Lineups } from "./lineups";
 import { Scoreboard } from "./scoreboard";
 import c from "./match.module.css";
@@ -32,6 +33,7 @@ export async function Match({ db, m, h, period, name, categories, sync, game, no
         <p><b>{name}, {fmtDateRange(period)}, {m.year}.</b>{m.status !== "upcoming" && <> {minimums([away.name, home.name], d.views[0].sides, m.status === "final")}</>}</p>
         {live && <UpdatedLine status={sync} live />}
       </div>
+      {live && <Watch men={(d.views.find((v) => v.key === now)?.sides ?? []).flatMap((s, i) => s.slips.map((x) => ({ id: x.id, name: x.name, note: [away.name, home.name][i], starts: true })))} />}
       <Scoreboard m={m} h={h} categories={categories} />
       {game && <Thread game={emptyThread(game, m, name, h.franchiseById)} people={chatPeople(h)} />}
       <Lineups key={d.open} views={d.views} open={d.open} started={m.status !== "upcoming"} names={[away.name, home.name]} looks={[away.look, home.look]} categories={categories} />

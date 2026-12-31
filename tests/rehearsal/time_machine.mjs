@@ -15,7 +15,7 @@ const load = async (url) => {
   return kept.get(url);
 };
 const code = () => clock.toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "_");
-const LIVE = "metaData,timeStamp,gameData,status,abstractGameState,detailedState,startTimeTBD,liveData,linescore,currentInning,currentInningOrdinal,inningState,teams,home,away,runs,boxscore,battingOrder";
+const LIVE = "metaData,timeStamp,gameData,status,abstractGameState,detailedState,startTimeTBD,liveData,linescore,currentInning,currentInningOrdinal,inningState,teams,home,away,runs,boxscore,battingOrder,outs,offense,defense,batter,onDeck,pitcher,id";
 
 // For some games MLB kept no picture of the very end: if its newest one is half an hour old, the game is over.
 const over = new Set();
@@ -34,7 +34,7 @@ async function asOf(game) {
   Object.assign(out.status, { abstractGameState: status.abstractGameState, detailedState: status.detailedState });
   const on = status.abstractGameState !== "Preview";
   out.teams = Object.fromEntries(["home", "away"].map((s) => [s, { ...game.teams[s], score: on ? line?.teams?.[s]?.runs ?? 0 : undefined }]));
-  if (game.linescore) out.linescore = on ? { currentInningOrdinal: line?.currentInningOrdinal, inningState: line?.inningState } : {};
+  if (game.linescore) out.linescore = on ? { currentInningOrdinal: line?.currentInningOrdinal, inningState: line?.inningState, outs: line?.outs, offense: line?.offense, defense: line?.defense } : {};
   if (game.lineups && ["home", "away"].some((s) => (then?.liveData?.boxscore?.teams?.[s]?.battingOrder?.length ?? 0) < 9)) out.lineups = {};
   return out;
 }
@@ -45,6 +45,9 @@ http.createServer(async (q, r) => {
     if (set) { clock = new Date(decodeURIComponent(set[1])); return r.end(clock.toISOString()); }
     const url = new URL(q.url.replace(/^\/api/, ""), "http://x"), box = url.pathname.match(/^\/v1\/game\/(\d+)\/boxscore$/);
     if (box && !over.has(box[1])) url.searchParams.set("timecode", code());
+    // Working out what had happened by then takes each game's start, whether or not the site asks for it.
+    const f = url.searchParams.get("fields");
+    if (f && url.pathname === "/v1/schedule") url.searchParams.set("fields", `${f},gameDate,resumedFrom`);
     let data = await load(`${MLB}${url.pathname}${url.search}`);
     if (data && url.pathname === "/v1/schedule") data = { ...data, dates: await Promise.all((data.dates ?? []).map(async (d) => ({ ...d, games: await Promise.all(known(d.games).map(asOf)) }))) };
     r.writeHead(data ? 200 : 404, { "content-type": "application/json" });

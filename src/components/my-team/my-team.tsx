@@ -6,6 +6,8 @@ import { addDays, CATS, fmtDate, fmtTime, loadConfig, must } from "@/lib/league"
 import { loadSlate, type SlateGame } from "@/lib/mlb";
 import { loadMyDay } from "@/lib/my-team";
 import { paint, teamLook } from "@/lib/teams";
+import { resting } from "@/lib/lineup";
+import { HasTv, Watch } from "@/components/watch/watch";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Lineup } from "./lineup";
 import c from "./my-team.module.css";
@@ -39,6 +41,7 @@ export async function MyTeam({ db, team, name, slug, day, today, now, said, move
   return (
     <div className="wide">
       {day === today && d.live && <AutoRefresh seconds={60} />}
+      {day === today && d.games > 0 && <Watch follow men={d.rows.filter((r) => r.slot !== "IL").map((r) => ({ id: r.id, name: r.name, note: resting(r.slot) ? "On your bench" : "", starts: !resting(r.slot) }))} />}
       <Lineup key={day} day={day} label={label} past={day < today} quiet={quiet} rows={d.rows} places={d.places} look={paint(teamLook(slug))}
         editable={config.lineups_open && soon} closed={!config.lineups_open} canDrop={config.claims_open && day >= today}
         statYear={d.statYear} formEnd={d.formEnd && fmtDate(d.formEnd, { month: "long", day: "numeric" })} said={said} move={move} drop={drop} score={score}>
@@ -58,6 +61,10 @@ export async function MyTeam({ db, team, name, slug, day, today, now, said, move
         <details>
           <summary>Rename my team</summary>
           <form action={rename}><input name="name" defaultValue={name} maxLength={40} required aria-label="Team name" /><button>Save name</button></form>
+        </details>
+        <details>
+          <summary>MLB.TV</summary>
+          <HasTv />
         </details>
         <details>
           <summary>Commissioner log</summary>
