@@ -9,3 +9,10 @@
 .page form .code { font-size: 30px; font-weight: 700; letter-spacing: .2em; }
 .page button { height: 54px; background: #fff; color: #111316; font-size: 18px; font-weight: 700; cursor: pointer; }
 .page button:hover { background: #d5d8dc; }
+
+/* Opened from a phone's home screen, where a link in an email can't sign you in. */
+.page .app { display: none; }
+@media (display-mode: standalone) {
+  .page .browser { display: none; }
+  .page .app { display: block; }
+}

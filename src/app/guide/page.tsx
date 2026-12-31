@@ -27,6 +27,21 @@ export default async function Guide() {
       </ol>
       <p>The email comes from the league&apos;s Gmail and may land in spam. It works once, for an hour. If it runs out, ask for another.</p>
     </> },
+    { id: "phone", title: "Put it on your phone", body: <>
+      <p>There&apos;s no app to download. Add the site to your home screen and it opens full screen from its own icon. It works the same on a tablet.</p>
+      <p><b>iPhone or iPad</b></p>
+      <ol>
+        <li>Open this site in Safari.</li>
+        <li>Tap the Share button, the square with an arrow pointing up. If you don&apos;t see it, tap the three dots first.</li>
+        <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+        <li>Open it from the new icon and sign in there. Type the code from the email instead of tapping the link, because the link opens Safari.</li>
+      </ol>
+      <p><b>Android</b></p>
+      <ol>
+        <li>Open this site in Chrome and tap the three dots at the top right.</li>
+        <li>Choose <b>Add to Home screen</b> and follow what it says. If it offers <b>Install</b>, pick that.</li>
+      </ol>
+    </> },
     { id: "lineup", title: "Set your lineup", go: ["/my-team", "My lineup"], body: <>
       <p>Open <b>My Team</b>. The top of the page says whether anything needs fixing.</p>
       <ul>

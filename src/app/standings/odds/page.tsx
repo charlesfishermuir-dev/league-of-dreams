@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Bars, ByWeek } from "@/components/odds/by-week";
 import c from "@/components/odds/odds.module.css";
 import { fit } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
@@ -27,6 +28,7 @@ export default async function OddsPage() {
           : <p>{even ? "Four of twelve make the playoffs. The odds start moving when the first games are played." : <>{left ? `${left} ${left === 1 ? "week" : "weeks"} to play. ` : ""}{o.live ? "This week's games count as they stand, and the numbers move with them." : "The numbers move as the games do."}</>}</p>}
       </div>
 
+      <Race o={o}>
       <table className={c.table}>
         <thead><tr><th scope="col">Team</th>{!o.over && <><th scope="col">Playoffs</th><th scope="col" className={c.wide}>First place</th><th scope="col">Title</th></>}{o.done > 0 && <th scope="col" className={c.weeks}>Playoff chance by week. The line is 50%</th>}{o.over && <th scope="col">Finish</th>}</tr></thead>
         <tbody>
@@ -40,13 +42,14 @@ export default async function OddsPage() {
                   <td className={c.wide}>{pct(r.first)}</td>
                   <td>{pct(r.title)}<small className={c.tag}>title</small></td>
                 </>}
-                {o.done > 0 && <td className={c.weeks}><ol aria-label={`${r.name}, playoff chance by week`}>{r.by.map((x, w) => <li key={w} title={`${pct(x)} ${week(w)}`}><i style={{ height: `${Math.max(3, x * 100)}%` }} /><span className="sr-only">{pct(x)} {week(w)}</span></li>)}</ol></td>}
+                {o.done > 0 && <td className={c.weeks}><Bars name={r.name} heights={r.by} labels={r.by.map((x, w) => (o.over && w === o.weeks ? (x > 0.5 ? "100%" : "0%") : pct(x)))} /></td>}
                 {o.over && <td className={c.end}>{finish(r.id) === "champion" ? <b className={c.won}>Champion</b> : finish(r.id) ? "Playoffs" : "Missed"}</td>}
               </tr>
             );
           })}
         </tbody>
       </table>
+      </Race>
 
       {!o.over && !even && o.swings.some((s) => s.matters > 0.03) && (
         <section className={c.sec}>
@@ -72,6 +75,9 @@ export default async function OddsPage() {
     </div>
   );
 }
+
+/** The week picker, once there's a week to pick. A finished season opens a week before the end, while it was still a race. */
+const Race = ({ o, children }: { o: Odds; children: React.ReactNode }) => (o.done ? <ByWeek last={o.done} start={o.over ? o.done - 1 : o.done}>{children}</ByWeek> : children);
 
 /** The race in a line: who's safe, and how many are fighting for what's left. */
 function lead(o: Odds) {

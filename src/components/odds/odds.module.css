@@ -21,10 +21,17 @@
 .table td .tag { display: none; }
 .table td.weeks { width: 42%; padding-right: clamp(16px, 3vw, 44px); }
 /* One bar a week, on one scale for every team: the full height is certain. */
-.weeks ol { display: flex; gap: 2px; height: 46px; background: linear-gradient(#323840, #323840) 0 50% / 100% 1px no-repeat; }
+.pick { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 clamp(16px, 3vw, 44px) 8px; }
+.pick p { min-width: 150px; text-align: center; }
+.pick button { min-height: 44px; padding: 0 16px; background: #24282d; font-weight: 700; }
+.pick button:disabled { color: #8b929b; }
+.pick button:not(:disabled):hover { background: #323840; }
+.bars { display: flex; align-items: center; gap: 14px; }
+.bars > b { flex: none; width: 54px; text-align: right; font-size: 20px; }
+.weeks ol { flex: 1; min-width: 0; cursor: pointer; touch-action: pan-y; display: flex; gap: 2px; height: 46px; background: linear-gradient(#323840, #323840) 0 50% / 100% 1px no-repeat; }
 .weeks li { flex: 1; display: flex; align-items: end; height: 100%; }
 .weeks li i { display: block; width: 100%; background: #aeb6c0; }
-.weeks li:last-child i, .weeks li:hover i { background: #fff; }
+.weeks li[data-on] i { background: #fff; }
 .end { padding-right: clamp(16px, 3vw, 44px) !important; }
 .won { background: #f0b13c; color: #111316; padding: 3px 10px; }
 
@@ -49,6 +56,12 @@
   .table td { padding: 8px 14px 8px 0; }
   .table td.weeks { grid-column: 1; grid-row: 2; width: auto; padding: 10px 14px 10px 16px; }
   .table td .tag { display: block; }
+  .pick { justify-content: space-between; padding: 0 16px 10px; }
+  .pick p { min-width: 0; }
+  .pick button { padding: 0 13px; }
+  .bars { gap: 10px; }
+  .bars > b { width: 48px; font-size: 18px; }
+  .table .weeks + .end { min-width: 116px; }
   .table td.end { padding-right: 16px !important; }
   .games div { grid-template-columns: 1fr 1fr; }
   .games strong { grid-column: 1 / -1; }

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: "League of Dreams", template: "%s · League of Dreams" },
   description: "Live scores, standings and 20 years of history for the League of Dreams fantasy baseball league, est. 2007.",
   openGraph: { siteName: "League of Dreams", type: "website" },
-  appleWebApp: { title: "LOD", statusBarStyle: "black-translucent" },
+  appleWebApp: { title: "LOD", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { themeColor: "#111316" };

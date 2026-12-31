@@ -216,6 +216,11 @@ downs of real weeks from past seasons. During a week, a matchup page shows each 
 play, and My Team says yours. Nothing is stored. `node --env-file=.env scripts/odds_check.ts` replays every season with weekly results and shows how
 often the odds were right. They don't know about trades, injuries or the weekly minimums.
 
+### On a phone's home screen
+
+`src/app/manifest.ts` lets the site open full screen from a home screen icon. On an iPhone that has its own sign-in and email links open Safari
+instead, so managers type the code there. That only works while the Magic Link email template shows `{{ .Token }}` (see Accounts and settings).
+
 ### Trade block and trade report card
 
 The trade block is on the managers' Trades page: tables `trade_block` and `trade_wants`, saved with `set_trade_block`. A player who's dropped or
