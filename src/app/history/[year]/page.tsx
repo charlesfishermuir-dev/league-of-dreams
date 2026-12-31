@@ -7,7 +7,7 @@ import { StandingsTable } from "@/components/standings-table";
 import { StatTable } from "@/components/stat-table";
 import { How2020Counts } from "@/components/ui";
 import { fit, glue } from "@/lib/fit";
-import { fmtStat, loadHistory, LOWER_IS_BETTER, SHORT_SEASON } from "@/lib/history";
+import { fmtStat, hasPlayed, loadHistory, LOWER_IS_BETTER, SHORT_SEASON } from "@/lib/history";
 import { standingsRows } from "@/lib/live";
 import { chapters, nowCalled } from "@/lib/story";
 import { list, paint, teamLook } from "@/lib/teams";
@@ -47,7 +47,7 @@ export default async function SeasonPage({ params }: Props) {
   const rows = standingsRows(teams, games);
   const weeks = new Set(games.filter((m) => m.stage === "regular").map((m) => m.period)).size;
   const gap = rows.length > 4 ? rows[4].gb - rows[3].gb : 0;
-  const leaders = season.categories.map((k) => {
+  const leaders = !teams.some(hasPlayed) ? [] : season.categories.map((k) => {
     const have = teams.filter((t) => t.stats[k] !== undefined);
     const v = have.map((t) => t.stats[k]), best = LOWER_IS_BETTER.has(k) ? Math.min(...v) : Math.max(...v);
     return { k, best, who: have.filter((t) => t.stats[k] === best) };

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- player photos come from MLB's or Fantrax's server, already sized */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { statYear } from "@/lib/cards";
 import { loadHistory } from "@/lib/history";
 import { ENOUGH, findPlayers, posLabel, type Player } from "@/lib/league";
 import { loadCurrentSeason } from "@/lib/live";
@@ -21,7 +22,7 @@ export default async function Players({ searchParams }: Props) {
   const sp = await searchParams, pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", q = (sp.q ?? "").slice(0, 40).trim();
   const pitching = ["P", "SP", "RP"].includes(pos), cats = pitching ? PIT : HIT, sort = cats.includes(sp.sort ?? "") ? sp.sort! : pitching ? "K" : "HR";
   const show = Math.min(500, Math.max(STEP, Number(sp.show) || STEP));
-  const [h, cur] = await Promise.all([loadHistory(), loadCurrentSeason()]), [owners, faces, mlb] = await Promise.all([loadOwners(cur.year), loadHeadshots(cur.year), loadPhotos()]);
+  const [h, cur] = await Promise.all([loadHistory(), loadCurrentSeason()]), [owners, faces, mlb, stats] = await Promise.all([loadOwners(cur.year), loadHeadshots(cur.year), loadPhotos(), statYear()]);
   // A name search looks at everybody, minors included, whatever position is picked.
   const all = await findPlayers(supabase, { q, pos: q ? undefined : pos, sort, owned: sp.free ? new Set(owners.keys()) : undefined, limit: show + 1 });
   const list = all.slice(0, show), link = (o: Record<string, string>) => `/players?${new URLSearchParams(Object.entries({ q, pos, sort, free: sp.free ?? "", ...o }).filter(([, v]) => v))}`;
@@ -40,7 +41,7 @@ export default async function Players({ searchParams }: Props) {
         </form>
       </div>
       <div className={c.cols}>
-        <span>{q ? `${all.length > show ? `${show}+` : list.length} ${list.length === 1 ? "match" : "matches"}` : `${h.seasons.at(-1)!.year} stats${["ERA", "WHIP"].includes(sort) ? `, at least ${ENOUGH.IP} innings` : ["AVG", "OPS"].includes(sort) ? `, at least ${ENOUGH.AB} at-bats` : ""}`}</span>
+        <span>{q ? `${all.length > show ? `${show}+` : list.length} ${list.length === 1 ? "match" : "matches"}` : `${stats ?? ""} stats${["ERA", "WHIP"].includes(sort) ? `, at least ${ENOUGH.IP} innings` : ["AVG", "OPS"].includes(sort) ? `, at least ${ENOUGH.AB} at-bats` : ""}`}</span>
         {!q && cats.map((k) => <Link key={k} prefetch={false} scroll={false} href={link({ sort: k })} aria-current={k === sort ? "true" : undefined}>{k}</Link>)}
       </div>
       <ol className={c.list}>

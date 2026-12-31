@@ -17,20 +17,23 @@ export async function DraftHome() {
   const schedule: LotterySchedule | null = drawn ? null : await loadLotterySchedule(up.draftYear);
 
   const [best, ...more] = steals(picks), missed = busts(picks).slice(0, 8), overall = bestPicks(picks).slice(0, 10);
-  const open = picks.filter((p) => p.year === up.draftYear && p.franchise_id && !p.player);
+  // The next draft with picks still to make. That can be this season's own, when the site has moved on before draft day.
+  const next = [up.basedOn, up.draftYear].find((y) => { const all = picks.filter((p) => p.year === y); return all.length > 0 && !all.some((p) => p.player); });
+  const open = picks.filter((p) => p.year === next && p.franchise_id);
+  const odd = !drawn && up.entrants.length > 0;
 
   return (
     <div className="wide">
       {schedule && <div className={c.soon}><LotteryCountdown year={up.draftYear} runAt={schedule.run_at} lastError={schedule.last_error} /></div>}
       {best && <Hero p={best} since={since} />}
       <nav className={c.jump} aria-label="On this page">
-        {!drawn && <a href="#odds">{up.draftYear} lottery odds</a>}
-        {open.length > 0 && <a href="#owners">Who owns the {up.draftYear} picks</a>}
+        {odd && <a href="#odds">{up.draftYear} lottery odds</a>}
+        {open.length > 0 && <a href="#owners">Who owns the {next} picks</a>}
         <a href="#best">Best picks overall</a><a href="#steals">Best steals</a><a href="#misses">Biggest misses</a><a href="#boards">Every draft</a><a href="#lottery">Lottery rules</a>
       </nav>
 
-      {!drawn && <Odds h={h} up={up} />}
-      {open.length > 0 && <Owners picks={open} year={up.draftYear} h={h} />}
+      {odd && <Odds h={h} up={up} />}
+      {next && open.length > 0 && <Owners picks={open} year={next} h={h} />}
 
       <Best picks={overall} />
 

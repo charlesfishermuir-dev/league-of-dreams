@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { supabase as cachedClient, supabaseFresh as supabase } from "./supabase";
-import type { History, TeamSeason } from "./history";
+import { hasPlayed, type History, type TeamSeason } from "./history";
 
 /** Pages that are stored for a minute (Home) must read with the cached client; the lottery pages read fresh. */
 export const MINUTE_OLD = cachedClient;
@@ -59,7 +59,8 @@ export function upcomingLottery(h: History, odds: { seed: number; balls: number 
   const season = h.seasons.find((s) => s.is_current) ?? h.seasons.at(-1)!;
   const teams = h.teamSeasons.filter((t) => t.year === season.year).sort((a, b) => a.place - b.place);
   const complete = teams.some((t) => t.finish === "champion");
-  const out = (complete ? teams.filter((t) => !t.finish) : teams.slice(4)).sort((a, b) => b.place - a.place).slice(0, LOTTERY_SPOTS);
+  // No odds until there are standings to base them on.
+  const out = !teams.some(hasPlayed) ? [] : (complete ? teams.filter((t) => !t.finish) : teams.slice(4)).sort((a, b) => b.place - a.place).slice(0, LOTTERY_SPOTS);
   const entrants: Entrant[] = out.map((ts, i) => ({ seed: i + 1, ts, balls: odds.find((o) => o.seed === i + 1)?.balls ?? null }));
   return { draftYear: season.year + 1, basedOn: season.year, complete, entrants, oddsSet: entrants.length > 0 && entrants.every((e) => e.balls) };
 }

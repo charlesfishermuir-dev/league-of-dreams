@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { UpdatedLine } from "@/components/live";
 import { PLAYOFF_TEAMS, StandingsTable } from "@/components/standings-table";
-import { loadCurrentSeason, standingsRows } from "@/lib/live";
+import { today } from "@/lib/league";
+import { loadCurrentSeason, standingsRows, type Period } from "@/lib/live";
 import c from "@/components/standings-table.module.css";
 
 export const metadata: Metadata = { title: "Standings", description: "Who's in, who's out and who's hot in the League of Dreams." };
 export const revalidate = 60;
 
 const games = (n: number) => `${n === 0.5 ? "half a" : Number.isInteger(n) ? n : `${Math.floor(n)}½`} ${n > 1 ? "games" : "game"}`;
+
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+/** What to say while nobody has a record yet. */
+const before = (w: Period | undefined, now: string) => (!w?.start_date || !w.end_date ? "The season hasn't started yet."
+  : now < w.start_date ? `The season starts ${day(w.start_date)}.` : `${w.label} is on. The first results count when it ends ${day(w.end_date)}.`);
 
 export default async function StandingsPage() {
   const { h, season, teams, matchups, periods, sync } = await loadCurrentSeason();
@@ -33,7 +39,7 @@ export default async function StandingsPage() {
           <p className={c.story}>
             {over
               ? <>{first.ts.team_name} finished first by {games(lead)}. {champ && (champ.id === first.ts.id ? "Then they won it all." : `${champ.team_name} won the championship.`)}</>
-              : weeksPlayed === 0 ? <>The season hasn&apos;t started yet.</>
+              : weeksPlayed === 0 ? <>{before(periods[0], today())}</>
               : lead === 0 ? <>{first.ts.team_name} and {second.ts.team_name} are tied for first after {weeksPlayed} of {regularWeeks} weeks.</>
               : <>{first.ts.team_name} in first by {games(lead)} after {weeksPlayed} of {regularWeeks} weeks.</>}
           </p>

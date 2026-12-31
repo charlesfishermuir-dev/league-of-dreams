@@ -1,4 +1,4 @@
-import { managerTotals, type Franchise, type History, type ManagerTotals, type Matchup } from "./history";
+import { hasPlayed, managerTotals, type Franchise, type History, type ManagerTotals, type Matchup } from "./history";
 import { categorySplit } from "./matchup";
 import { list, teamLook, unlike, word, type Look } from "./teams";
 
@@ -91,7 +91,7 @@ export function playoffStory(a: string, b: string, ms: Meeting[]): string {
 
 /** Seasons both managers were in the league, oldest first. */
 function shared(a: Person, b: Person, h: History): number[] {
-  const seasons = (p: Person) => new Set(h.teamSeasons.filter((t) => t.manager_label === p.manager).map((t) => t.year));
+  const seasons = (p: Person) => new Set(h.teamSeasons.filter((t) => t.manager_label === p.manager && hasPlayed(t)).map((t) => t.year));
   const mine = seasons(a);
   return [...seasons(b)].filter((y) => mine.has(y)).sort();
 }

@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { loadConfig } from "./league";
 import { supabase } from "./supabase";
-import { loadHistory, type Matchup, type TeamSeason } from "./history";
+import { hasPlayed, loadHistory, type Matchup, type TeamSeason } from "./history";
 
 export type Period = {
   year: number;
@@ -114,6 +114,8 @@ export type WeekResult = { id: number; period: number | null; result: "W" | "L" 
 
 export function standingsRows(teams: TeamSeason[], matchups: Matchup[]): StandingRow[] {
   const regular = matchups.filter((m) => m.stage === "regular" && m.status === "final" && !m.all_play);
+  // Nobody has a place before the first week ends, so go by name.
+  if (!teams.some(hasPlayed)) teams = [...teams].sort((a, b) => a.team_name.localeCompare(b.team_name));
   const leader = teams[0];
   const leaderNet = leader ? leader.wins - leader.losses : 0;
   return teams.map((ts) => {

@@ -1,4 +1,4 @@
-import { allTimeRecord, type Finish, type History, type TeamSeason } from "./history";
+import { allTimeRecord, hasPlayed, type Finish, type History, type TeamSeason } from "./history";
 
 /**
  * Each team's look. Colors are picked from the team's own logo and kept far
@@ -121,18 +121,21 @@ export type LeagueView = {
 /** Everything the Teams page needs, all derived from the league's own results. */
 export function leagueView(h: History): LeagueView {
   const size = new Map<number, number>();
-  for (const t of h.teamSeasons) size.set(t.year, Math.max(size.get(t.year) ?? 0, t.place));
+  for (const t of h.teamSeasons.filter(hasPlayed)) size.set(t.year, Math.max(size.get(t.year) ?? 0, t.place));
+  // First and last place are only facts once a season is over.
+  const over = new Set(h.teamSeasons.filter((t) => t.finish === "champion").map((t) => t.year)), lastOver = Math.max(...over);
   const years = [...size.keys()].sort((a, b) => a - b);
   const views = h.franchises.map((f): TeamView | null => {
-    const s = h.teamSeasons.filter((t) => t.franchise_id === f.id).sort((a, b) => a.year - b.year);
-    if (!s.length) return null;
+    const all = h.teamSeasons.filter((t) => t.franchise_id === f.id).sort((a, b) => a.year - b.year);
+    if (!all.length) return null;
+    const played = all.filter(hasPlayed), s = played.length ? played : all, told = s.filter((x) => over.has(x.year));
     const titles = s.filter((x) => x.finish === "champion").map((x) => x.year);
     return {
-      ...teamLook(f.slug), id: f.id, slug: f.slug, name: f.name, manager: s.at(-1)!.manager_label,
+      ...teamLook(f.slug), id: f.id, slug: f.slug, name: f.name, manager: all.at(-1)!.manager_label,
       first: s[0].year, last: s.at(-1)!.year, seasons: s.length, ...allTimeRecord(s), titles,
       finals: s.filter((x) => x.finish === "champion" || x.finish === "runner_up").length,
       playoffs: s.filter((x) => x.finish).length,
-      fact: teamFact(s, years.at(-1)!, size, years[0]) + tookOver(s),
+      fact: ((told.length ? teamFact(told, lastOver, size, years[0]) : "") + tookOver(all)).trim(),
       years: s.map(({ year, place, finish }) => ({ year, place, finish })),
     };
   }).filter((x): x is TeamView => !!x);

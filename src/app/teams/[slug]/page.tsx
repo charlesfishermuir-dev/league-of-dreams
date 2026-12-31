@@ -10,7 +10,7 @@ import { SplitRows } from "@/components/split-rows";
 import { loadDraftPicks, MINUTE_OLD } from "@/lib/draft";
 import { fit, glue } from "@/lib/fit";
 import { hasLineups } from "@/lib/matchday";
-import { fmtPct, fmtRecord, headToHead, loadHistory, managerTotals, ordinal, SHORT_SEASON, type H2HRow, type History, type TeamSeason } from "@/lib/history";
+import { fmtPct, fmtRecord, hasPlayed, headToHead, loadHistory, managerTotals, ordinal, SHORT_SEASON, type H2HRow, type History, type TeamSeason } from "@/lib/history";
 import { loadConfig } from "@/lib/league";
 import { loadCurrentSeason, loadRoster, standingsRows } from "@/lib/live";
 import { peekData } from "@/lib/peek";
@@ -44,7 +44,7 @@ export default async function TeamPage({ params }: Props) {
   const { h, v, t } = await find(params);
   if (!t) notFound();
   const active = v.active.includes(t);
-  const seasons = h.teamSeasons.filter((s) => s.franchise_id === t.id).sort((a, b) => b.year - a.year);
+  const every = h.teamSeasons.filter((s) => s.franchise_id === t.id).sort((a, b) => b.year - a.year), begun = every.filter(hasPlayed), seasons = begun.length ? begun : every;
   const [cur, league] = await Promise.all([loadCurrentSeason(), loadConfig()]);
   const rosterYear = league?.live ? league.year : cur.year, draftYear = cur.year + 1;
   const [roster, picks] = active ? await Promise.all([loadRoster(rosterYear, t.id), loadDraftPicks(draftYear, MINUTE_OLD)]) : [[], []];

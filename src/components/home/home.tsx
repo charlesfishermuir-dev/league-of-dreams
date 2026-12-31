@@ -4,7 +4,7 @@ import { LotteryCountdown } from "@/components/lottery-countdown";
 import { MatchupBar } from "@/components/matchup";
 import { Trophy } from "@/components/trophy";
 import { UpdatedLine } from "@/components/live";
-import { champions, fmtRecord, managerTotals, type History, type Matchup } from "@/lib/history";
+import { champions, fmtRecord, hasPlayed, managerTotals, type History, type Matchup } from "@/lib/history";
 import { bigHeadshot, fmtDateRange, fmtDay, loadCurrentSeason, loadRecentTransactions, loadRoster, standingsRows, type RosterPlayer, type Transaction } from "@/lib/live";
 import { loadDraftPicks, loadLotterySchedule, MINUTE_OLD, ROUNDS, type DraftPick } from "@/lib/draft";
 import { fit } from "@/lib/fit";
@@ -205,6 +205,7 @@ function TrophyRoom({ h, roster }: { h: History; roster: RosterPlayer[] }) {
 
 function Race({ h, year, matchups }: { h: History; year: number; matchups: Matchup[] }) {
   const teams = h.teamSeasons.filter((t) => t.year === year).sort((a, b) => a.place - b.place);
+  if (!teams.some(hasPlayed)) return null; // no race until the first week ends
   return (
     <section className={c.pad}>
       <h2 className={`big ${c.h2}`}>The playoff race</h2>

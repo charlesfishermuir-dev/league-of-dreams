@@ -131,6 +131,9 @@ export function allTimeRecord(seasons: TeamSeason[]): Record3 & { pct: number } 
   return { ...r, pct: winPct(r.w, r.l, r.t) };
 }
 
+/** False from the day the site moves to a new season until its first week ends. Until then there is no record, place or season to count. */
+export const hasPlayed = (ts: TeamSeason) => ts.wins + ts.losses + ts.ties > 0;
+
 /** Single-season record books leave 2020 out. */
 export const inSeasonRecords = (ts: TeamSeason) => ts.year !== SHORT_SEASON;
 /** First season with the extra INF roster spot. */
@@ -191,7 +194,7 @@ export type ManagerTotals = {
 export function managerTotals(h: History): ManagerTotals[] {
   const byManager = new Map<string, ManagerTotals>();
   const managerSlug = new Map(h.managers.map((m) => [m.name, m.slug]));
-  const sorted = [...h.teamSeasons].sort((a, b) => a.year - b.year);
+  const sorted = h.teamSeasons.filter(hasPlayed).sort((a, b) => a.year - b.year);
   for (const ts of sorted) {
     const key = ts.manager_label;
     const f = h.franchiseById.get(ts.franchise_id)!;
@@ -219,10 +222,10 @@ export function managerTotals(h: History): ManagerTotals[] {
     if (ts.finish === "runner_up") m.runnerUps.push(ts.year);
     if (ts.finish) m.playoffs.push(ts.year);
   }
-  const lastYear = Math.max(...h.teamSeasons.map((t) => t.year));
+  const lastYear = Math.max(...h.teamSeasons.map((t) => t.year)), here = new Set(h.teamSeasons.filter((t) => t.year === lastYear).map((t) => t.manager_label));
   for (const m of byManager.values()) {
     m.pct = winPct(m.w, m.l, m.t);
-    m.active = m.last === lastYear;
+    m.active = here.has(m.manager);
   }
   return [...byManager.values()];
 }
