@@ -93,7 +93,7 @@ export function ChatApp({ me, team, admin, people, channels: first, games, shown
         {admin && <button type="button" className={c.find} onClick={() => setOpen({ kind: "channel", channel: null })}>Add a channel</button>}
       </aside>
       <section className={c.room} aria-label={channelName(channel)}>
-        <header className={c.top}>
+        <header className={c.top} data-thread={channel.year ? "" : undefined}>
           <button type="button" className={c.back} onClick={() => go("")}>Channels{waiting > 0 && ` (${waiting})`}</button>
           <div><h2 className="big">{channelName(channel)}</h2><p>{channel.year ? `${channel.week}, ${channel.year}` : channel.topic}</p></div>
           {score && <Link href={score}>Score</Link>}

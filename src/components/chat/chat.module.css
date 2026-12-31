@@ -239,6 +239,9 @@ body:has(.app) :global(.site-foot) { display: none; }
   .panel > header a { margin-left: auto; }
   .panel .start { padding-left: 12px; padding-right: 12px; }
   .top h2 { font-size: 23px; }
+  .top[data-thread] { flex-wrap: wrap; }
+  .top[data-thread] > div { order: 1; flex: 1 0 100%; padding: 0 4px 2px; }
+  .top[data-thread] .back { margin-right: auto; }
   .top p { display: none; }
   .message { padding-left: 12px; padding-right: 12px; }
   .row { gap: 0 10px; }
