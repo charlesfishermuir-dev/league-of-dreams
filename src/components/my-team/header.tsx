@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { paint, teamLook } from "@/lib/teams";
 import { fit } from "@/lib/fit";
 import c from "./header.module.css";
@@ -19,7 +20,7 @@ export function TeamHeader({ name, slug, keepers, admin, trial, signOut }: { nam
         ...(keepers ? [{ href: "/keepers", label: "Keepers" }] : []), { href: "/draft-room", label: "Draft room" },
         ...(admin ? [{ href: "/admin/league", label: "Commissioner" }] : []),
       ]} />
-      {trial && <p className={c.trial}><b>Practice mode.</b> Nothing here counts yet. Fantrax is still the real league.</p>}
+      {trial && <p className={c.trial}><b>Practice mode.</b> Nothing here counts yet. Fantrax is still the real league. <Link href="/guide">How it all works</Link></p>}
     </div>
   );
 }

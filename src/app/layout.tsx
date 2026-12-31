@@ -54,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main" className="mx-auto max-w-6xl px-4 pb-16 pt-6">{children}</main>
         <footer className="site-foot">
           <span>League of Dreams, since 2007</span>
-          <Link href="/login">Sign in</Link>
+          <span className="flex gap-6"><Link href="/guide">Managers&apos; guide</Link><Link href="/login">Sign in</Link></span>
         </footer>
       </body>
     </html>
