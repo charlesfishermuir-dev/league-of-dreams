@@ -197,7 +197,7 @@ Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scor
 
 ### Weekly backup
 
-Every Monday morning `.github/workflows/backup.yml` saves the whole league (rosters, picks, schedule, history, chat, sign-in addresses) to a
+Every Monday morning `.github/workflows/backup.yml` saves the whole league (rosters, picks, schedule, history, chat and its pictures, sign-in addresses) to a
 separate **private** repository, `league-of-dreams-backups`. Each week is one entry in its history. This repository is public, so copies never go here.
 If a backup fails or goes missing for nine days, GitHub emails the commissioner. To take one now: **Actions → Weekly backup → Run workflow**.
 
@@ -205,8 +205,12 @@ If a backup fails or goes missing for nine days, GitHub emails the commissioner.
 - `tests/test_backup.py FOLDER postgresql://postgres@127.0.0.1:PORT` restores a copy into a throwaway local database and compares every row.
 - **Bring back one thing** (a deleted player, a lost lineup): find it in that week's `league/tables/*.csv` and put it back by hand.
 - **Bring back everything**: make a new Supabase project, turn on its `pg_cron` extension, then `scripts/backup.py restore FOLDER DATABASE`. Point
-  `.env`, the GitHub secret and Vercel at the new project, and run `scripts/backup.py logins FOLDER`. A restore refuses any database that isn't empty.
-- **Not included:** pictures sent in chat, and Supabase's own settings (the league Gmail, the sign-in email's wording).
+  `.env`, the GitHub secret and Vercel at the new project, and run `scripts/backup.py logins FOLDER`,
+  then `scripts/backup.py pictures FOLDER`. A restore refuses any database that isn't empty.
+- **Chat pictures** need the GitHub secret `SUPABASE_SECRET_KEY`: a Supabase secret key of its own, named for the backup, so it can be cancelled
+  alone. Without it everything else is still saved, and the run fails as soon as there's a picture it couldn't copy. A picture deleted in chat
+  leaves the newest copy but stays in earlier weeks.
+- **Not included:** Supabase's own settings (the league Gmail, the sign-in email's wording).
 
 ### The scheduled sync stopped
 

@@ -4,22 +4,27 @@
   .venv/bin/python scripts/backup.py restore FOLDER DATABASE    # into an EMPTY database only (a postgresql:// address)
   .venv/bin/python scripts/backup.py compare FOLDER DATABASE    # is that database the same as the copy?
   .venv/bin/python scripts/backup.py logins FOLDER              # after a restore to a new Supabase project: sign-ins again
+  .venv/bin/python scripts/backup.py pictures FOLDER            # and then the pictures sent in chat
 
-One spreadsheet-style file per table (tables/*.csv), sign-in addresses (logins.csv) and a count of everything (contents.json).
+One spreadsheet-style file per table (tables/*.csv), sign-in addresses (logins.csv), chat pictures (pictures/) and a count of everything
+(contents.json). Pictures need SUPABASE_SECRET_KEY; without it everything else is still saved, and the run says so.
 The files hold email addresses and private chat: keep them somewhere private, NEVER in this repository, which is public.
-Not included: pictures sent in chat (contents.json counts them) and passwords or keys (there are no passwords).
+Not included: passwords or keys (there are no passwords).
 """
 import csv
 import hashlib
 import json
+import os
 import pathlib
+import re
 import sys
 from datetime import datetime, timezone
 
 import psycopg
+import requests
 from psycopg import sql
 
-from common import ROOT, db_connect, setting
+from common import ROOT, db_connect, db_url, setting
 
 NEVER_FEWER = ("seasons", "team_seasons", "matchups", "franchises", "managers")  # history only grows
 SKIP = {"schema_migrations"}  # written by the restore itself
@@ -59,13 +64,65 @@ def count(data: bytes) -> int:
     return sum(1 for _ in csv.reader(data.decode().splitlines(keepends=True))) - 1
 
 
+PICTURE = re.compile(r"[0-9a-f-]{36}/[A-Za-z0-9_-][A-Za-z0-9._-]*")  # sender's id / file, as the chat names them. Never a path out of the folder.
+
+
+def storage() -> tuple[str, dict[str, str]] | None:
+    """Where the chat's pictures live and the key that opens them, or None without a key."""
+    key = os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+    if not key:
+        return None
+    url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL", "").strip()
+    if not url:  # the weekly job only knows the database address, which has the project's name in it
+        ref = re.search(r"//postgres\.([a-z]{20}):|@db\.([a-z]{20})\.supabase\.co", db_url())
+        if not ref:
+            sys.exit("Set NEXT_PUBLIC_SUPABASE_URL so the chat pictures can be found.")
+        url = f"https://{ref[1] or ref[2]}.supabase.co"
+    return url.rstrip("/"), {"apikey": key, "Authorization": f"Bearer {key}"}
+
+
+def save_pictures(folder: pathlib.Path, listed: list[tuple[str, int, str]], store: tuple[str, dict[str, str]] | None) -> tuple[dict[str, dict], list[str]]:
+    """Copy the pictures not copied before (one never changes once sent) and drop those deleted from the chat; earlier weeks still have them.
+    `listed` is name, size and kind. Returns what the copy holds now, and what went wrong."""
+    root, held, wrong = folder / "pictures", {}, []
+    names_now = {n for n, _, _ in listed}
+    for old in [f for f in root.rglob("*") if f.is_file()]:
+        if old.relative_to(root).as_posix() not in names_now:
+            old.unlink()
+    failed = 0
+    for name, size, kind in listed:
+        f = root / name
+        if not PICTURE.fullmatch(name):
+            wrong.append("A picture has a name the chat doesn't use, so it wasn't copied")
+            continue
+        if not (f.is_file() and f.stat().st_size == size):
+            if not store:
+                failed += 1
+                continue
+            try:
+                r = requests.get(f"{store[0]}/storage/v1/object/authenticated/chat/{name}", headers=store[1], timeout=30)
+                data = r.content if r.ok else b""
+            except requests.RequestException:
+                data = b""
+            if not data or len(data) != size:
+                failed += 1
+                continue
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(data)
+        held[name] = {"type": kind, "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
+    if failed:
+        wrong.append(f"{failed} chat pictures weren't copied" + ("" if store else ". The backup needs SUPABASE_SECRET_KEY to open them"))
+    return held, wrong
+
+
 def save(folder: pathlib.Path) -> int:
     with db_connect() as conn:
         conn.read_only = True
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ  # one moment in time, even if someone makes a move meanwhile
         data = read(conn)
         logins = dump(conn, sql.SQL("select id, email, created_at from auth.users where email is not null and deleted_at is null order by created_at, id"))
-        pictures = conn.execute("select count(*) from storage.objects where bucket_id = 'chat'").fetchone()[0]
+        listed = conn.execute("""select name, coalesce((metadata->>'size')::bigint, -1), coalesce(metadata->>'mimetype', '')
+            from storage.objects where bucket_id = 'chat' order by name""").fetchall()
         built = [r[0] for r in conn.execute("select name from schema_migrations order by 1").fetchall()]
     rows = {t: count(b) for t, b in data.items()}
     note = folder / "contents.json"
@@ -78,12 +135,15 @@ def save(folder: pathlib.Path) -> int:
     for t, b in data.items():
         (folder / "tables" / f"{t}.csv").write_bytes(b)
     (folder / "logins.csv").write_bytes(logins)
+    pictures, wrong = save_pictures(folder, listed, storage())
     note.write_text(json.dumps({"saved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "migrations": built, "rows": rows,
-        "logins": count(logins), "chat_pictures_not_included": pictures, "sha256": {t: hashlib.sha256(b).hexdigest() for t, b in data.items()}}, indent=1) + "\n")
-    print(f"Saved {len(rows)} tables, {sum(rows.values()):,} rows, {len(logins) + sum(map(len, data.values())):,} bytes. Chat pictures not included: {pictures}.")
+        "logins": count(logins), "chat_pictures": len(listed), "sha256": {t: hashlib.sha256(b).hexdigest() for t, b in data.items()}, "pictures": pictures}, indent=1) + "\n")
+    print(f"Saved {len(rows)} tables, {sum(rows.values()):,} rows, {len(logins) + sum(map(len, data.values())):,} bytes. Chat pictures: {len(pictures)} of {len(listed)}.")
     for f in fewer:
         print(f"::error title=League history got smaller::{f}. Earlier copies are still kept.")
-    return 1 if fewer else 0
+    for w in wrong:
+        print(f"::error title=Chat pictures::{w}. Everything else was saved.")
+    return 1 if fewer or wrong else 0
 
 
 def load(folder: pathlib.Path) -> tuple[dict, dict[str, bytes]]:
@@ -157,7 +217,6 @@ def compare(folder: pathlib.Path, url: str) -> int:
 
 def logins(folder: pathlib.Path) -> int:
     """Uses NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY, so point those at the new project first. Keeps each account's id: chat depends on it."""
-    import requests
     url, key = setting("NEXT_PUBLIC_SUPABASE_URL"), setting("SUPABASE_SECRET_KEY")
     people = list(csv.DictReader((folder / "logins.csv").open()))
     failed = 0
@@ -166,6 +225,23 @@ def logins(folder: pathlib.Path) -> int:
                           json={"id": p["id"], "email": p["email"], "email_confirm": True})
         failed += not r.ok and "already" not in r.text
     print(f"{len(people) - failed} of {len(people)} sign-ins are in place.")
+    return 1 if failed else 0
+
+
+def pictures(folder: pathlib.Path, store: tuple[str, dict[str, str]] | None = None) -> int:
+    """Put the chat's pictures back, under the same names the messages use. Needs the same two settings as `logins`. Safe to run again."""
+    store = store or (setting("NEXT_PUBLIC_SUPABASE_URL").rstrip("/"), {"apikey": (key := setting("SUPABASE_SECRET_KEY")), "Authorization": f"Bearer {key}"})
+    held = json.loads((folder / "contents.json").read_text()).get("pictures", {})
+    files = {n: (folder / "pictures" / n).read_bytes() if PICTURE.fullmatch(n) and (folder / "pictures" / n).is_file() else b"" for n in held}
+    damaged = [n for n, b in files.items() if hashlib.sha256(b).hexdigest() != held[n]["sha256"]]
+    if damaged:
+        sys.exit(f"{len(damaged)} pictures are missing or changed since they were saved. Nothing was done.")
+    failed = 0
+    for n, b in files.items():
+        r = requests.post(f"{store[0]}/storage/v1/object/chat/{n}", data=b, timeout=60,
+                          headers={**store[1], "Content-Type": held[n]["type"], "Cache-Control": "max-age=31536000"})
+        failed += not r.ok and "exists" not in r.text.lower()
+    print(f"{len(files) - failed} of {len(files)} pictures are in place.")
     return 1 if failed else 0
 
 
@@ -182,6 +258,8 @@ def main() -> int:
         return compare(pathlib.Path(rest[0]), rest[1])
     if what == "logins" and len(rest) == 1:
         return logins(pathlib.Path(rest[0]))
+    if what == "pictures" and len(rest) == 1:
+        return pictures(pathlib.Path(rest[0]))
     sys.exit(__doc__)
 
 

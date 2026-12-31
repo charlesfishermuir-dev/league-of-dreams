@@ -35,9 +35,10 @@ jobs:
       - run: pip install -r site/requirements.txt
       - name: Save the league
         id: save
-        continue-on-error: true   # a copy that looks too small is still kept, then the run fails so GitHub sends an email
+        continue-on-error: true   # a copy that looks too small, or is short of a picture, is still kept, then the run fails so GitHub sends an email
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}   # opens the pictures sent in chat
         run: python site/scripts/backup.py save copy/league
       - name: Keep it
         working-directory: copy
