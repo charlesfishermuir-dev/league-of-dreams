@@ -147,6 +147,19 @@ everyone, connect an email service under Supabase → Authentication → Emails 
 `.venv/bin/python scripts/import_rosters.py --start-over`, run `scripts/live.py`, and press **Switch over**. Do keepers and the draft *after*
 switching: draft picks appear on the public draft page as they're made.
 
+Switch day, in order (practiced from start to finish on a private copy, December 31, 2026):
+
+1. Run the backup: `gh workflow run backup.yml`, and wait for it to finish.
+2. `.venv/bin/python scripts/sync_fantrax.py`, then `.venv/bin/python scripts/live.py`.
+3. `.venv/bin/python scripts/import_rosters.py --check`. Anyone it can't match has to be sorted out first.
+4. `.venv/bin/python scripts/import_rosters.py --start-over`. This erases every trial pickup, trade and **saved keeper list**. The schedule stays.
+5. `.venv/bin/python scripts/live.py --no-players`, then **Switch over** on Run the league.
+6. Tell the managers to save their keepers. Then keepers final, then the draft.
+
+It has to happen before keepers are final and before the draft. The public front page moves to the new season two weeks before Opening Day by itself.
+Leave the Fantrax update job (`sync.yml`) alone afterwards: it sees the league runs here and does nothing. Injured-list spots are only checked from
+Opening Day, so a team with healthy players there has to move them, and maybe drop someone, before its first lineup change.
+
 **How it works**
 
 - Every rule (locks, roster limits, 7 pickups a week, trade approval, draft clock) is enforced in the database: `supabase/migrations/0013_own_league.sql`.
