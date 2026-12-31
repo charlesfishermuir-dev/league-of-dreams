@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/chat/live";
 import { gif, isJumbo, pieces } from "@/lib/chat/text";
-import type { Message, Move, Moved, Person } from "@/lib/chat/types";
+import type { Message, Move, Moved, Person, Poll } from "@/lib/chat/types";
 import { playerHref } from "@/lib/player-href";
 import { initials, paint } from "@/lib/teams";
 import c from "./chat.module.css";
@@ -25,7 +25,7 @@ export function day(at: string | number) {
 }
 
 /** What a message says in a few words, for reply lines, search and pins. */
-export const gist = (m: { body: string; image_path: string | null; deleted_at?: string | null }) => (m.deleted_at ? "Message deleted" : m.body || (m.image_path ? "Picture" : ""));
+export const gist = (m: { body: string; image_path: string | null; deleted_at?: string | null; poll?: Poll | null }) => (m.deleted_at ? "Message deleted" : (m.poll ? `Poll: ${m.body}` : m.body) || (m.image_path ? "Picture" : ""));
 
 /** A message's words. Links open safely in a new tab, and only plain web addresses become links. */
 export function Words({ body, people, me }: { body: string; people: Person[]; me: number }) {

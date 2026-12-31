@@ -11,13 +11,13 @@ export type Picked = { blob: Blob; ext: string; w: number; h: number; preview: s
 const LIMIT = 2000;
 
 /** The message box. What's typed is kept per channel, so switching away or closing the page doesn't lose it. */
-export function Composer({ me, channel, people, reply, editing, onCancel, onSend, onEdit }: {
+export function Composer({ me, channel, people, reply, editing, onCancel, onSend, onEdit, onPoll }: {
   me: string; channel: Channel; people: Person[]; reply: Message | null; editing: Message | null;
-  onCancel: () => void; onSend: (body: string, image: Picked | null) => void; onEdit: (m: Message, body: string) => Promise<string | null>;
+  onCancel: () => void; onSend: (body: string, image: Picked | null) => void; onEdit: (m: Message, body: string) => Promise<string | null>; onPoll: () => void;
 }) {
   const key = `lod-chat-draft:${me}:${channel.year ? channel.slug : channel.id}`;
   const [text, setText] = useState(""), [image, setImage] = useState<Picked | null>(null), [note, setNote] = useState(""), [busy, setBusy] = useState(false);
-  const [at, setAt] = useState<{ from: number; word: string } | null>(null), [pick, setPick] = useState(0);
+  const [at, setAt] = useState<{ from: number; word: string } | null>(null), [pick, setPick] = useState(0), [more, setMore] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null), file = useRef<HTMLInputElement>(null);
 
   useEffect(() => { try { setText(localStorage.getItem(key) ?? ""); } catch { /* no storage: starts empty */ } }, [key]);
@@ -102,8 +102,14 @@ export function Composer({ me, channel, people, reply, editing, onCancel, onSend
         <p className={c.attached}><img src={image.preview} alt="Picture ready to send" /><button type="button" onClick={() => setImage(null)}>Remove picture</button></p>
       )}
       {note && <p className={c.note} role="alert">{note}</p>}
+      {more && !editing && (
+        <p className={c.extras} id="chat-extras">
+          <button type="button" onClick={() => { setMore(false); file.current?.click(); }}>Add a picture</button>
+          <button type="button" onClick={() => { setMore(false); onPoll(); }}>Make a poll</button>
+        </p>
+      )}
       <div className={c.line}>
-        {!editing && <button type="button" className={c.add} disabled={busy} onClick={() => file.current?.click()} aria-label="Add a picture">+</button>}
+        {!editing && <button type="button" className={c.add} disabled={busy} onClick={() => setMore(!more)} aria-label="Add a picture or a poll" aria-expanded={more} aria-controls="chat-extras">+</button>}
         <input ref={file} type="file" accept={IMAGE_TYPES.join(",")} hidden onChange={(e) => { void add(e.target.files?.[0]); e.target.value = ""; }} />
         <textarea ref={area} rows={1} value={text} aria-label={`Message ${channelName(channel)}`} placeholder={channel.year ? "Message this matchup" : `Message #${channel.slug}`} enterKeyHint={"enter"}
           role="combobox" aria-expanded={found.length > 0} aria-controls="chat-names" aria-autocomplete="list" aria-activedescendant={found.length ? `chat-name-${pick}` : undefined}

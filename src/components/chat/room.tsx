@@ -7,11 +7,12 @@ import type { Chat } from "@/lib/chat/use-chat";
 import { paint } from "@/lib/teams";
 import { Composer } from "./composer";
 import { clock, day, Face, gist, MoveCard, Picture, Reactions, Words } from "./parts";
+import { PollCard, PollSheet } from "./poll";
 import c from "./chat.module.css";
 
 const NEAR = 90;
 /** Messages in a row from one person within a few minutes share one name and logo. */
-const follows = (a: Message | undefined, b: Message) => !!a && !a.move && !b.move && a.author_id === b.author_id && a.author === b.author && !b.reply_to && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000 && day(a.created_at) === day(b.created_at);
+const follows = (a: Message | undefined, b: Message) => !!a && !a.move && !b.move && !a.poll && !b.poll && a.author_id === b.author_id && a.author === b.author && !b.reply_to && Date.parse(b.created_at) - Date.parse(a.created_at) < 300_000 && day(a.created_at) === day(b.created_at);
 
 export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: {
   chat: Chat; channel: Channel; me: string; team: number; people: Person[]; jump: { id: number; n: number } | null;
@@ -22,7 +23,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
   const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLOListElement>(null);
   const stuck = useRef(true), before = useRef({ first: 0, height: 0, top: 0 }), busy = useRef(false), shown = useRef(false), started = useRef(false);
   const [away, setAway] = useState(false), [trouble, setTrouble] = useState(false), [from, setFrom] = useState<number | null>(null), [glow, setGlow] = useState(0);
-  const [reply, setReply] = useState<Message | null>(null), [editing, setEditing] = useState<Message | null>(null);
+  const [reply, setReply] = useState<Message | null>(null), [editing, setEditing] = useState<Message | null>(null), [polling, setPolling] = useState(false);
   const { latest, more, read, around } = chat;
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
 
@@ -132,7 +133,7 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
                         {!joined && <p className={`${c.by} ${m.move?.type === "trade" ? c.plain : ""}`}><b>{m.move && m.move.type !== "trade" ? m.move.teams[0].name : m.author}</b> <time dateTime={m.created_at}>{clock(m.created_at)}</time>{m.pinned_at && <span>Pinned</span>}</p>}
                         {m.deleted_at ? <p className={c.deleted}>Message deleted</p> : (
                           <>
-                            {m.move ? <MoveCard move={m.move} people={people} /> : m.body && <Words body={m.body} people={people} me={team} />}
+                            {m.move ? <MoveCard move={m.move} people={people} /> : m.poll ? <PollCard m={m} team={team} people={people} chat={chat} /> : m.body && <Words body={m.body} people={people} me={team} />}
                             {m.image_path && <Picture path={m.image_path} w={m.image_w!} h={m.image_h!} from={m.author} />}
                             {(m.edited_at || (joined && m.pinned_at)) && <small className={c.edited}>{[m.edited_at && "Edited", joined && m.pinned_at && "Pinned"].filter(Boolean).join(", ")}</small>}
                             <Reactions m={m} me={me} people={people} onReact={react(m)} />
@@ -169,12 +170,14 @@ export function Room({ chat, channel, me, team, people, jump, onMenu, onJump }: 
       {away && shelf && <button type="button" className={c.latest} onClick={toLatest}>{unread?.unread ? `${unread.unread} new, go to latest` : "Go to latest"}</button>}
       <Composer key={channel.slug} me={me} channel={channel} people={people} reply={reply} editing={editing}
         onCancel={() => { setReply(null); setEditing(null); }}
+        onPoll={() => setPolling(true)}
         onEdit={async (m, body) => (await chat.call("chat_edit", { p_id: m.id, p_body: body })).error}
         onSend={(body, image) => {
           chat.post({ channel_id: channel.id, body, reply_to: reply?.id ?? null, image: image && { path: null, w: image.w, h: image.h, preview: image.preview } }, image ? { blob: image.blob, ext: image.ext } : undefined);
           setReply(null);
           toLatest();
         }} />
+      {polling && <PollSheet channel={channel} chat={chat} onClose={() => setPolling(false)} onPosted={() => { setPolling(false); toLatest(); }} />}
     </>
   );
 }

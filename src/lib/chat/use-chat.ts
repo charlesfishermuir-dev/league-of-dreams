@@ -222,7 +222,7 @@ export function useChat(me: string, first: Channel[], games: Channel[] = []) {
   /** Any other change. Returns a sentence when the database said no. */
   const call = useCallback(async (name: string, args: Record<string, unknown>) => {
     const { data, error } = await db().rpc(name, args);
-    if (!error) void sync();
+    void sync(); // after a refusal too: something here was out of date
     return { data, error: error ? (error.code?.startsWith("P0") ? error.message : "That didn't go through. Check your connection and try again.") : null };
   }, [sync]);
 

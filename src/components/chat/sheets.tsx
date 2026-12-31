@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { db } from "@/lib/chat/live";
+import { isClosed } from "@/lib/chat/poll";
 import { channelName } from "@/lib/chat/threads";
 import { MESSAGE, type Channel, type Message, type Person } from "@/lib/chat/types";
 import type { Chat } from "@/lib/chat/use-chat";
@@ -48,9 +49,10 @@ export function MessageSheet({ m, me, admin, chat, onClose }: { m: Message; me: 
         <>
           <div className={c.actions}>
             <button type="button" onClick={() => act("reply")}>Reply</button>
-            {own && <button type="button" onClick={() => act("edit")}>Edit</button>}
+            {own && !m.poll && <button type="button" onClick={() => act("edit")}>Edit</button>}
             {m.body && <button type="button" onClick={() => void navigator.clipboard.writeText(m.body).then(onClose, () => setNote("Couldn't copy that."))}>Copy text</button>}
             {admin && <button type="button" onClick={() => void run("chat_pin", { p_id: m.id, p_on: !m.pinned_at })}>{m.pinned_at ? "Unpin" : "Pin"}</button>}
+            {(own || admin) && m.poll && !isClosed(m.poll) && <button type="button" onClick={() => void run("chat_close_poll", { p_id: m.id })}>Close voting</button>}
             {(own || admin) && <button type="button" className={c.danger} onClick={() => setSure(true)}>Delete</button>}
           </div>
           <div className={c.emoji} role="group" aria-label="React">

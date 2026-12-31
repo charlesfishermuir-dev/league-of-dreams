@@ -31,6 +31,8 @@ class ChatRules(unittest.TestCase):
             cls.c.execute((ROOT / "supabase/migrations/0014_chat.sql").read_text())
         if not cls.c.execute("select 1 from information_schema.columns where table_name = 'chat_channels' and column_name = 'home_id'").fetchone():
             cls.c.execute((ROOT / "supabase/migrations/0018_chat_threads.sql").read_text())
+        if not cls.c.execute("select to_regclass('public.chat_votes')").fetchone()[0]:
+            cls.c.execute((ROOT / "supabase/migrations/0019_chat_polls.sql").read_text())
         for i, m in MAIL.items():
             cls.c.execute("insert into auth.users (id, email, aud, role) values (%s, %s, 'authenticated', 'authenticated')", (i, m))
         cls.c.execute("insert into team_managers values ('a@chat.test', 2), ('b@chat.test', 5), ('boss@chat.test', 7)")
@@ -72,7 +74,7 @@ class ChatRules(unittest.TestCase):
     def msg(self, i):
         return self.q("select body, image_path, edited_at, deleted_at, pinned_at, author, franchise_id, rev from chat_messages where id = %s", i)[0]
 
-    TABLES = ("chat_channels", "chat_messages", "chat_reactions", "chat_mentions", "chat_reads")
+    TABLES = ("chat_channels", "chat_messages", "chat_reactions", "chat_mentions", "chat_reads", "chat_votes")
 
     def test_signed_out_gets_nothing(self):
         self.be(A)
@@ -263,6 +265,84 @@ class ChatRules(unittest.TestCase):
         self.c.execute("delete from own_matchups where id = %s", (g,))
         self.be(A)
         self.assertEqual(self.msg(i)[0], "still here")
+
+    def poll(self, options=("Sat", "Sun", "Mon"), multi=False, hours=None, question="Which day?", client=None):
+        return self.q("select chat_post_poll(%s, %s, %s, %s, %s, %s)", client or str(uuid.uuid4()), self.ch, question, list(options), multi, hours)[0][0]
+
+    def votes(self, i):
+        return self.q("select franchise_id, option from chat_votes where message_id = %s order by 1, 2", i)
+
+    def test_poll_one_pick_each(self):
+        self.be(A)
+        same = str(uuid.uuid4())
+        i = self.poll(client=same)
+        self.assertEqual(self.poll(client=same), i)  # a retry isn't a second poll
+        self.assertEqual(self.q("select poll ->> 'closes', poll -> 'options' from chat_messages where id = %s", i)[0], (None, ["Sat", "Sun", "Mon"]))
+        rev = self.msg(i)[7]
+        self.q("select chat_vote(%s, 0, true)", i)
+        self.q("select chat_vote(%s, 2, true)", i)
+        self.be(B)
+        self.q("select chat_vote(%s, 2, true)", i)
+        self.q("select chat_vote(%s, 2, true)", i)
+        self.assertEqual(self.votes(i), [(2, 2), (5, 2)])
+        self.assertGreater(self.msg(i)[7], rev)
+        self.q("select chat_vote(%s, 2, false)", i)
+        self.assertEqual(self.votes(i), [(2, 2)])  # taking mine back leaves theirs
+        for bad in (3, -1, None):
+            self.no("select chat_vote(%s, %s, true)", i, bad, says="choices")
+        self.no("select chat_vote(%s, 0, true)", self.post("not a poll"), says="deleted")
+
+    def test_poll_many_picks(self):
+        self.be(A)
+        i = self.poll(multi=True)
+        for o in (0, 2):
+            self.q("select chat_vote(%s, %s, true)", i, o)
+        self.assertEqual(self.votes(i), [(2, 0), (2, 2)])
+
+    def test_poll_needs_real_choices(self):
+        self.be(A)
+        for bad, says in (({"question": " "}, "question"), ({"question": "x" * 301}, "300"), ({"options": ["a", " "]}, "at least two"), ({"options": []}, "at least two"),
+                          ({"options": ["Sat", " sat "]}, "the same"), ({"options": [str(n) for n in range(11)]}, "up to 10"), ({"options": ["a", "b" * 101]}, "100"), ({"hours": 0}, "30 days"), ({"hours": 721}, "30 days")):
+            args = {"question": "q", "options": ["a", "b"], "hours": None} | bad
+            self.no("select chat_post_poll(gen_random_uuid(), %s, %s, %s, false, %s)", self.ch, args["question"], args["options"], args["hours"], says=says)
+
+    def test_poll_closing(self):
+        self.be(A)
+        i, j = self.poll(), self.poll(hours=24)
+        self.q("select chat_vote(%s, 1, true)", i)
+        self.be(B)
+        self.no("select chat_close_poll(%s)", i, says="Only the person")
+        self.be(BOSS)
+        self.q("select chat_close_poll(%s)", i)
+        self.be(B)
+        self.no("select chat_vote(%s, 1, true)", i, says="closed")
+        self.q("select chat_vote(%s, 1, true)", j)
+        self.c.execute("reset role")
+        self.c.execute("update chat_messages set poll = poll || jsonb_build_object('closes', now() - interval '1 second') where id = %s", (j,))
+        self.be(B)
+        self.no("select chat_vote(%s, 1, false)", j, says="closed")
+        self.assertEqual((self.votes(i), self.votes(j)), ([(2, 1)], [(5, 1)]))
+
+    def test_poll_cannot_be_changed_and_deletes_cleanly(self):
+        self.be(A)
+        i = self.poll()
+        self.q("select chat_vote(%s, 1, true)", i)
+        self.no("select chat_edit(%s, 'Which other day?')", i, says="can't be changed")
+        self.no("insert into chat_votes values (%s, 7, 0)", i, says="permission denied")
+        self.no("select * from _chat_poll(%s)", i, says="permission denied")
+        self.q("select chat_delete(%s)", i)
+        self.assertEqual((self.msg(i)[0], self.votes(i)), ("", []))
+        self.assertIsNone(self.q("select poll from chat_messages where id = %s", i)[0][0])
+        self.q("select chat_edit(%s, 'still editable')", self.post("plain"))
+
+    def test_polls_are_for_managers_only(self):
+        self.be(A)
+        i = self.poll()
+        self.be(OUT)
+        for call in (f"chat_vote({i}, 0, true)", f"chat_close_poll({i})", f"chat_post_poll(gen_random_uuid(), {self.ch}, 'q', array['a','b'], false)"):
+            self.no(f"select {call}", says="Only league managers")
+        self.be(None)
+        self.no(f"select chat_vote({i}, 0, true)", says="permission denied")
 
     def test_reactions(self):
         self.be(A)
