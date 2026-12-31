@@ -277,6 +277,14 @@ Only needed on a new computer or if the project is ever rebuilt.
 7. Connect the GitHub repo to Vercel, add the two `NEXT_PUBLIC_…` variables, and set the Supabase URL
    settings and email template above.
 
+## Baseball Savant
+
+Each player's page and `/players/savant` show Baseball Savant's numbers: actual against expected, where each skill ranks, and a pitcher's pitches.
+They come from the download files on baseballsavant.mlb.com (`src/lib/savant-data.ts`), kept for three hours and never saved. Reading them is in
+`src/lib/savant.ts` (`node --test tests/savant.test.ts`). If Savant is down or changes a file, that section disappears and the rest of the page still works.
+Before a season's first games they show last season, with the year. How well expected numbers called the next season, quoted on the page, comes from
+`.venv/bin/python scripts/savant_check.py`.
+
 ## Player rankings
 
 `/players/rankings` rates every big leaguer for this league. The math is in `src/lib/rankings.ts` (`node --test tests/rankings.test.ts`), and

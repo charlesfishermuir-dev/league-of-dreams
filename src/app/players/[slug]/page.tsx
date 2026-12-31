@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
+import { SavantPanel } from "@/components/savant/player";
 import { fit } from "@/lib/fit";
 import { fmtStat, loadHistory, ordinal } from "@/lib/history";
 import { addDays, fmtDate, must, posLabel, today, type Game, type Player } from "@/lib/league";
@@ -10,6 +11,7 @@ import { bigHeadshot, fmtDay, loadCurrentSeason } from "@/lib/live";
 import { addUp, cat, innings, loadCareer, loadClubs, loadGameLog, loadPhotos, loadStatSeason, oldPhoto, type GameLine, type Group, type Line, type SeasonLine } from "@/lib/mlb";
 import { playerId } from "@/lib/player-href";
 import { loadHeadshots, loadLeagueStory, loadOwners, loadPlayer, type LeagueStory } from "@/lib/players";
+import { loadPitches, loadSavant } from "@/lib/savant-data";
 import { supabase } from "@/lib/supabase";
 import { cap, paint, teamLook, word, type Look } from "@/lib/teams";
 import c from "./player.module.css";
@@ -54,6 +56,7 @@ export default async function PlayerPage({ params }: Props) {
   ]);
   const kind = career?.bio.kind ?? (player?.hitter ? (player.positions.some((x) => x === "SP" || x === "RP") ? "both" : "hitting") : "pitching");
   const sides: Group[] = kind === "both" ? ["hitting", "pitching"] : [kind], look = owner?.look ?? FREE;
+  const savant = season && player ? (await Promise.all(sides.map(async (g) => { const s = await loadSavant(g, season.year), mine = s?.all.get(id); return mine ? { g, s: mine, year: s!.year, pitches: g === "pitching" ? (await loadPitches(s!.year))?.get(id) : undefined } : null; }))).flatMap((x) => x ?? []) : [];
   const club = (t: number) => clubs.get(t)?.abbr ?? "";
   const stats = sides.map((g) => ({ g, log: log?.[g] ?? [], seasons: career?.seasons[g] ?? [] }));
   const shown = stats.map((s) => ({ ...s, line: s.seasons.find((x) => x.mlb && x.year === season?.year) }));
@@ -86,6 +89,8 @@ export default async function PlayerPage({ params }: Props) {
         </Fragment>
       ))}
       {career && season && stats.every((s) => !s.log.length) && player && <p className={c.note}>No big-league games in {season.year}.</p>}
+
+      {savant.map((x) => <SavantPanel key={x.g} {...x} id={id} both={savant.length > 1} />)}
 
       {games.length > 0 && (
         <section>

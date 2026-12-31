@@ -29,7 +29,7 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - Say "championship", "playoffs", "last place". Say what happened, with the year.
 
 ## Players
-- Any player name on the site links to `playerHref(id, name)`. Stats come from MLB (`src/lib/mlb.ts`) and are never saved.
+- Any player name on the site links to `playerHref(id, name)`. Stats come from MLB (`src/lib/mlb.ts`) and Baseball Savant (`src/lib/savant-data.ts`) and are never saved.
 - A player wears the color of the team that owns him, neutral grey when nobody does. Photos: MLB when it has them, otherwise Fantrax, otherwise his position in big type.
 
 ## Phones first
