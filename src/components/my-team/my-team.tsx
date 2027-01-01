@@ -4,7 +4,8 @@ import { Scoreboard } from "@/components/schedule/scoreboard";
 import { loadHistory, type Matchup } from "@/lib/history";
 import { addDays, CATS, fmtDate, fmtTime, loadConfig, must } from "@/lib/league";
 import { loadSlate, type SlateGame } from "@/lib/mlb";
-import type { Period } from "@/lib/live";
+import { loadOwnFresh, type Period } from "@/lib/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { loadChance, pct } from "@/lib/odds-data";
 import { loadMyDay } from "@/lib/my-team";
 import { paint, teamLook } from "@/lib/teams";
@@ -35,6 +36,7 @@ export async function MyTeam({ db, team, name, slug, day, today, now, said, move
   const [us, them] = matchup?.home_id === team ? [matchup.home_w, matchup.home_l] : [matchup?.home_l ?? 0, matchup?.home_w ?? 0];
   const count = `${Math.max(us, them)}-${Math.min(us, them)}${matchup?.home_t ? `-${matchup.home_t}` : ""}`;
   const score = !matchup ? null : matchup.status === "upcoming" ? `This week you play ${rival}.` : `This week you${matchup.status === "final" ? (us === them ? " tied" : us > them ? " beat" : " lost to") : us === them ? "'re level with" : us > them ? "'re ahead of" : "'re behind"} ${rival}, ${count}.`;
+  const fresh = matchup?.status === "live" ? await loadOwnFresh().catch(() => null) : null;
   const odds = matchup && day === today ? await loadChance(db, h, matchup, weeks[0], CATS).catch(() => null) : null;
   const soon = day >= today && day <= addDays(today, 14);
   const label = day === today ? "today" : fmtDate(day, { weekday: "long" });
@@ -58,7 +60,7 @@ export async function MyTeam({ db, team, name, slug, day, today, now, said, move
         </nav>
       </Lineup>
 
-      {matchup && <section className={c.week} id="week"><h2 className={`big ${c.h2}`}>This week</h2><Scoreboard m={matchup} h={h} categories={CATS} href="/my-team/matchup" /></section>}
+      {matchup && <section className={c.week} id="week"><h2 className={`big ${c.h2}`}>This week</h2>{fresh && <div className={c.fresh}><UpdatedLine fresh={fresh} /></div>}<Scoreboard m={matchup} h={h} categories={CATS} href="/my-team/matchup" /></section>}
 
       <section className={c.more}>
         <details>

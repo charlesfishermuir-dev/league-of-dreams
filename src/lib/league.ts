@@ -36,9 +36,7 @@ export const loadConfig = cache(async (db: Db = supabase): Promise<Config | null
   return (data as Config) ?? null;
 });
 
-export async function loadFranchises(db: Db): Promise<Franchise[]> {
-  return must(db.from("franchises").select("id, slug, name").eq("active", true).order("name"));
-}
+export const loadFranchises = cache(async (db: Db): Promise<Franchise[]> => must(db.from("franchises").select("id, slug, name").eq("active", true).order("name")));
 
 /** Today in the league's time zone, as YYYY-MM-DD. */
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });

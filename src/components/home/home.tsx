@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LotteryCountdown } from "@/components/lottery-countdown";
 import { MatchupBar } from "@/components/matchup";
 import { Trophy } from "@/components/trophy";
-import { UpdatedLine } from "@/components/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { champions, fmtRecord, hasPlayed, managerTotals, type History, type Matchup } from "@/lib/history";
 import { bigHeadshot, fmtDateRange, fmtDay, loadCurrentSeason, loadRecentTransactions, loadRoster, standingsRows, type RosterPlayer, type Transaction } from "@/lib/live";
 import { loadDraftPicks, loadLotterySchedule, MINUTE_OLD, ROUNDS, type DraftPick } from "@/lib/draft";
@@ -43,7 +43,7 @@ export async function Home() {
       <h1 className="sr-only">League of Dreams</h1>
       {over ? <Champion h={h} matchups={cur.matchups} categories={season.categories} /> : (
         <Week games={games} h={h} categories={season.categories} title={period?.label ?? "This week"} dates={fmtDateRange(period)} week={week}>
-          <UpdatedLine status={cur.sync.get("matchups")} live={live} />
+          <UpdatedLine fresh={cur.fresh} />
         </Week>
       )}
       {lotterySoon && <div className={c.pad}><LotteryCountdown year={season.year + 1} runAt={lottery!.run_at} lastError={lottery!.last_error} /></div>}

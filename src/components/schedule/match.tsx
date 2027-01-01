@@ -3,11 +3,11 @@ import { Thread } from "@/components/chat/thread";
 import { chatPeople } from "@/lib/chat/people";
 import { emptyThread } from "@/lib/chat/threads";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { UpdatedLine } from "@/components/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { fit, glue } from "@/lib/fit";
 import type { History, Matchup } from "@/lib/history";
 import { must, today } from "@/lib/league";
-import { fmtDateRange, type Period, type SyncStatus } from "@/lib/live";
+import { fmtDateRange, type Period, type Fresh } from "@/lib/live";
 import { loadMatchDays, minimums } from "@/lib/matchday";
 import { leaderOf } from "@/lib/matchup";
 import { paint, teamLook } from "@/lib/teams";
@@ -19,7 +19,7 @@ import { Scoreboard } from "./scoreboard";
 import c from "./match.module.css";
 
 /** One matchup, player by player: the score, its chat when `game` says which one it is on our own schedule, then both lineups side by side. */
-export async function Match({ db, m, h, period, name, categories, sync, game, now = today() }: { db: Pick<SupabaseClient, "from">; m: Matchup; h: History; period: Period; name: string; categories: string[]; sync?: SyncStatus; game?: number; now?: string }) {
+export async function Match({ db, m, h, period, name, categories, fresh, game, now = today() }: { db: Pick<SupabaseClient, "from">; m: Matchup; h: History; period: Period; name: string; categories: string[]; fresh: Fresh; game?: number; now?: string }) {
   const places = Object.fromEntries((await must<{ slot: string; places: number | null }[]>(db.from("lineup_slots").select("slot, places"))).map((s) => [s.slot, s.places]));
   const d = await loadMatchDays({ db, m, from: period.start_date!, to: period.end_date!, today: now, categories, places });
   const chance = await loadChance(db, h, m, period, categories).catch(() => null);
@@ -34,7 +34,7 @@ export async function Match({ db, m, h, period, name, categories, sync, game, no
       <div className={c.head}>
         <div className="fit-box"><h1 className="big fit" style={fit(headline)}>{headline}</h1></div>
         <p><b>{name}, {fmtDateRange(period)}, {m.year}.</b>{m.status !== "upcoming" && <> {minimums([away.name, home.name], d.views[0].sides, m.status === "final")}</>}</p>
-        {live && <UpdatedLine status={sync} live />}
+        {live && <UpdatedLine fresh={fresh} />}
       </div>
       {live && <Watch men={(d.views.find((v) => v.key === now)?.sides ?? []).flatMap((s, i) => s.slips.map((x) => ({ id: x.id, name: x.name, note: [away.name, home.name][i], starts: true })))} />}
       <Scoreboard m={m} h={h} categories={categories} />

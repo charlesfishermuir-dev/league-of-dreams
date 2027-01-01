@@ -133,16 +133,34 @@ def refresh_games(conn, start: date, end: date) -> int:
     return len(games)
 
 
-def refresh_lines(conn, recheck: bool) -> int:
-    """Save box scores of games in progress and just finished; with recheck, also the last week's (scoring changes)."""
+def refresh_lines(conn, recheck: bool) -> tuple[int, int]:
+    """Save box scores of games in progress and just finished; with recheck, also the last week's (scoring changes).
+
+    Returns how many were saved and how many games MLB wouldn't answer for. Those keep the numbers they had, and the rest carry on:
+    one bad game must not hold up everyone's scores.
+    """
     games = conn.execute(
         """select pk, day, state from mlb_games where coalesce(detail, '') not in ('Postponed', 'Cancelled')
            and (state = 'Live' or (state = 'Final' and (not lines_final or (%s and day >= %s))))""",
         (recheck, today() - timedelta(days=CORRECTION_DAYS))).fetchall()
+    have = dict(conn.execute("select game_pk, count(*) from player_lines where game_pk = any(%s) group by 1", ([g[0] for g in games],)).fetchall())
+
+    def read(game):
+        pk, _, state = game
+        try:
+            box = mlb.boxscore(pk)
+        except (mlb.MlbError, KeyError, TypeError, AttributeError):  # no answer, or one that isn't a box score
+            return None
+        # A finished game with nobody in it, or one that has lost most of its players, is a bad answer and not a score.
+        return None if len(box) < have.get(pk, 2 if state == "Final" else 0) / 2 else box
+
     with ThreadPoolExecutor(8) as pool:
-        boxes = list(pool.map(mlb.boxscore, [g[0] for g in games]))
-    save_lines(conn, [(pk, day, state == "Final", box) for (pk, day, state), box in zip(games, boxes)])
-    return len(games)
+        got = [(pk, day, state == "Final", box) for (pk, day, state), box in zip(games, pool.map(read, games))]
+    good = [g for g in got if g[3] is not None]
+    if games and not good:
+        raise mlb.MlbError(f"MLB sent none of {len(games)} box scores")
+    save_lines(conn, good)
+    return len(good), len(got) - len(good)
 
 
 def save_lines(conn, boxes: list[tuple]) -> None:
@@ -288,7 +306,12 @@ def one_pass(players: bool, games_all: bool, recheck: bool) -> str:
             notes = [refresh_players(conn, year)] if players else []
             now = today()
             span = (date(year, 3, 1), date(year, 11, 15)) if games_all else (now - timedelta(days=1), now + timedelta(days=1))
-            notes += [f"{refresh_games(conn, *span)} games", f"{refresh_lines(conn, recheck)} box scores", score(conn, year)]
+            notes.append(f"{refresh_games(conn, *span)} games")
+            saved, missing = refresh_lines(conn, recheck)
+            notes += [f"{saved} box scores" + (f" ({missing} missing)" if missing else ""), score(conn, year)]
+            conn.execute("""insert into sync_status (dataset, last_attempt, last_success, ok, message) values ('mlb_boxes', %(t)s, case when %(n)s = 0 then %(t)s end, %(n)s = 0, %(n)s::text)
+                            on conflict (dataset) do update set last_attempt = excluded.last_attempt, ok = excluded.ok, message = excluded.message,
+                              last_success = coalesce(excluded.last_success, sync_status.last_success)""", {"t": started, "n": missing})
             ok, message = True, ", ".join(notes)
         except Exception as e:
             ok, message = False, f"{type(e).__name__}: {e}"[:500]
@@ -322,7 +345,13 @@ def main() -> int:
             return 0
     began, failures = time.monotonic(), 0
     full = began
-    print(one_pass(not args.no_players, True, True), flush=True)
+    try:
+        print(one_pass(not args.no_players, True, True), flush=True)
+    except Exception as e:
+        if not args.loop or not games_soon():
+            raise
+        failures = 1  # with games on, keep trying for ten minutes before giving up
+        print("✗", e, flush=True)
     while time.monotonic() - began < args.loop * 60 and games_soon():
         time.sleep(60)
         try:

@@ -1,11 +1,12 @@
-# Checks that the site's data is still updating. If it isn't, this run fails and GitHub emails the commissioner.
+# Checks that scores are current, the pages open and MLB's feed answers. If not, this run fails and GitHub emails the commissioner.
 # Times are UTC (Central time + 5 hours in summer, + 6 in winter).
 name: Is the site still updating?
 
 on:
   schedule:
-    - cron: "40 1,14,17,20,23 * 3-10 *"   # five times a day in season
-    - cron: "40 16 * 1,2,11,12 *"         # once a day in winter
+    - cron: "4,19,34,49 15-23,0-6 * 3-10 *"   # every 15 minutes in season, 10 am to 1 am Central
+    - cron: "50 16 * 3-10 *"                  # once a day, the backup too
+    - cron: "40 16 * 1,2,11,12 *"             # once a day in winter
   workflow_dispatch:
 
 permissions:
@@ -29,11 +30,21 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Check
+        id: check
+        continue-on-error: true
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python scripts/check_updates.py
+      # One email per problem, and another every three hours while it lasts. A failed run is what makes GitHub send it.
+      - name: Tell the commissioner
+        if: ${{ steps.check.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          told=$(gh run list --workflow watchdog.yml --status failure --created ">=$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)" --json databaseId --jq length || echo 0)
+          if [ "${told:-0}" -gt 0 ]; then echo "::warning::Still wrong. An email about it went out in the last three hours."; else exit 1; fi
       - name: Was there a backup in the last nine days?
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && (github.event_name != 'schedule' || github.event.schedule == '40 16 * 1,2,11,12 *' || github.event.schedule == '50 16 * 3-10 *') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

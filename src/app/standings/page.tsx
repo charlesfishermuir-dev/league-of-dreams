@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { UpdatedLine } from "@/components/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { PLAYOFF_TEAMS, StandingsTable } from "@/components/standings-table";
 import { today } from "@/lib/league";
 import { loadCurrentSeason, standingsRows, type Period } from "@/lib/live";
@@ -17,7 +17,7 @@ const before = (w: Period | undefined, now: string) => (!w?.start_date || !w.end
   : now < w.start_date ? `The season starts ${day(w.start_date)}.` : `${w.label} is on. The first results count when it ends ${day(w.end_date)}.`);
 
 export default async function StandingsPage() {
-  const { h, season, teams, matchups, periods, sync } = await loadCurrentSeason();
+  const { h, season, teams, matchups, periods, fresh } = await loadCurrentSeason();
   const rows = standingsRows(teams, matchups);
   const weeksPlayed = new Set(matchups.filter((m) => m.stage === "regular" && m.status === "final").map((m) => m.period)).size;
   const regularWeeks = periods.filter((p) => !p.is_playoffs).length;
@@ -45,7 +45,7 @@ export default async function StandingsPage() {
               : <>{first.ts.team_name} in first by {games(lead)} after {weeksPlayed} of {regularWeeks} weeks.</>}
           </p>
           <p className={c.odds}><Link href="/standings/odds">{over ? "How the race went" : "Playoff odds"}</Link></p>
-          <UpdatedLine status={sync.get("matchups")} />
+          <UpdatedLine fresh={fresh} />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { patient } from "./patient";
 
 // Read-only client. The publishable key can only do what the database's
 // row-level security allows, which for visitors is reading.
@@ -9,7 +10,7 @@ export const supabase = createClient(
     auth: { persistSession: false },
     // Next.js caches fetches; keep database reads at most a minute old so
     // live scores and newly synced seasons show up.
-    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 60 } }) },
+    global: { fetch: patient({ next: { revalidate: 60 } }) },
   },
 );
 
@@ -33,5 +34,5 @@ export async function fetchAll<T>(table: string, columns = "*"): Promise<T[]> {
 export const supabaseFresh = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  { auth: { persistSession: false }, global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) } },
+  { auth: { persistSession: false }, global: { fetch: patient({ cache: "no-store" }) } },
 );

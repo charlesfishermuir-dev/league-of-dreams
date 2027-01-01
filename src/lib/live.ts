@@ -36,6 +36,17 @@ export type Transaction = {
   player_mlb_team: string | null;
 };
 
+/** What the "Updated" line needs: when scores last came in, and when to start expecting new ones. */
+export type Fresh = {
+  at: string | null;
+  /** First pitch of the earliest game that isn't over. Before it, or with none, old scores are nothing to worry about. */
+  due: string | null;
+  /** Minutes without an update, during games, before we say so. */
+  limit: number;
+  /** Games MLB hasn't answered for. */
+  missing: number;
+};
+
 async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string): Promise<T[]> {
   const { data, error } = await query;
   if (error) throw new Error(`Loading ${what}: ${error.message}`);
@@ -47,13 +58,17 @@ export const loadCurrentSeason = cache(async () => {
   const h = await loadHistory();
   const season = h.seasons.find((s) => s.is_current) ?? h.seasons.at(-1)!;
   const year = season.year;
-  const [periods, matchups, logos, sync] = await Promise.all([
+  const [periods, matchups, logos, sync, config] = await Promise.all([
     rows<Period>(supabase.from("periods").select("*").eq("year", year).order("period"), "periods"),
     rows<Matchup>(supabase.from("matchups").select("*").eq("year", year).order("period").order("id"), "matchups"),
     rows<{ franchise_id: number; logo_url: string | null; short_name: string | null }>(
       supabase.from("fantrax_teams").select("franchise_id, logo_url, short_name").eq("year", year), "team logos"),
     rows<SyncStatus>(supabase.from("sync_status").select("*"), "sync status"),
+    loadConfig(),
   ]);
+  const own = !!config?.live, status = new Map(sync.map((s) => [s.dataset, s]));
+  // Once the league runs here, scores, standings and rosters all come from our own scoring. Fantrax's times stop at the switch.
+  if (own) for (const k of ["matchups", "standings", "rosters"]) status.set(k, { ...(status.get("own_scoring") ?? { last_attempt: null, last_success: null, ok: null, message: null }), dataset: k });
   const currentPeriod = season.current_period ?? periods.at(-1)?.period ?? 1;
   return {
     h,
@@ -65,9 +80,25 @@ export const loadCurrentSeason = cache(async () => {
     teams: h.teamSeasons.filter((t) => t.year === year).sort((a, b) => a.place - b.place),
     logo: new Map(logos.map((l) => [l.franchise_id, l.logo_url])),
     shortName: new Map(logos.map((l) => [l.franchise_id, l.short_name])),
-    sync: new Map(sync.map((s) => [s.dataset, s])),
+    sync: status,
+    fresh: await loadFresh(status, own),
   };
 });
+
+/** How up to date the scores are. `own` is our own scoring, which runs every minute; Fantrax's came every five. */
+export async function loadFresh(sync: Map<string, SyncStatus>, own: boolean): Promise<Fresh> {
+  const now = Date.now(), day = (n: number) => new Date(now + n * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  const { data } = await supabase.from("mlb_games").select("start_at").in("day", [day(-1), day(0), day(1)]).neq("state", "Final")
+    .not("start_at", "is", null).or("detail.is.null,detail.not.in.(Postponed,Cancelled)").order("start_at").limit(1);
+  const missing = own ? sync.get("mlb_boxes") : undefined;
+  return { at: sync.get(own ? "own_scoring" : "matchups")?.last_success ?? null, due: (data as { start_at: string }[] | null)?.[0]?.start_at ?? null, limit: own ? 6 : 25, missing: missing?.ok === false ? Number(missing.message) || 0 : 0 };
+}
+
+/** The same for managers' own pages, which show our scoring in practice mode too. */
+export async function loadOwnFresh(): Promise<Fresh> {
+  const sync = await rows<SyncStatus>(supabase.from("sync_status").select("*").in("dataset", ["own_scoring", "mlb_boxes"]), "sync status");
+  return loadFresh(new Map(sync.map((s) => [s.dataset, s])), true);
+}
 
 export async function loadRoster(year: number, franchiseId: number) {
   return rows<RosterPlayer>(

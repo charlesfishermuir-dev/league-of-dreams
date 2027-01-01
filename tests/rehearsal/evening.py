@@ -67,7 +67,7 @@ def main() -> int:
         for a, b, w, l, t, status, winner in L.q("select home_id, away_id, home_w, home_l, home_t, status, winner_id from matchups where year = 2026 and period = %s", week):
             now_scores[a, b] = (w, l, t)
             L.check(w + l + t == 12, f"{a} v {b}: {w}-{l}-{t} isn't 12 categories")
-            L.check(compare(categories(raw[a]), categories(raw[b])) == (w, l, t) or status == "final", f"{a} v {b}: the public score is behind")
+            L.check(compare(categories(raw.get(a, Counter())), categories(raw.get(b, Counter()))) == (w, l, t) or status == "final", f"{a} v {b}: the public score is behind")
             L.check((status == "live" and winner is None) or L.now[:10] > str(date.fromisoformat(DAY)), f"{a} v {b} is {status} with winner {winner}")
         states = Counter(s for s, _ in seen.values())
         print(L.now[11:], note, dict(states), "score changes" if scores and scores != now_scores else "", flush=True)

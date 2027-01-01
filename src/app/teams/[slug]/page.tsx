@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { UpdatedLine } from "@/components/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { MatchupPeek, WeekMark } from "@/components/matchup-peek";
 import { Roster } from "@/components/roster";
 import { Scoreboard } from "@/components/schedule/scoreboard";
@@ -145,7 +145,7 @@ export default async function TeamPage({ params }: Props) {
           <div className={c.pad}>
             <h2 className={`big ${c.h2}`}>{rosterYear} roster</h2>
             <p>Stats are each player&apos;s full season, including time on other teams.</p>
-            <UpdatedLine status={cur.sync.get("rosters")} />
+            <UpdatedLine fresh={cur.fresh} />
           </div>
           <Roster players={roster} />
         </section>

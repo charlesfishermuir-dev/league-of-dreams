@@ -9,7 +9,7 @@ import { loadConfig, must, today } from "@/lib/league";
 import type { Period } from "@/lib/live";
 import { hasLineups } from "@/lib/matchday";
 import { weekName } from "@/components/schedule/week";
-import { supabaseForUser } from "@/lib/supabase-server";
+import { down, supabaseForUser } from "@/lib/supabase-server";
 
 export const metadata: Metadata = { title: "Chat", robots: { index: false } };
 // Android shrinks the page for its keyboard when asked; iPhones are handled in the chat itself.
@@ -18,11 +18,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ChatPage() {
   const supabase = await supabaseForUser();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: trouble } = await supabase.auth.getUser();
+  if (down(trouble)) throw new Error("The sign-in service didn't answer");
   if (!user) redirect("/login?next=chat");
-  const [{ data: team }, { data: admin }, { data: channels }, h, config] = await Promise.all([
+  const [{ data: team, error: lost }, { data: admin }, { data: channels }, h, config] = await Promise.all([
     supabase.rpc("my_franchise"), supabase.rpc("is_admin"), supabase.from("chat_channels").select(CHANNEL).order("position").order("id", { ascending: false }), loadHistory(), loadConfig(supabase),
   ]);
+  if (lost) throw new Error("The league's data didn't answer");
   if (!team) redirect("/login?error=no-team");
   if (!channels?.length) throw new Error("The chat's channels didn't load.");
   // This week's matchups, or the first week's before the season starts: the same week My Team shows.

@@ -117,3 +117,4 @@ button.slot:focus-visible { outline: none; }
   .bar button { padding: 0 11px; }
   .stats b { font-size: 15px; }
 }
+.fresh { padding: 0 clamp(16px, 3vw, 44px) 12px; }

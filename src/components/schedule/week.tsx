@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { UpdatedLine } from "@/components/live";
+import { UpdatedLine } from "@/components/updated-line";
 import { glue } from "@/lib/fit";
 import type { History, Matchup } from "@/lib/history";
 import { loadConfig } from "@/lib/league";
@@ -15,7 +15,7 @@ export const weekName = (p: Period, games: Matchup[]) =>
 
 /** One week of the season. */
 export async function ScheduleWeek({ week }: { week?: number }) {
-  const { h, season, periods, matchups, currentPeriod, sync } = await loadCurrentSeason();
+  const { h, season, periods, matchups, currentPeriod, fresh } = await loadCurrentSeason();
   const players = hasLineups(season.year, await loadConfig());
   const at = Math.max(0, periods.findIndex((p) => p.period === (week ?? currentPeriod))), p = periods[at];
   const of = (n: number) => matchups.filter((m) => m.period === n);
@@ -35,7 +35,7 @@ export async function ScheduleWeek({ week }: { week?: number }) {
         <div>
           <p className={c.dates}>{fmtDateRange(p)}, {season.year}</p>
           {games.length > 1 && p.is_playoffs === false && done && <p>{glue(recap(games, h))}</p>}
-          {p.period === currentPeriod && <UpdatedLine status={sync.get("matchups")} live={live} />}
+          {p.period === currentPeriod && <UpdatedLine fresh={fresh} />}
         </div>
       </div>
 

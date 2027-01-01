@@ -15,6 +15,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read   # looks up whether an email about a problem already went out
 
 jobs:
   score:
@@ -28,7 +29,16 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Score
-        continue-on-error: true   # watchdog.yml sends the alert
+        id: score
+        continue-on-error: true   # one bad run isn't worth an email every 15 minutes
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python scripts/live.py --loop 330
+      # One email per problem, and another every three hours while it lasts. A failed run is what makes GitHub send it.
+      - name: Tell the commissioner
+        if: ${{ steps.score.outcome == 'failure' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          told=$(gh run list --workflow scoring.yml --status failure --created ">=$(date -u -d '3 hours ago' +%Y-%m-%dT%H:%M:%SZ)" --json databaseId --jq length || echo 0)
+          if [ "${told:-0}" -gt 0 ]; then echo "::warning::Still wrong. An email about it went out in the last three hours."; else exit 1; fi

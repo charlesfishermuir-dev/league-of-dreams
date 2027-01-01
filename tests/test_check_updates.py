@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts"))
-from check_updates import problems  # noqa: E402
+from check_updates import behind, problems, unreachable  # noqa: E402
 
 JULY = datetime(2027, 7, 4, 20, tzinfo=timezone.utc)
 JANUARY = datetime(2027, 1, 4, 20, tzinfo=timezone.utc)
@@ -27,6 +27,20 @@ class Watchdog(unittest.TestCase):
 
     def test_never_updated(self):
         self.assertIn("Rosters: never updated.", problems({**seen(JULY, 1), "rosters": None}, False, JULY))
+
+    def test_scores_that_stop_during_games_are_caught_in_minutes(self):
+        ago = lambda m: JULY - timedelta(minutes=m)
+        self.assertIsNone(behind(ago(5), ago(90), True, JULY))
+        self.assertEqual(behind(ago(20), ago(90), True, JULY), "Scores are behind during games: last updated 20 minutes ago.")
+        self.assertIsNone(behind(ago(20), ago(90), False, JULY))  # Fantrax's come every five minutes, often late
+        self.assertIsNone(behind(ago(600), None, True, JULY))  # no games on
+        self.assertIsNone(behind(ago(600), ago(5), True, JULY))  # just started
+        self.assertIn("never", behind(None, ago(90), True, JULY))
+
+    def test_pages_and_the_feed_are_named_when_they_dont_open(self):
+        self.assertEqual(unreachable(lambda url, sign: None), [])
+        self.assertEqual(unreachable(lambda url, sign: "Timeout" if "standings" in url else None), ["The site's standings page doesn't open: Timeout"])
+        self.assertEqual(unreachable(lambda url, sign: "it answered 503" if "statsapi" in url else None), ["MLB's stats feed doesn't answer: it answered 503"])
 
     def test_after_the_switch_only_our_own_scoring_counts(self):
         self.assertEqual(problems(seen(JULY, 100, own_scoring=1), True, JULY), [])

@@ -20,22 +20,23 @@ class MlbError(Exception):
     """MLB's feed is unreachable or answered in an unexpected shape."""
 
 
-def get(path: str, retries: int = 4, **params) -> dict:
+def get(path: str, retries: int = 4, timeout: int = 20, **params) -> dict:
     last = None
     for attempt in range(retries):
         try:
-            resp = requests.get(f"{BASE}/{path}", params=params, timeout=20)
+            resp = requests.get(f"{BASE}/{path}", params=params, timeout=timeout)
             resp.raise_for_status()
             return resp.json()
         except (requests.RequestException, ValueError) as e:
             last = e
-            time.sleep(1 + 2 * attempt)
+            if attempt < retries - 1:
+                time.sleep(1 + 2 * attempt)
     raise MlbError(f"Could not load {path}: {last}")
 
 
 def schedule(start: str, end: str) -> list[dict]:
     """Regular-season games between two dates (YYYY-MM-DD), one entry per game id and date."""
-    data = get("schedule", sportId=1, gameType="R", startDate=start, endDate=end)
+    data = get("schedule", retries=3, timeout=15, sportId=1, gameType="R", startDate=start, endDate=end)
     return [{"pk": g["gamePk"], "date": g["officialDate"], "start": g["gameDate"],
              "tbd": g["status"].get("startTimeTBD", False), "state": g["status"]["abstractGameState"],
              "detail": g["status"]["detailedState"], "home": g["teams"]["home"]["team"]["id"], "away": g["teams"]["away"]["team"]["id"]}
@@ -44,7 +45,7 @@ def schedule(start: str, end: str) -> list[dict]:
 
 def boxscore(pk: int) -> list[dict]:
     """One line per player who appeared: {'id', 'name', 'bat': {...} or None, 'pit': {...} or None}."""
-    data = get(f"game/{pk}/boxscore", fields=_FIELDS)
+    data = get(f"game/{pk}/boxscore", retries=2, timeout=10, fields=_FIELDS)  # asked again a minute later anyway
     if "teams" not in data:
         raise MlbError(f"Box score {pk} has no teams")
     out = []
