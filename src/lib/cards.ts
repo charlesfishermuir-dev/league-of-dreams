@@ -5,6 +5,7 @@ import { cat, loadForm, loadPhotos, loadStatSeason } from "./mlb";
 import { playerHref } from "./player-href";
 import { loadHeadshots } from "./players";
 import { loadRanks } from "./rank-list";
+import { loadExpected } from "./savant-data";
 
 // Players as the managers' pages list them: who he is, his season and his last 15 days.
 
@@ -15,6 +16,8 @@ export type Card = {
   inIl: boolean;
   /** Where our rankings put him, in words. Only on the pages that ask for it. */
   rank?: string;
+  /** What Baseball Savant expected of him, in words. Pickups and Trades only. */
+  expected?: string;
 };
 export const HIT = ["R", "HR", "RBI", "SB", "AVG", "OPS"], PIT = ["W", "L", "SV", "K", "ERA", "WHIP"];
 
@@ -37,6 +40,11 @@ export async function toCards(players: Player[], inIl: Set<number> = new Set()):
 export async function ranked(cards: Card[]): Promise<Card[]> {
   const { place } = await loadRanks();
   return cards.map((p) => ({ ...p, rank: place(p.id) }));
+}
+/** Cards with what Savant expected of each player. */
+export async function withExpected(cards: Card[]): Promise<Card[]> {
+  const { words } = await loadExpected();
+  return cards.map((p) => ({ ...p, expected: words(p.id, p.pit) }));
 }
 /** For choosing keepers: his place over three years too, best first. Someone we can't rank goes last, in the order he came. */
 export async function rankedToKeep(cards: Card[]): Promise<Card[]> {

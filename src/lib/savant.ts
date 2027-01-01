@@ -82,6 +82,16 @@ export function owed(g: Group, s: Savant): number | undefined {
 /** Gaps smaller than this are noise, and the page says the numbers match. */
 export const CLOSE: Record<Group, number> = { hitting: 0.02, pitching: 0.25 };
 
+/** Gaps this big earn the word lucky or unlucky on a player's card. */
+const FAR: Record<Group, number> = { hitting: 0.04, pitching: 0.5 };
+/** One line for a player's card: "Unlucky: expected OPS .924". Nothing for someone who's barely played. `old` is the year, when it isn't the season the card shows. */
+export function inWords(g: Group, s: Savant | undefined, least: number, old?: number): string | undefined {
+  const gap = s && owed(g, s);
+  if (!s || gap === undefined || s.n < least) return undefined;
+  const what = `xpected ${old ? `${old} ` : ""}${MAIN[g]} ${fmtReal(MAIN[g], s.fair[MAIN[g]])}`;
+  return Math.abs(gap) < FAR[g] ? `E${what}` : `${gap > 0 ? "Unlucky" : "Lucky"}: e${what}`;
+}
+
 /** Enough play to be compared with everyone: a fifth of what the busiest player has had. Grows through the season by itself. */
 export const enough = (all: Iterable<Savant>) => Math.ceil(Math.max(0, ...[...all].map((s) => s.n)) / 5);
 

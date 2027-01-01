@@ -282,6 +282,7 @@ Only needed on a new computer or if the project is ever rebuilt.
 Each player's page and `/players/savant` show Baseball Savant's numbers: actual against expected, where each skill ranks, and a pitcher's pitches.
 They come from the download files on baseballsavant.mlb.com (`src/lib/savant-data.ts`), kept for three hours and never saved. Reading them is in
 `src/lib/savant.ts` (`node --test tests/savant.test.ts`). If Savant is down or changes a file, that section disappears and the rest of the page still works.
+Pickups and Trades show each player's expected OPS or ERA in a line on his card (`loadExpected`), and Pickups can sort by it.
 Before a season's first games they show last season, with the year. How well expected numbers called the next season, quoted on the page, comes from
 `.venv/bin/python scripts/savant_check.py`.
 

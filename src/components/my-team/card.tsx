@@ -10,7 +10,7 @@ export function CardBody({ p, span = "season", note }: { p: Card; span?: Span; n
   return (
     <>
       <span className={c.face} aria-hidden>{p.photo ? <img src={p.photo} alt="" width={96} height={96} loading="lazy" /> : <i className="big">{p.pos.split("/")[0]}</i>}</span>
-      <span className={c.who}><strong>{p.name}</strong><small>{p.club} {p.pos}{p.minors && ", minors"}{p.il && ", injured"}</small>{p.rank && <small className={c.rank}>{p.rank}</small>}{note}</span>
+      <span className={c.who}><strong>{p.name}</strong><small>{p.club} {p.pos}{p.minors && ", minors"}{p.il && ", injured"}</small>{p.rank && <small className={c.rank}>{p.rank}</small>}{p.expected && <small>{p.expected}</small>}{note}</span>
       <Numbers p={p} span={span} />
     </>
   );

@@ -60,7 +60,7 @@ export default async function Guide() {
         <li>If your roster is full, the page asks who to drop before anything happens.</li>
         <li>If his game has already started, he joins you the next day.</li>
       </ul>
-      <p>For ideas, <Link href="/players/savant?free=1">Baseball Savant numbers</Link> lists players nobody owns who have hit or pitched better than their stats show.</p>
+      <p>For ideas, <Link href="/players/savant?free=1">Baseball Savant numbers</Link> lists players nobody owns who have hit or pitched better than their stats show. On Pickups, sort by <b>Expected stats</b>.</p>
     </> },
     { id: "trades", title: "Make a trade", go: ["/trades", "Trades"], body: <>
       <ol>

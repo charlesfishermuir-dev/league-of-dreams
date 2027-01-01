@@ -3,13 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Thread } from "@/components/chat/thread";
 import { AutoRefresh } from "@/components/refresh";
-import { loadRosterCards, ranked, rankedToKeep, statYear, toCards } from "@/lib/cards";
+import { loadRosterCards, ranked, rankedToKeep, statYear, toCards, withExpected } from "@/lib/cards";
 import { chatPeople } from "@/lib/chat/people";
 import { fit } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
 import { findPlayers, fmtTime, loadConfig, loadFranchises, loadOwned, loadPicks, must, pickLabel, posLabel, PLAYER_COLUMNS, type Player } from "@/lib/league";
 import { playerHref } from "@/lib/player-href";
 import { loadRanks, playsAt } from "@/lib/rank-list";
+import { loadExpected } from "@/lib/savant-data";
 import { initials, list as words, paint, teamLook } from "@/lib/teams";
 import { loadTrades, type Trade } from "@/components/trades";
 import { CardBody, Told, Top } from "./card";
@@ -36,15 +37,20 @@ async function teamsOf(db: SupabaseClient) {
 }
 
 /** The filters shared by Pickups and the Draft room. */
-const RANK = "rank", YOUNG = "prospects";
-function find(sp: Base["sp"]) {
-  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [RANK, YOUNG, ...(["P", "SP", "RP"].includes(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
+const RANK = "rank", YOUNG = "prospects", FAIR = "expected";
+const pitching = (pos: string) => ["P", "SP", "RP"].includes(pos);
+function find(sp: Base["sp"], savant = false) {
+  const pos = POS.some(([k]) => k === sp.pos) ? sp.pos! : "UT", sorts = [RANK, YOUNG, ...(savant ? [FAIR] : []), ...(pitching(pos) ? PIT_SORT : HIT_SORT)], q = (sp.q ?? "").slice(0, 40).trim();
   return { pos, q, sorts, sort: sorts.includes(sp.sort ?? "") ? sp.sort! : sorts[0] };
 }
 /** Up to `limit` players for a search: in our order, or by one stat. A name search looks at everybody, minors included. */
 async function search(db: SupabaseClient, f: ReturnType<typeof find>, owned: Set<number> | undefined, limit: number): Promise<Player[]> {
-  const ours = f.sort === RANK || f.sort === YOUNG;
+  const ours = [RANK, YOUNG, FAIR].includes(f.sort);
   if (!ours || f.q) return findPlayers(db, { q: f.q, pos: f.q ? undefined : f.pos, sort: ours ? "HR" : f.sort, owned, limit });
+  if (f.sort === FAIR) {
+    const pit = pitching(f.pos), { value } = await loadExpected(), all = await findPlayers(db, { pos: f.pos, owned, limit: 5000 });
+    return all.flatMap((p) => { const v = value(p.id, pit); return v === undefined ? [] : [{ p, v }]; }).sort((a, b) => (pit ? a.v - b.v : b.v - a.v)).slice(0, limit).map((x) => x.p);
+  }
   const ranks = await loadRanks();
   return (f.sort === YOUNG ? ranks.prospects : ranks.list).filter((r) => playsAt(r.player, f.pos) && !owned?.has(r.id)).slice(0, limit).map((r) => r.player);
 }
@@ -53,7 +59,7 @@ function Finder({ path, f, all }: { path: string; f: ReturnType<typeof find>; al
     <form action={path} className={c.find} role="search">
       <label className={c.name}>Name<input name="q" type="search" defaultValue={f.q} autoComplete="off" /></label>
       <label>Position<select name="pos" defaultValue={f.pos}>{POS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
-      <label>Best in<select name="sort" key={f.sort} defaultValue={f.sort}>{[...new Set([...f.sorts, ...HIT_SORT, ...PIT_SORT])].map((k) => <option key={k} value={k}>{k === RANK ? "Our rankings" : k === YOUNG ? "Prospects" : k}</option>)}</select></label>
+      <label>Best in<select name="sort" key={f.sort} defaultValue={f.sort}>{[...new Set([...f.sorts, ...HIT_SORT, ...PIT_SORT])].map((k) => <option key={k} value={k}>{k === RANK ? "Our rankings" : k === YOUNG ? "Prospects" : k === FAIR ? "Expected stats" : k}</option>)}</select></label>
       {all !== undefined && <label className={c.check}><input type="checkbox" name="all" value="1" defaultChecked={all} />Show owned players too</label>}
       <button>Search</button>
     </form>
@@ -63,7 +69,7 @@ function Finder({ path, f, all }: { path: string; f: ReturnType<typeof find>; al
 // ---------- pickups ----------
 
 export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
-  const f = find(sp), [config, owned, teams, roster, year] = await Promise.all([loadConfig(db), loadOwned(db), teamsOf(db), loadRosterCards(db, team), statYear()]);
+  const f = find(sp, true), [config, owned, teams, roster, year] = await Promise.all([loadConfig(db), loadOwned(db), teamsOf(db), loadRosterCards(db, team), statYear()]);
   if (!config) return <Missing />;
   const [list, moves, rooms] = await Promise.all([
     search(db, f, sp.all ? undefined : new Set(owned.keys()), 60),
@@ -72,7 +78,7 @@ export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
   ]);
   const drafting = ["live", "paused"].includes(rooms[0]?.status), can = config.claims_open && !drafting;
   const left = Math.max(0, config.max_weekly_claims - moves.filter((m) => eastern(m.occurred_at) >= monday()).length);
-  const [cards, mine] = await Promise.all([toCards(list).then(ranked), ranked(roster.cards)]), back = new URLSearchParams(Object.entries({ q: f.q, pos: f.pos, sort: f.sort, all: sp.all ?? "" }).filter(([, v]) => v));
+  const [cards, mine] = await Promise.all([toCards(list).then(ranked).then(withExpected), ranked(roster.cards).then(withExpected)]), back = new URLSearchParams(Object.entries({ q: f.q, pos: f.pos, sort: f.sort, all: sp.all ?? "" }).filter(([, v]) => v));
   return (
     <div className="wide">
       <Told sp={sp} />
@@ -80,6 +86,7 @@ export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
         <p>{can ? `First come, first served. You get ${config.max_weekly_claims} a week, and the count starts over on Sunday at 11 pm Central. If his game has already started, he joins you tomorrow.` : drafting ? "They open again when the draft is over. You can still look around." : "The commissioner opens them. You can still look around."}</p>
       </Top>
       <Finder path="/pickups" f={f} all={!!sp.all} />
+      <Expected />
       <Picker key={back.toString()} items={cards.map((p) => { const o = owned.get(p.id); return { ...p, owner: o ? { id: o, name: teams.names.get(o) ?? "", look: teams.look(o), me: o === team } : null }; })}
         look={teams.look(team)} year={year} roster={{ ...roster, cards: mine }} send={can && left > 0 ? claim : null} word={can && left > 0 ? "Add" : "See"} verb="Add" field="add" closed={can ? "You've used all your pickups this week." : ""} />
     </div>
@@ -92,6 +99,9 @@ function monday() {
   d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
   return d.toISOString().slice(0, 10);
 }
+
+/** What the Savant line on each player means. */
+const Expected = () => <p className={c.small} style={{ paddingTop: 16 }}><Link href="/players/savant" prefetch={false} className={c.link}>Expected OPS and ERA</Link> are Baseball Savant&apos;s. They say what a player&apos;s contact, strikeouts and walks usually lead to. Unlucky means his real number came out worse.</p>;
 
 // ---------- trades ----------
 
@@ -108,11 +118,12 @@ async function loadBlock(db: SupabaseClient) {
 }
 
 export async function Trades({ db, team, sp, propose, answer, block: saveBlock }: Base & { propose: Send; answer: Send; block: Send }) {
-  const rosterOf = async (id: number) => { const r = await loadRosterCards(db, id); return { ...r, cards: await ranked(r.cards) }; };
-  const [config, teams, trades, mine, allPicks, year, ranks, block] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks(), loadBlock(db)]);
+  const rosterOf = async (id: number) => { const r = await loadRosterCards(db, id); return { ...r, cards: await ranked(r.cards).then(withExpected) }; };
+  const [config, teams, trades, mine, allPicks, year, ranks, block, expected] = await Promise.all([loadConfig(db), teamsOf(db), loadTrades(db), rosterOf(team), loadPicks(db, team), statYear(), loadRanks(), loadBlock(db), loadExpected()]);
   if (!config) return <Missing />;
   // Picks from a draft that's over are used up.
   const drafted = await must<{ year: number }[]>(db.from("draft_room").select("year").eq("year", config.year).eq("status", "done")), ahead = (l: typeof allPicks) => l.filter((p) => p.year >= config.year + drafted.length), myPicks = ahead(allPicks);
+  const say = (p: Player) => [ranks.place(p.id), expected.words(p.id, !p.hitter)].filter(Boolean).join(". ");
   const partner = teams.list.find((t) => String(t.id) === sp.with && t.id !== team);
   const [theirs, theirPicks] = partner ? await Promise.all([rosterOf(partner.id), loadPicks(db, partner.id).then(ahead)]) : [null, []];
   const own = trades.filter((t) => t.proposer_id === team || t.partner_id === team), open = own.filter((t) => ["proposed", "accepted"].includes(t.status)), past = own.filter((t) => !open.includes(t)).slice(0, 15);
@@ -128,7 +139,7 @@ export async function Trades({ db, team, sp, propose, answer, block: saveBlock }
         <p>{can ? <>The commissioner approves every trade.{config.trade_deadline && <> The deadline is {fmtTime(config.trade_deadline)}.</>}</> : late ? "Trading opens again after the season." : "The commissioner opens it."}</p>
       </Top>
       {[...asked, ...open.filter((t) => !asked.includes(t))].map((t) => (
-        <Deal key={t.id} t={t} team={team} teams={teams} place={ranks.place}>
+        <Deal key={t.id} t={t} team={team} teams={teams} say={say}>
           {asked.includes(t) ? <Answer trade={t.id} name={teams.names.get(t.proposer_id) ?? ""} cards={mine.cards.filter((p) => !t.items.some((i) => i.player_id === p.id))} over={over(t)} look={teams.look(team)} send={answer} />
             : t.proposer_id === team && <form action={answer} className={c.answer}><input type="hidden" name="trade" value={t.id} /><div><button name="answer" value="cancel" className={c.plain}>Take back the offer</button></div></form>}
         </Deal>
@@ -142,7 +153,7 @@ export async function Trades({ db, team, sp, propose, answer, block: saveBlock }
                 <h3 className="big">{t.name}</h3>
                 {block.wants.has(t.id) && <p><b>Looking for</b> {block.wants.get(t.id)}</p>}
                 {block.of(t.id).length > 0 && <ul>{block.of(t.id).map((p) => (
-                  <li key={p.id}><span><Link href={playerHref(p.id, p.name)} prefetch={false}>{p.name}</Link><small>{p.team ?? "No team"} {posLabel(p).replaceAll(",", "/")}{p.on_il && ", injured"}. {ranks.place(p.id)}</small></span>{can && <Link href={`/trades?with=${t.id}&get=${p.id}#new`} prefetch={false} aria-label={`Make an offer for ${p.name}`}>Offer</Link>}</li>
+                  <li key={p.id}><span><Link href={playerHref(p.id, p.name)} prefetch={false}>{p.name}</Link><small>{p.team ?? "No team"} {posLabel(p).replaceAll(",", "/")}{p.on_il && ", injured"}. {say(p)}</small></span>{can && <Link href={`/trades?with=${t.id}&get=${p.id}#new`} prefetch={false} aria-label={`Make an offer for ${p.name}`}>Offer</Link>}</li>
                 ))}</ul>}
                 {can && !block.of(t.id).length && <Link href={`/trades?with=${t.id}#new`} prefetch={false} className={c.link}>Make an offer</Link>}
               </li>
@@ -157,6 +168,7 @@ export async function Trades({ db, team, sp, propose, answer, block: saveBlock }
       {can && (
         <section id="new">
           <div className={c.bar}><h2 className="big">{partner ? "Your offer" : "Who with?"}</h2>{partner && <Link href="/trades" scroll={false} className={c.link}>Pick another team</Link>}</div>
+          {partner && <Expected />}
           {partner && theirs ? <TradeBuilder key={`${partner.id}:${sp.get}`} block={block.ids} want={theirs.cards.find((p) => String(p.id) === sp.get)?.id} me={side(team, mine, myPicks)} them={side(partner.id, theirs, theirPicks)} partner={partner.id} year={year} send={propose} /> : (
             <ul className={c.teams}>
               {teams.list.filter((t) => t.id !== team).map((t) => { const l = teamLook(t.slug); return (
@@ -174,9 +186,9 @@ export async function Trades({ db, team, sp, propose, answer, block: saveBlock }
 const isPast = (iso: string) => Date.parse(iso) < new Date().getTime();
 
 /** A trade in two halves, each in the color of the team getting what's listed. */
-function Deal({ t, team, teams, place, children }: { t: Trade; team: number; place?: (id: number) => string; teams: Awaited<ReturnType<typeof teamsOf>>; children?: React.ReactNode }) {
+function Deal({ t, team, teams, say, children }: { t: Trade; team: number; say?: (p: Player) => string; teams: Awaited<ReturnType<typeof teamsOf>>; children?: React.ReactNode }) {
   const other = t.proposer_id === team ? t.partner_id : t.proposer_id, drops = t.items.filter((i) => i.to_id === null);
-  const item = (i: Trade["items"][number], n: number) => <li key={n}>{i.players ? <><Link href={playerHref(i.players.id, i.players.name)} prefetch={false}>{i.players.name}</Link> <small>{i.players.team ?? "No team"} {posLabel(i.players).replaceAll(",", "/")}{place && `. ${place(i.players.id)}`}</small></> : i.pick_assets ? <b>{pickLabel({ ...i.pick_assets, owner_id: i.from_id }, teams.names)}</b> : null}</li>;
+  const item = (i: Trade["items"][number], n: number) => <li key={n}>{i.players ? <><Link href={playerHref(i.players.id, i.players.name)} prefetch={false}>{i.players.name}</Link> <small>{i.players.team ?? "No team"} {posLabel(i.players).replaceAll(",", "/")}{say && `. ${say(i.players)}`}</small></> : i.pick_assets ? <b>{pickLabel({ ...i.pick_assets, owner_id: i.from_id }, teams.names)}</b> : null}</li>;
   return (
     <article className={c.deal}>
       <p><b>{t.proposer_id === team ? `You offered ${teams.names.get(other)}` : `${teams.names.get(other)} offered you`}</b> {fmtTime(t.decided_at ?? t.created_at)}. {STATUS[t.status]}.</p>

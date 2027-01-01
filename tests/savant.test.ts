@@ -1,7 +1,7 @@
 // Run with: node --test tests/savant.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { enough, EXTRA, fmtReal, owed, readCsv, shape, shapePitches, STATS, type Group } from "../src/lib/savant.ts";
+import { enough, EXTRA, fmtReal, inWords, owed, readCsv, shape, shapePitches, STATS, type Group } from "../src/lib/savant.ts";
 
 const file = (rows: Record<string, string | number>[]) => { const k = Object.keys(rows[0]); return "\uFEFF" + [k.map((x) => `"${x}"`).join(","), ...rows.map((r) => k.map((x) => `"${r[x]}"`).join(","))].join("\n"); };
 const numbers = (g: Group, more: Record<string, string | number>) => ({ "last_name, first_name": "Ohtani, Shohei", player_id: 660271, ...Object.fromEntries([...EXTRA[g], ...STATS[g].map((s) => s.key)].map((k) => [k, ""])), ...more });
@@ -28,6 +28,15 @@ test("a pitcher below his expected ERA was lucky", () => {
   const s = shape("pitching", file([numbers("pitching", { pa: 340, p_era: "1.79", xera: 2.74 })]), file([ranks("pitching", {})])).get(660271)!;
   assert.equal(owed("pitching", s)!.toFixed(2), "-0.95");
   assert.equal(enough([s, { ...s, n: 894 }]), 179);
+});
+
+test("the line on a player's card", () => {
+  const s = { id: 1, n: 300, stats: {}, ranks: {}, real: { OPS: 0.88 }, fair: { OPS: 0.924 } }, arm = { ...s, real: { ERA: 1.79 }, fair: { ERA: 2.74 } };
+  assert.equal(inWords("hitting", s, 146), "Unlucky: expected OPS .924");
+  assert.equal(inWords("pitching", arm, 146, 2026), "Lucky: expected 2026 ERA 2.74");
+  assert.equal(inWords("hitting", { ...s, real: { OPS: 0.92 } }, 146), "Expected OPS .924");
+  assert.equal(inWords("hitting", s, 301), undefined);
+  assert.equal(inWords("hitting", undefined, 0), undefined);
 });
 
 test("pitches come out most used first, with their speeds", () => {
