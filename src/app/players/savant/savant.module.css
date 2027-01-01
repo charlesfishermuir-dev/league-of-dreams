@@ -31,8 +31,8 @@
 .cols, .list a { display: grid; grid-template-columns: 68px minmax(0, 1fr) minmax(130px, 210px) repeat(6, clamp(50px, 6vw, 88px)); align-items: center; padding-right: clamp(16px, 3vw, 44px); }
 .cols { position: sticky; top: 63px; z-index: 5; background: #323840; min-height: 46px; font-weight: 700; }
 .cols > span { grid-column: 1 / 4; padding-left: clamp(16px, 3vw, 44px); }
-.cols a { text-align: right; padding: 11px 0; }
-.cols a[aria-current], .cols a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.cols small { font-weight: 400; font-size: 15px; color: var(--color-mute); margin-left: 6px; }
+.top { scroll-margin-top: 63px; }
 .list li { border-bottom: 3px solid #111316; }
 .list a { background: #1a1d21; min-height: 66px; }
 .list a:hover { background: #24282d; }
@@ -51,10 +51,11 @@
 .cols[data-luck], .list a[data-luck] { grid-template-columns: 68px minmax(0, 1fr) minmax(130px, 210px) repeat(3, clamp(76px, 9vw, 130px)); }
 
 @media (max-width: 760px) {
-  .cols { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 12px 0 76px; font-size: 14px; }
+  .cols { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 12px 6px 67px; font-size: 14px; }
   .cols[data-luck] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cols > span { grid-column: 1 / -1; padding: 8px 0 0; margin-left: -60px; font-size: 16px; }
-  .cols b { padding: 9px 0; } .cols a { min-height: 44px; }
+  .cols > span { grid-column: 1 / -1; padding: 7px 0; margin-left: -51px; font-size: 16px; line-height: 1.25; }
+  .cols small { display: block; margin: 0; font-size: 14px; }
+  .cols b { padding: 9px 0; }
   .list a { grid-template-columns: 70px repeat(6, minmax(0, 1fr)); padding: 0 12px 6px 0; }
   .list a[data-luck] { grid-template-columns: 70px repeat(6, minmax(0, 1fr)); }
   .list a[data-luck] .n { grid-column: span 2; }

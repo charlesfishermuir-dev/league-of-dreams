@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { byStat } from "./by-stat";
 
 // Reading the league we run ourselves (rosters, lineups, trades, draft). Every rule is
 // enforced in the database (supabase/migrations/0013_own_league.sql); pages only show and ask.
@@ -82,11 +83,8 @@ export function pickLabel(p: Pick, names: Map<number, string>) {
   return `${p.year} Round ${p.round}${p.origin_id !== p.owner_id ? ` (from ${names.get(p.origin_id)})` : ""}`;
 }
 
-/** Playing time it takes to be ranked by a rate; anyone with less is listed after everyone with enough. */
-export const ENOUGH = { IP: 20, AB: 100 };
-
 /** Search or list players. Free agents only when `owned` is given. Sorted by a season stat. */
-export async function findPlayers(db: Db, o: { q?: string; pos?: string; sort?: string; owned?: Set<number>; limit?: number }): Promise<Player[]> {
+export async function findPlayers(db: Db, o: { q?: string; pos?: string; sort?: string; up?: boolean; owned?: Set<number>; limit?: number }): Promise<Player[]> {
   const all: Player[] = [];
   const text = (o.q ?? "").normalize("NFKD").replace(/[^a-zA-Z .'-]/g, "").toLowerCase().trim();
   for (let from = 0; from < 8000; from += 1000) {
@@ -99,12 +97,7 @@ export async function findPlayers(db: Db, o: { q?: string; pos?: string; sort?: 
     all.push(...rows);
     if (rows.length < 1000) break;
   }
-  const sort = o.sort ?? "";
-  const low = sort === "ERA" || sort === "WHIP", rate = sort === "AVG" || sort === "OPS";
-  const v = (p: Player) => { const n = parseFloat(p.stats[sort] ?? ""); return Number.isNaN(n) ? (low ? Infinity : -Infinity) : low && parseFloat(p.stats.IP ?? "0") < ENOUGH.IP ? 900 + n : rate && parseFloat(p.stats.AB ?? "0") < ENOUGH.AB ? n - 900 : n; };
-  return all.filter((p) => !o.owned?.has(p.id))
-    .sort((a, b) => (low ? v(a) - v(b) : v(b) - v(a)) || a.level - b.level || a.name.localeCompare(b.name))
-    .slice(0, o.limit ?? 60);
+  return all.filter((p) => !o.owned?.has(p.id)).sort(byStat(o.sort ?? "", o.up)).slice(0, o.limit ?? 60);
 }
 
 export async function loadOwned(db: Db): Promise<Map<number, number>> {

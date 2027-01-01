@@ -14,8 +14,12 @@
 .cols, .list a { display: grid; grid-template-columns: 68px minmax(0, 1fr) minmax(130px, 210px) repeat(6, clamp(50px, 6vw, 88px)); align-items: center; padding-right: clamp(16px, 3vw, 44px); }
 .cols { position: sticky; top: 63px; z-index: 5; background: #323840; min-height: 46px; font-weight: 700; }
 .cols > span { grid-column: 1 / 4; padding-left: clamp(16px, 3vw, 44px); }
-.cols a { text-align: right; padding: 11px 0; }
-.cols a[aria-current], .cols a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.cols > a:nth-of-type(7) { grid-column-start: 4; }
+.cols small { font-weight: 400; font-size: 15px; color: var(--color-mute); margin-left: 6px; }
+.top { scroll-margin-top: 63px; }
+.tabs { display: flex; background: #1a1d21; }
+.tabs a { padding: 14px clamp(16px, 3vw, 44px); min-height: 52px; font-weight: 700; font-size: 18px; }
+.tabs a:hover { background: #24282d; } .tabs a[aria-current] { background: #fff; color: #111316; }
 .list li { border-bottom: 3px solid #111316; }
 .list a { background: #1a1d21; min-height: 66px; }
 .list a:hover { background: #24282d; }
@@ -39,9 +43,12 @@
   .name { max-width: none; }
   .find button { grid-area: 1 / 2; padding: 0 20px; }
   .find .check { font-size: 15px; line-height: 1.2; width: 150px; }
-  .cols { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 12px 0 76px; }
-  .cols > span { grid-column: 1 / -1; padding: 8px 0 0; margin-left: -60px; }
-  .cols a { padding: 11px 0; }
+  .cols { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 0 12px 6px 67px; row-gap: 3px; }
+  .cols > span { grid-column: 1 / -1; padding: 7px 0; margin-left: -51px; line-height: 1.25; }
+  .cols > a:nth-of-type(7) { grid-column-start: 1; }
+  .cols small { display: block; margin: 0; font-size: 14px; }
+  .go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .go a { margin: 0; padding: 12px 6px; text-align: center; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; } .tabs a { text-align: center; }
   .list a { grid-template-columns: 70px repeat(6, minmax(0, 1fr)); padding: 0 12px 0 0; }
   .list img, .blank { grid-row: 1 / 3; width: 70px; height: 78px; }
   .who { grid-column: 2 / 6; padding: 8px 0 2px 10px; }
