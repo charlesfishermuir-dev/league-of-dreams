@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { fit } from "@/lib/fit";
+import { fit, glue } from "@/lib/fit";
 import { fmtRecord, fmtStat, headToHead, type History, type Matchup } from "@/lib/history";
 import { categorySplit, leaderOf } from "@/lib/matchup";
 import { counted, meetings, people } from "@/lib/rivals";
@@ -26,7 +26,7 @@ export function Scoreboard({ m, h, categories, href }: { m: Matchup; h: History;
   return (
     <article className={`${c.game} ${upcoming ? c.upcoming : ""}`} aria-label={`${away.name} against ${home.name}`}>
       <p className={c.status}>
-        <b className={m.status === "live" ? c.live : ""}>{m.status === "live" ? "Live" : upcoming ? "Upcoming" : "Final"}</b> <span>{story}</span>{href && <Link href={href} prefetch={false} aria-label={`Player by player, ${away.name} against ${home.name}`}>Player by player</Link>}
+        <b className={m.status === "live" ? c.live : ""}>{m.status === "live" ? "Live" : upcoming ? "Upcoming" : "Final"}</b> <span>{glue(story)}</span>{href && <Link href={href} prefetch={false} aria-label={`Player by player, ${away.name} against ${home.name}`}>Player by player</Link>}
       </p>
       <div className={c.board}>
         {[away, home].map((t, i) => (

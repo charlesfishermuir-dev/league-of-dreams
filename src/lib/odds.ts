@@ -6,6 +6,8 @@ import type { Matchup } from "./history";
 // That makes long and short weeks, and different seasons, comparable. A team's strength is its average, pulled toward zero because a few weeks
 // don't prove much (PROOF). To play a week out, each team gets its strength plus a real week's ups and downs, borrowed whole from a past
 // team-week, so stats that move together (runs, homers, RBIs) still do.
+// What isn't known about a team moves together the same way: a team better than its runs show is usually better than its homers show too. Treating
+// those as separate guesses lets them cancel out and makes the odds far too sure. Teams also change during a season (DRIFT).
 
 export const LOWER = new Set(["ERA", "WHIP", "L"]);
 const RATES = new Set(["AVG", "OPS", "ERA", "WHIP"]);
@@ -13,6 +15,8 @@ const RATES = new Set(["AVG", "OPS", "ERA", "WHIP"]);
 export const PROOF: Record<string, number> = { R: 1.2, HR: 2.5, RBI: 1.6, SB: 2.6, AVG: 22, OPS: 15.8, W: 4, L: 7.6, SV: 0.5, K: 1.2, ERA: 18.2, WHIP: 16.2 };
 /** How far teams really differ, in the same units (a standard deviation). */
 export const SPREAD: Record<string, number> = { R: 0.66, HR: 0.52, RBI: 0.6, SB: 0.51, AVG: 0.2, OPS: 0.23, W: 0.43, L: 0.33, SV: 0.8, K: 0.66, ERA: 0.22, WHIP: 0.23 };
+/** How much a team changes from what its weeks so far show (trades, injuries, call-ups), as a share of how far teams differ. */
+export const DRIFT = 0.3;
 export const SPOTS = 4;
 
 /** Repeatable random numbers, so a page doesn't change its mind when nothing has happened. */
@@ -57,18 +61,32 @@ export function swings(list: TeamWeek[]): number[][] {
   return [...by.values()].filter((ws) => ws.length >= 8).flatMap((ws) => { const avg = ws[0].z.map((_, c) => ws.reduce((a, w) => a + w.z[c], 0) / ws.length), grow = Math.sqrt(ws.length / (ws.length - 1)); return ws.map((w) => w.z.map((z, c) => (z - avg[c]) * grow)); });
 }
 
+/** How real teams differ from average across the categories: each past team's season, scaled so every category counts the same. */
+export function shapes(list: TeamWeek[]): number[][] {
+  const by = new Map<string, TeamWeek[]>();
+  for (const w of list) by.set(`${w.year}:${w.team}`, [...(by.get(`${w.year}:${w.team}`) ?? []), w]);
+  const avg = [...by.values()].filter((ws) => ws.length >= 8).map((ws) => ws[0].z.map((_, c) => ws.reduce((a, w) => a + w.z[c], 0) / ws.length));
+  const size = avg[0]?.map((_, c) => Math.sqrt(avg.reduce((a, x) => a + x[c] ** 2, 0) / avg.length) || 1);
+  return avg.map((x) => x.map((v, c) => v / size[c]));
+}
+
 export type Strength = { mean: number[]; doubt: number[] };
 /** How good each team is, from its weeks so far this season, and how unsure that still is. */
 export function strengths(list: TeamWeek[], teams: number[], cats: string[], year: number, through: number): Map<number, Strength> {
   return new Map(teams.map((t) => {
     const ws = list.filter((w) => w.year === year && w.team === t && w.week <= through), n = ws.length;
-    return [t, { mean: cats.map((k, c) => ws.reduce((a, w) => a + w.z[c], 0) / (n + (PROOF[k] ?? 8))), doubt: cats.map((k) => (SPREAD[k] ?? .3) * Math.sqrt((PROOF[k] ?? 8) / (n + (PROOF[k] ?? 8)))) }];
+    return [t, { mean: cats.map((k, c) => ws.reduce((a, w) => a + w.z[c], 0) / (n + (PROOF[k] ?? 8))), doubt: cats.map((k) => (SPREAD[k] ?? .3) * Math.sqrt((PROOF[k] ?? 8) / (n + (PROOF[k] ?? 8)) + DRIFT ** 2)) }];
   }));
 }
 
 /** This week's score so far and how much is left, for each side: 1 is a whole normal week. */
 export type Left = { now: Record<string, number>; hit: number; pit: number };
-export type Model = { cats: string[]; swings: number[][]; week: { mean: number[]; sd: number[] } };
+export type Model = { cats: string[]; swings: number[][]; shapes: number[][]; week: { mean: number[]; sd: number[] } };
+/** One guess at how good a team really is: its average, off by a believable amount in a believable direction. */
+function guess(m: Model, s: Strength, d: ReturnType<typeof dice>, out: number[] | Float64Array, from = 0) {
+  const shape = m.shapes[Math.floor(d.next() * m.shapes.length)], way = d.next() < 0.5 ? -1 : 1;
+  for (let c = 0; c < m.cats.length; c++) out[from + c] = s.mean[c] + s.doubt[c] * way * shape[c];
+}
 const HITS = new Set(["R", "HR", "RBI", "SB", "AVG", "OPS"]);
 
 /** Where a side could finish: what it has, plus what's left played out. Rates blend by playing time, taking a normal week as the measure. */
@@ -89,7 +107,7 @@ export type WeekOdds = { home: number; away: number; tie: number; cats: Record<s
 export function weekOdds(m: Model, home: Strength, away: Strength, left: { home: Left; away: Left }, played: { home: { hit: number; pit: number }; away: { hit: number; pit: number } }, runs = 4000, seed = 1): WeekOdds {
   const d = dice(seed), n = m.cats.length, h = new Array(n).fill(0), a = new Array(n).fill(0), hw = new Array(n).fill(0), aw = new Array(n).fill(0), margins: number[] = [];
   let win = 0, lose = 0;
-  const vary = (s: Strength) => s.mean.map((x, c) => x + s.doubt[c] * d.normal()), pick = () => m.swings[Math.floor(d.next() * m.swings.length)];
+  const vary = (s: Strength) => { const x = new Array<number>(n); guess(m, s, d, x); return x; }, pick = () => m.swings[Math.floor(d.next() * m.swings.length)];
   for (let i = 0; i < runs; i++) {
     finish(m, vary(home), left.home, played.home, pick(), h);
     finish(m, vary(away), left.away, played.away, pick(), a);
@@ -132,7 +150,7 @@ export function seasonOdds(m: Model, strong: Map<number, Strength>, games: Match
     return x >= 0 ? high : low; // the higher seed wins a tie
   };
   for (let r = 0; r < runs; r++) {
-    for (let i = 0; i < N; i++) { const s = strong.get(teams[i])!; for (let c = 0; c < C; c++) mu[i * C + c] = s.mean[c] + s.doubt[c] * d.normal(); }
+    for (let i = 0; i < N; i++) guess(m, strong.get(teams[i])!, d, mu, i * C);
     net.set(base); vs.set(met);
     const gaps = rest.map((g) => {
       const h = at.get(g.home_id)!, a = at.get(g.away_id)!, seen = o.live?.get(g.id), x = seen ? seen[Math.floor(d.next() * seen.length)] : play(h, a);

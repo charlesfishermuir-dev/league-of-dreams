@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Matchup } from "../src/lib/history.ts";
-import { dice, measure, normalWeek, seasonOdds, strengths, swings, weekOdds, type Left, type Model } from "../src/lib/odds.ts";
+import { dice, measure, normalWeek, seasonOdds, shapes, strengths, swings, weekOdds, type Left, type Model } from "../src/lib/odds.ts";
 
 const CATS = ["R", "HR", "RBI", "SB", "AVG", "OPS", "W", "L", "SV", "K", "ERA", "WHIP"], TEAMS = [1, 2, 3, 4, 5, 6, 7, 8], WEEKS = 14;
 /** A made-up league where team 1 is the best and team 8 the worst, with plenty of luck. */
@@ -14,7 +14,7 @@ const game = (year: number, period: number, home_id: number, away_id: number, mo
 };
 const season = (year: number) => Array.from({ length: WEEKS }, (_, w) => { const r = [1, ...Array.from({ length: 7 }, (_, i) => 2 + ((i + w) % 7))]; return [0, 1, 2, 3].map((i) => game(year, w + 1, r[i], r[7 - i])); }).flat();
 const games = season(2027), past = [...season(2025), ...season(2026)], { list, norms } = measure([...past, ...games], CATS);
-const model: Model = { cats: CATS, swings: swings(list), week: normalWeek(norms, CATS) }, at = (w: number) => strengths(list, TEAMS, CATS, 2027, w), run = (w: number, o = {}) => seasonOdds(model, at(w), games, w, { runs: 1500, ...o });
+const model: Model = { cats: CATS, swings: swings(list), shapes: shapes(list), week: normalWeek(norms, CATS) }, at = (w: number) => strengths(list, TEAMS, CATS, 2027, w), run = (w: number, o = {}) => seasonOdds(model, at(w), games, w, { runs: 1500, ...o });
 const total = (m: Map<number, { in: number; first: number; title: number }>, k: "in" | "first" | "title") => [...m.values()].reduce((a, x) => a + x[k], 0), near = (a: number, b: number, by: number) => assert.ok(Math.abs(a - b) <= by, `${a} should be about ${b}`);
 
 test("four teams get in, one finishes first and one wins, every time", () => {
@@ -25,6 +25,10 @@ test("better teams get better odds, and once it's over it's certain", () => {
   const mid = run(7).odds, end = run(WEEKS).odds;
   assert.ok(mid.get(1)!.in > mid.get(8)!.in + 0.3);
   assert.deepEqual([...end.values()].map((x) => x.in).sort(), [0, 0, 0, 0, 1, 1, 1, 1]);
+});
+test("a team's unknowns move together, so a season can go further from plan", () => {
+  const flat = { ...model, shapes: Array.from({ length: 400 }, () => CATS.map(() => d.normal())) }, wide = (m: Model) => { const o = seasonOdds(m, at(3), games, 3, { runs: 1500 }).odds; return [...o.values()].reduce((a, x) => a + x.places.reduce((b, p, i) => b + p * i * i, 0) - x.places.reduce((b, p, i) => b + p * i, 0) ** 2, 0); };
+  assert.ok(wide(model) > wide(flat) * 1.02, `${wide(model)} ${wide(flat)}`);
 });
 test("the same results always give the same odds", () => assert.deepEqual(run(6).odds, run(6).odds));
 test("a win is never worse than a loss for this week's games", () => { for (const s of run(8).swings) { assert.ok(s.homeWin >= s.homeLose - 0.04); assert.ok(s.awayWin >= s.awayLose - 0.04); } });

@@ -88,6 +88,17 @@
   .cut td > span:first-child { font-size: 22px; }
 }
 
+/* Narrower phones: a slightly smaller place, logo and boxes, so a long record like 141-105-18 still fits beside five weeks. */
+@media (max-width: 389px) {
+  .row { grid-template-columns: 84px auto auto 1fr auto; }
+  .place { width: 34px; font-size: 29px; }
+  .team img, .initials { width: 48px; }
+  .name { margin-left: 8px; }
+  .row td { font-size: 14px; }
+  .record { margin-right: 5px; }
+  .form button { width: 22px; }
+}
+
 /* The smallest phones: the last three weeks instead of five. */
 @media (max-width: 359px) {
   .form li:nth-last-child(n + 4) { display: none; }
