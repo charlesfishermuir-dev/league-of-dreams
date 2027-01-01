@@ -192,3 +192,5 @@ button.chip:focus-visible { outline: none; }
   .room .clock h1 { grid-column: 1 / -1; font-size: clamp(64px, 6vw, 96px); }
   .room .clock > b { grid-area: 2 / 2; font-size: clamp(64px, 6vw, 110px); line-height: .9; }
 }
+/* Narrower phones: six numbers in a row still fit. */
+@media (max-width: 389px) { .stats { gap: 2px; } .stats b { font-size: 14px; } }
