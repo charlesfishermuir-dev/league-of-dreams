@@ -166,6 +166,10 @@ Opening Day, so a team with healthy players there has to move them, and maybe dr
 
 - Every rule (locks, roster limits, 7 pickups a week, trade approval, draft clock) is enforced in the database: `supabase/migrations/0013_own_league.sql`.
 - `.github/workflows/scoring.yml` runs `scripts/live.py`. While games are on it stays running and rescores every minute.
+- If MLB won't answer for one game, that game keeps its last numbers and the others carry on (`sync_status`, `mlb_boxes`). If the whole feed is down, every score
+  stays as it was. Pages say "Scores are behind" once a game has been on for 6 minutes without an update, worked out on the visitor's own device (`src/lib/fresh.ts`).
+- **Alarm.** In season `watchdog.yml` checks every 15 minutes that scores are current, the main pages open and MLB's feed answers. If not, its run fails and GitHub
+  emails the commissioner: once per problem, then every three hours while it lasts. It runs on GitHub, so it can't warn about GitHub itself being down.
 - Official scoring changes count for 7 days after a game. Once a playoff round is set, earlier results stand.
 - Position eligibility: 20 games last season or 10 this season; pitchers 5 or 3 (starts for SP, relief for RP). The commissioner can add positions.
 - When a drafter's time runs out, the next team is up (`0020_missed_picks.sql`). Nobody is picked for anyone; a queue is only the manager's own list. The team that missed can
@@ -183,6 +187,9 @@ Opening Day, so a team with healthy players there has to move them, and maybe dr
 - Any manager can post a poll in the chat (`0019_chat_polls.sql`): one say per team, everyone sees who picked what, and it can't be changed once posted.
   It closes at the time chosen, or when its author or the commissioner closes it.
 
+**Checked against Fantrax (2026).** All 135 matchup scores are the same. Player by player and day by day, all 409,446 numbers match. 17 of 3,240 weekly category
+totals differ, in 10 team-weeks, each by about one scoring decision: Fantrax's daily numbers agree with ours now, but its weekly totals weren't redone. None changed a category's winner.
+
 **Tests.** `tests/test_league_rules.py` tries every rule, and `tests/replay_2026.py` replays all of 2026 through the database and compares it with
 Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scoring alone (`scripts/backtest_fetch.py lineups` and `boxes` download its data).
 
@@ -192,6 +199,7 @@ Fantrax. Both need a throwaway local Postgres. `scripts/backtest.py` checks scor
 2. `season.py postgresql://postgres@127.0.0.1:PORT/season` plays all of 2026 as twelve managers and a commissioner (about two minutes) and
    compares every matchup with what really happened. Add a day (`2026-08-18`) or `draft` to stop there.
 3. `node time_machine.mjs 54340` answers like MLB's feed at any past minute, and `evening.py` runs the real scoring script through that night.
+   `outage.py` breaks the feed in the middle of a night instead: down, silent, nonsense, one game failing, one game empty.
 4. To see the site itself that night, build and start it with `NODE_OPTIONS="--require ./tests/rehearsal/then.cjs"`, `REHEARSAL_NOW` and
    `REHEARSAL_MLB`, pointed at a local PostgREST.
 

@@ -96,6 +96,17 @@ class Rules(unittest.TestCase):
                900000 + self.one("select count(*)::int from mlb_games where pk >= 900000"), start, start, state, detail, player)
 
     # ---------- who can do what ----------
+    def test_a_player_traded_by_mlb_after_he_played_stays_locked(self):
+        p, old, new = self.of[0], 901, 902
+        self.q("insert into mlb_games (pk, day, start_at, state, detail, home_team, away_team) values (99000001, '2027-04-13', '2027-04-13 08:00-05', 'Final', 'Final', 901, 903), (99000002, '2027-04-13', '2027-04-13 19:00-05', 'Preview', 'Scheduled', 902, 904)")
+        locked = lambda day: self.q("select _locked(%s, %s)", p, day)[0][0]
+        self.q("update players set team_id = %s where id = %s", old, p)
+        self.assertTrue(locked("2027-04-13"))
+        self.q("insert into player_lines (game_pk, player_id, day, bat) values (99000001, %s, '2027-04-13', '{\"HR\": 1}')", p)
+        self.q("update players set team_id = %s where id = %s", new, p)
+        self.assertTrue(locked("2027-04-13"))
+        self.assertFalse(locked("2027-04-14"))
+
     def test_only_your_own_team(self):
         self.refuse("your own team", "b@x.co", "select drop_player(2, %s)", self.a[0])
         self.refuse("your own team", "stranger@x.co", "select drop_player(2, %s)", self.a[0])
