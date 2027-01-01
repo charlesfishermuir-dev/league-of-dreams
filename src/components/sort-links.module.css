@@ -1,0 +1,11 @@
+.b { position: relative; display: flex; align-items: center; justify-content: flex-end; min-height: 46px; padding: 0 0 2px; margin-left: 4px; }
+.b:hover { background: #111316; }
+.b[aria-current] { background: #fff; color: #111316; }
+.b::after { content: ""; width: 0; height: 0; margin: 2px 6px 0 5px; border: solid transparent; border-width: 6px 4px 0; }
+.b[aria-current]::after { border-top-color: #111316; }
+.b[data-low]::after { border-width: 0 4px 6px; border-bottom-color: #111316; }
+
+@media (max-width: 760px) {
+  .b { flex-direction: column; justify-content: center; min-height: 48px; margin-left: 3px; padding: 0; background: #1a1d21; line-height: 1.1; }
+  .b::after { margin: 3px 0 0; }
+}

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- player photos come from MLB's or Fantrax's server, already sized */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SortLinks } from "@/components/sort-links";
 import { fit } from "@/lib/fit";
 import { loadHistory } from "@/lib/history";
 import { findPlayers, posLabel, today, type Player } from "@/lib/league";
@@ -17,7 +18,7 @@ import c from "./savant.module.css";
 
 export const metadata: Metadata = { title: "Baseball Savant numbers", description: "Who's been lucky, who's been unlucky, and who hits it hardest, with the League of Dreams team that owns him." };
 
-type Props = { searchParams: Promise<{ side?: string; view?: string; pos?: string; sort?: string; free?: string; show?: string }> };
+type Props = { searchParams: Promise<{ side?: string; view?: string; pos?: string; sort?: string; up?: string; free?: string; show?: string }> };
 type View = "unlucky" | "lucky" | "skills";
 const STEP = 50, VIEWS: [View, string][] = [["unlucky", "Unlucky"], ["lucky", "Lucky"], ["skills", "Skills"]];
 const POS: Record<Group, [string, string][]> = { hitting: [["", "All hitters"], ["C", "Catchers"], ["1B", "First basemen"], ["2B", "Second basemen"], ["3B", "Third basemen"], ["SS", "Shortstops"], ["OF", "Outfielders"]], pitching: [["", "All pitchers"], ["SP", "Starting pitchers"], ["RP", "Relief pitchers"]] };
@@ -27,15 +28,15 @@ const SHOWN: Record<Group, string[]> = { hitting: ["exit_velocity_avg", "hard_hi
 export default async function SavantPage({ searchParams }: Props) {
   const sp = await searchParams, g: Group = sp.side === "pitching" ? "pitching" : "hitting", hit = g === "hitting", main = MAIN[g];
   const view = VIEWS.find(([k]) => k === sp.view)?.[0] ?? "unlucky", pos = POS[g].some(([k]) => k === sp.pos) ? sp.pos! : "", show = Math.min(500, Math.max(STEP, Number(sp.show) || STEP));
-  const cols = SHOWN[g].map((k) => STATS[g].find((s) => s.key === k)!), sort = cols.find((s) => s.key === sp.sort) ?? cols[0];
+  const cols = SHOWN[g].map((k) => STATS[g].find((s) => s.key === k)!), sort = cols.find((s) => s.key === sp.sort) ?? cols[0], up = view === "skills" && !!sp.up;
   const [h, cur, season] = await Promise.all([loadHistory(), loadCurrentSeason(), loadStatSeason(today()).catch(() => null)]);
   const [owners, faces, mlb, data, players] = await Promise.all([loadOwners(cur.year), loadHeadshots(cur.year), loadPhotos(), season ? loadSavant(g, season.year) : null, findPlayers(supabase, { pos: hit ? "UT" : "P", limit: 5000 })]);
   const team = (id: number) => h.franchiseById.get(owners.get(id) ?? -1), least = data ? enough(data.all.values()) : 0;
-  const link = (o: Record<string, string>) => { const q = new URLSearchParams(Object.entries({ side: hit ? "" : g, view: view === "unlucky" ? "" : view, pos, sort: view === "skills" && sort !== cols[0] ? sort.key : "", free: sp.free ?? "", ...o }).filter(([, v]) => v)).toString(); return `/players/savant${q ? `?${q}` : ""}`; };
+  const link = (o: Record<string, string>) => { const q = new URLSearchParams(Object.entries({ side: hit ? "" : g, view: view === "unlucky" ? "" : view, pos, sort: view === "skills" && sort !== cols[0] ? sort.key : "", up: up ? "1" : "", free: sp.free ?? "", ...o }).filter(([, v]) => v)).toString(); return `/players/savant${q ? `?${q}` : ""}`; };
 
   type Item = { p: Player; s: Savant; gap: number };
   const all = players.flatMap((p): Item[] => { const s = data?.all.get(p.id), gap = s && owed(g, s); return s && gap !== undefined && s.n >= least && playsAt(p, pos) && !(sp.free && owners.has(p.id)) ? [{ p, s, gap }] : []; });
-  const list = view === "skills" ? all.filter((x) => x.s.stats[sort.key] !== undefined).sort((a, b) => (sort.low ? 1 : -1) * (a.s.stats[sort.key] - b.s.stats[sort.key])) : all.filter((x) => (view === "unlucky" ? x.gap > 0 : x.gap < 0)).sort((a, b) => (view === "unlucky" ? b.gap - a.gap : a.gap - b.gap));
+  const list = view === "skills" ? all.filter((x) => x.s.stats[sort.key] !== undefined).sort((a, b) => (!!sort.low !== up ? 1 : -1) * (a.s.stats[sort.key] - b.s.stats[sort.key])) : all.filter((x) => (view === "unlucky" ? x.gap > 0 : x.gap < 0)).sort((a, b) => (view === "unlucky" ? b.gap - a.gap : a.gap - b.gap));
   const top = list[0], best = top && team(top.p.id), big = top && (mlb ? mlb(top.p.id, 640) : faces.get(top.p.id) ? bigHeadshot(faces.get(top.p.id)!) : null), rows = list.slice(0, show);
 
   return (
@@ -46,23 +47,24 @@ export default async function SavantPage({ searchParams }: Props) {
           <h1 className={c.h1}>Baseball Savant numbers{data && `, ${data.year}`}</h1>
           {top ? <>
             <div className="fit-box"><p className="big fit" style={fit(top.p.name)}>{top.p.name}</p></div>
-            <p className={c.why}>{view === "skills" ? `First in ${sort.label.toLowerCase()}: ${fmtOf(sort, top.s.stats[sort.key])}${sort.unit ? ` ${sort.unit}` : ""}.` : `${hit ? "He hit for" : "He had"} ${hit ? `a ${fmtReal(main, top.s.real[main])} OPS` : `a ${fmtReal(main, top.s.real[main])} ERA`}. Savant expected ${fmtReal(main, top.s.fair[main])}.`} {best ? `${best.name} ${best.name.endsWith("s") ? "own" : "owns"} him.` : "Nobody owns him."}</p>
+            <p className={c.why}>{view === "skills" ? `${up ? "Last" : "First"} in ${sort.label.toLowerCase()}: ${fmtOf(sort, top.s.stats[sort.key])}${sort.unit ? ` ${sort.unit}` : ""}.` : `${hit ? "He hit for" : "He had"} ${hit ? `a ${fmtReal(main, top.s.real[main])} OPS` : `a ${fmtReal(main, top.s.real[main])} ERA`}. Savant expected ${fmtReal(main, top.s.fair[main])}.`} {best ? `${best.name} ${best.name.endsWith("s") ? "own" : "owns"} him.` : "Nobody owns him."}</p>
           </> : <p className={c.why}>{data ? "Nobody matches. Try another position, or include players who are owned." : "Savant's numbers aren't loading right now. They'll be back here on their own."}</p>}
         </div>
       </section>
       <nav className={c.tabs} aria-label="Hitters or pitchers">
-        {(["hitting", "pitching"] as const).map((k) => <Link key={k} prefetch={false} scroll={false} href={link({ side: k === "hitting" ? "" : k, pos: "", sort: "" })} aria-current={k === g ? "page" : undefined}>{k === "hitting" ? "Hitters" : "Pitchers"}</Link>)}
+        {(["hitting", "pitching"] as const).map((k) => <Link key={k} prefetch={false} scroll={false} href={link({ side: k === "hitting" ? "" : k, pos: "", sort: "", up: "" })} aria-current={k === g ? "page" : undefined}>{k === "hitting" ? "Hitters" : "Pitchers"}</Link>)}
       </nav>
-      <nav className={c.views} aria-label="Which list">{VIEWS.map(([k, label]) => <Link key={k} prefetch={false} scroll={false} href={link({ view: k === "unlucky" ? "" : k, sort: "" })} aria-current={k === view ? "page" : undefined}>{label}</Link>)}</nav>
+      <nav className={c.views} aria-label="Which list">{VIEWS.map(([k, label]) => <Link key={k} prefetch={false} scroll={false} href={link({ view: k === "unlucky" ? "" : k, sort: "", up: "" })} aria-current={k === view ? "page" : undefined}>{label}</Link>)}</nav>
       <form action="/players/savant" className={c.find}>
-        {!hit && <input type="hidden" name="side" value={g} />}{view !== "unlucky" && <input type="hidden" name="view" value={view} />}{view === "skills" && <input type="hidden" name="sort" value={sort.key} />}
+        {!hit && <input type="hidden" name="side" value={g} />}{view !== "unlucky" && <input type="hidden" name="view" value={view} />}{view === "skills" && <input type="hidden" name="sort" value={sort.key} />}{up && <input type="hidden" name="up" value="1" />}
         <label>Position<select key={g} name="pos" defaultValue={pos}>{POS[g].map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></label>
         <label className={c.check}><input type="checkbox" name="free" value="1" defaultChecked={!!sp.free} />Only players nobody owns</label>
         <button>Show</button>
       </form>
+      <div id="list" className={c.top} />
       <div className={c.cols} data-luck={view !== "skills" || undefined}>
-        <span>At least {least} {hit ? "trips to the plate" : "batters faced"}</span>
-        {view === "skills" ? cols.map((s) => <Link key={s.key} prefetch={false} scroll={false} href={link({ sort: s.key })} aria-label={s.label} aria-current={s === sort ? "true" : undefined}>{s.short}</Link>) : <><b>{main}</b><b>Expected</b><b>Gap</b></>}
+        <span>At least {least} {hit ? "trips to the plate" : "batters faced"}{view === "skills" && <small> Tap a stat to sort. Tap it again to flip the order.</small>}</span>
+        {view === "skills" ? <SortLinks keys={cols} now={sort.key} up={up} href={(k, turned) => link({ sort: k, up: turned ? "1" : "" })} /> : <><b>{main}</b><b>Expected</b><b>Gap</b></>}
       </div>
       <ol className={c.list}>
         {rows.map(({ p, s, gap }) => {
