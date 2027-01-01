@@ -70,7 +70,7 @@ export default async function OddsPage() {
       <section className={c.sec}>
         <h2 className="big">How it works</h2>
         <p>The site plays the rest of the season out 4,000 times. Each team is as good as its own weeks so far say, with the ups and downs of real weeks from past seasons, and counts how often each one gets in.</p>
-        <p>Replayed over the seven seasons with weekly results, not counting 2020, teams given about a 50% chance made it 49% of the time, and teams given about 83% made it 85% of the time. It doesn&apos;t know about trades or injuries until they show up in the results.</p>
+        <p>Replayed over the seven seasons with weekly results, not counting 2020, teams given about a 50% chance made it 52% of the time, teams given about 90% made it 90%, and teams given about 97% made it 97%. So about one in ten of those 90% teams missed. It doesn&apos;t know about trades or injuries until they show up in the results.</p>
       </section>
     </div>
   );

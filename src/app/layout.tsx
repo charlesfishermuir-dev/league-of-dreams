@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#111316" };
 
+/** `more` goes under More when the window is too narrow for every link. */
 const NAV = [
   { href: "/", label: "Home" },
   { href: "/standings", label: "Standings" },
@@ -29,11 +30,11 @@ const NAV = [
   { href: "/teams", label: "Teams" },
   { href: "/players", label: "Players" },
   { href: "/history", label: "History" },
-  { href: "/records", label: "Records" },
-  { href: "/rivals", label: "Rivals" },
-  { href: "/draft", label: "Draft" },
-  { href: "/news", label: "News" },
-  { href: "/rules", label: "Rules" },
+  { href: "/records", label: "Records", more: true },
+  { href: "/rivals", label: "Rivals", more: true },
+  { href: "/draft", label: "Draft", more: true },
+  { href: "/news", label: "News", more: true },
+  { href: "/rules", label: "Rules", more: true },
   { href: "/chat", label: "Chat" },
 ];
 

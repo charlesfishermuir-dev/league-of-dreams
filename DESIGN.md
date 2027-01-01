@@ -33,7 +33,7 @@ The look is **Broadcast**: a sports TV channel for twelve teams. Picked December
 - A player wears the color of the team that owns him, neutral grey when nobody does. Photos: MLB when it has them, otherwise Fantrax, otherwise his position in big type.
 
 ## Phones first
-- Works at 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
+- Works at 360, 375 and 390px with no sideways page scroll. Tap targets at least 44px. Nothing important hidden on a phone.
 - The 3D trophy loads only when someone scrolls near it.
 - Motion is short and stops under reduced-motion.
 

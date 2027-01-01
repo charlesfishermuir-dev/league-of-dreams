@@ -31,3 +31,5 @@
   .weeks .playoffs { grid-column: auto; font-size: 14px; }
   .turn a:global(.big) { font-size: 30px; }
 }
+/* Championship and Week 22 side by side on narrower phones. */
+@media (max-width: 389px) { .turn { gap: 10px; } .turn a:global(.big) { font-size: 27px; } }

@@ -214,7 +214,8 @@ is on deck, and waits 45 seconds after an at-bat because the picture runs behind
 `/standings/odds` plays the rest of the season out 4,000 times (`src/lib/odds.ts`): each team is as good as its own weeks so far say, with the ups and
 downs of real weeks from past seasons. During a week, a matchup page shows each side's chance to win from where the score stands and what's left to
 play, and My Team says yours. Nothing is stored. `node --env-file=.env scripts/odds_check.ts` replays every season with weekly results and shows how
-often the odds were right. They don't know about trades, injuries or the weekly minimums.
+often the odds were right (after the 2027-01 fix: said about 90%, happened 90%; said about 97%, happened 97%). What isn't known about a team moves
+together across categories (`shapes`) and teams change a little during a season (`DRIFT`, chosen by that replay). They don't know about trades, injuries or the weekly minimums.
 
 ### On a phone's home screen
 

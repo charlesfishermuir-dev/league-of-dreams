@@ -5,7 +5,7 @@ import { hasPlayed, type History, type Matchup } from "./history";
 import { loadConfig, must, today, type Game } from "./league";
 import { loadCurrentSeason, type Period } from "./live";
 import { mounds, OFF } from "./my-team";
-import { measure, normalWeek, seasonOdds, strengths, swings, weekOdds, type Left, type Model, type SeasonOdds, type Strength, type Swing, type WeekOdds } from "./odds";
+import { measure, normalWeek, seasonOdds, shapes, strengths, swings, weekOdds, type Left, type Model, type SeasonOdds, type Strength, type Swing, type WeekOdds } from "./odds";
 import { supabase } from "./supabase";
 
 type Db = Pick<SupabaseClient, "from">;
@@ -14,7 +14,7 @@ const HITTER_GAMES = 12 * 6.2;
 
 /** What past seasons say about a week, and how good each team has been this year. */
 const loadModel = cache((h: History, cats: string, year: number) => {
-  const list = cats.split(","), m = measure(h.matchups, list), model: Model = { cats: list, swings: swings(m.list), week: normalWeek(m.norms, list) };
+  const list = cats.split(","), m = measure(h.matchups, list), model: Model = { cats: list, swings: swings(m.list), shapes: shapes(m.list), week: normalWeek(m.norms, list) };
   const teams = h.teamSeasons.filter((t) => t.year === year).map((t) => t.franchise_id);
   return { model, teams, strong: (through: number) => strengths(m.list, teams, list, year, through) };
 });
@@ -76,7 +76,7 @@ export const loadOdds = cache(async (): Promise<Odds | null> => {
   const plain = (o: SeasonOdds) => teams.map((t) => o.get(t)!.in);
   // Past weeks don't change unless a result does, so they're only worked out again when one has.
   const mark = matchups.filter((m) => m.status === "final").map((m) => `${m.id}:${m.home_w}-${m.home_l}`).join();
-  const by = await unstable_cache(async () => Array.from({ length: done + 1 }, (_x, w) => plain(seasonOdds(model, strong(w), games, w, { runs: 2000 }).odds)), ["odds-by-week", String(year), mark], { revalidate: 86_400 })();
+  const by = await unstable_cache(async () => Array.from({ length: done + 1 }, (_x, w) => plain(seasonOdds(model, strong(w), games, w, { runs: 2000 }).odds)), ["odds-by-week-2", String(year), mark], { revalidate: 86_400 })();
 
   const under = matchups.filter((m) => m.status === "live"), p = periods.find((x) => x.period === under[0]?.period), config = await loadConfig();
   const rest = p?.start_date && p.end_date && config?.live ? await loadRest(supabase, [...new Set(under.flatMap((m) => [m.home_id, m.away_id]))], p).catch(() => null) : null;

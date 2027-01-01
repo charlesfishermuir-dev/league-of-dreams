@@ -47,15 +47,29 @@ strong, b { font-weight: 700; }
 .site-nav ul a[aria-current] { background: #fff; color: #111316; }
 .going { position: absolute; inset: auto 11px 6px; height: 3px; background: var(--color-gold); opacity: 0; }
 .going[data-on] { opacity: 1; transition: opacity 0s .15s; }
+.site-nav ul a, .site-nav summary { white-space: nowrap; }
+.site-nav summary { list-style: none; cursor: pointer; font-weight: 700; }
+.site-nav summary::-webkit-details-marker { display: none; }
+/* Wide windows show every link. Narrower ones put the last few under More. Phones and tablets get one Menu button. */
 .site-nav-wide { display: flex; }
-.site-nav details { display: none; }
-@media (max-width: 1139px) {
+.site-nav-more, .site-nav-menu { display: none; }
+.site-nav-more { position: relative; }
+.site-nav-more summary { padding: 13px 11px; }
+.site-nav-more summary::after { content: ""; display: inline-block; margin: 0 0 3px 8px; border: solid transparent; border-width: 6px 5px 0; border-top-color: currentColor; }
+.site-nav-more details[open] summary::after { transform: rotate(180deg); }
+.site-nav-more summary:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.site-nav-more summary[data-here] { background: #fff; color: #111316; }
+.site-nav-more ul { position: absolute; right: 0; top: calc(100% + 7px); min-width: 190px; background: #111316; border: 1px solid var(--color-line); border-bottom: 3px solid #fff; padding: 6px; }
+@media (max-width: 1279px) {
+  .site-nav-extra { display: none; }
+  .site-nav-more { display: block; }
+}
+@media (max-width: 1099px), (max-width: 1399px) and (pointer: coarse) {
   .site-nav-wide { display: none; }
-  .site-nav details { display: block; }
-  .site-nav summary { list-style: none; cursor: pointer; font-weight: 700; padding: 11px 16px; background: #fff; color: #111316; }
-  .site-nav summary::-webkit-details-marker { display: none; }
-  .site-nav details ul { position: absolute; inset: 100% 0 auto; background: #111316; border-bottom: 3px solid #fff; display: grid; grid-template-columns: 1fr 1fr; padding: 8px 5px 14px; }
-  .site-nav details ul a { font-size: 19px; }
+  .site-nav-menu { display: block; }
+  .site-nav-menu summary { padding: 11px 16px; background: #fff; color: #111316; }
+  .site-nav-menu ul { position: absolute; inset: 100% 0 auto; background: #111316; border-bottom: 3px solid #fff; display: grid; grid-template-columns: 1fr 1fr; padding: 8px 5px 14px; }
+  .site-nav-menu ul a { font-size: 19px; }
 }
 .chat-badge { display: inline-block; margin-left: 7px; padding: 0 6px 1px; background: #d3222a; color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
 .site-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-line); padding: 10px clamp(16px, 3vw, 44px); color: var(--color-mute); }
