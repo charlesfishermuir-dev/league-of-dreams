@@ -76,14 +76,14 @@ export async function Pickups({ db, team, sp, claim }: Base & { claim: Send }) {
     must<{ occurred_at: string }[]>(db.from("transactions").select("occurred_at").eq("franchise_id", team).eq("type", "claim").like("fantrax_set_id", "site:%").order("occurred_at", { ascending: false }).limit(40)),
     must<{ status: string }[]>(db.from("draft_room").select("status").eq("year", config.year)),
   ]);
-  const drafting = ["live", "paused"].includes(rooms[0]?.status), can = config.claims_open && !drafting;
+  const drafting = ["live", "paused"].includes(rooms[0]?.status) || (config.keepers_final && rooms[0]?.status !== "done"), can = config.claims_open && !drafting;
   const left = Math.max(0, config.max_weekly_claims - moves.filter((m) => eastern(m.occurred_at) >= monday()).length);
   const [cards, mine] = await Promise.all([toCards(list).then(ranked).then(withExpected), ranked(roster.cards).then(withExpected)]), back = new URLSearchParams(Object.entries({ q: f.q, pos: f.pos, sort: f.sort, all: sp.all ?? "" }).filter(([, v]) => v));
   return (
     <div className="wide">
       <Told sp={sp} />
       <Top title={can ? `${plural(left, "pickup")} left this week` : "Pickups are closed"}>
-        <p>{can ? `First come, first served. You get ${config.max_weekly_claims} a week, and the count starts over on Sunday at 11 pm Central. If his game has already started, he joins you tomorrow.` : drafting ? "They open again when the draft is over. You can still look around." : "The commissioner opens them. You can still look around."}</p>
+        <p>{can ? `First come, first served. You get ${config.max_weekly_claims} a week, and the count starts over on Sunday at 11 pm Central. If his game has already started, he joins you tomorrow.` : drafting ? "They open when the draft is over. You can still look around." : "The commissioner opens them. You can still look around."}</p>
       </Top>
       <Finder path="/pickups" f={f} all={!!sp.all} />
       <Expected />
@@ -216,7 +216,7 @@ export async function Keepers({ db, team, sp, save }: Base & { save: Send }) {
     <div className="wide">
       <Told sp={sp} />
       <KeeperList key={mine?.saved_at ?? "new"} cards={cards} kept={kept.map((k) => k.player_id)} max={config.max_keepers} year={year} closed={closed} saved={!!mine} look={teams.look(team)} send={save}>
-        <p>{closed ? "Keepers are closed." : <>Everyone else goes back in the draft pool.{config.keeper_deadline && <> The deadline is <b>{fmtTime(config.keeper_deadline)}</b>.</>} Other teams can&apos;t see your list until it&apos;s final.</>}</p>
+        <p>{closed ? "Keepers are closed." : <>Everyone else goes back in the draft pool.{config.keeper_deadline && <> The deadline is <b>{fmtTime(config.keeper_deadline)}</b>.</>} Until it&apos;s final, this site shows your list to nobody else, the commissioner included.</>}</p>
         {!closed && <p>You have {plural(draft, "pick")} in the {config.year} draft. Keep more than {room} healthy players and you&apos;ll have to drop someone when you draft.</p>}
         {mine && <p>Last saved {fmtTime(mine.saved_at)}.</p>}
       </KeeperList>

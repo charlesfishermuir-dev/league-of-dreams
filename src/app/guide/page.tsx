@@ -46,7 +46,7 @@ export default async function Guide() {
       <p>Open <b>My Team</b>. The top of the page says whether anything needs fixing.</p>
       <ul>
         <li>Tap a player to see everywhere he can go, then tap where you want him. It saves right away.</li>
-        <li>You start {s.roster.max_active} players. A lineup stays in place until you change it, and you can set other days with the row of dates.</li>
+        <li>You start {s.roster.max_active} players. A lineup stays in place until you change it, and you can set other days with the row of dates. Nobody else sees a lineup until its day comes.</li>
         <li>A player locks {s.lineups.lock_minutes_before_game === 1 ? "one minute" : `${s.lineups.lock_minutes_before_game} minutes`} before his game. Until then you can still move him, even if other games are on.</li>
         <li>Up to {injured} players on a major-league injured list can sit in IL spots without counting toward your {roster}. When one comes off that list, move him out. If you don&apos;t by the next day, you can&apos;t make pickups or trades until you do.</li>
       </ul>
@@ -68,6 +68,7 @@ export default async function Guide() {
         <li>Press <b>Send offer</b>. You can take it back any time before the commissioner decides.</li>
         <li>If they say yes, it goes to the commissioner, who approves every trade. Nobody moves until then.</li>
       </ol>
+      <p>Until they say yes, the site shows the offer only to your two teams. The commissioner doesn&apos;t see it.</p>
       <p>The <b>trade block</b> on that page shows who other teams would trade and what they&apos;re looking for. Put your own players on it there. Only managers see it.</p>
       <p>Offers made to you are at the top of the same page. The site doesn&apos;t send alerts yet, so tell the other manager when you make one.{config?.trade_deadline && <> The trade deadline is {fmtTime(config.trade_deadline)}.</>}</p>
       <p>Once a trade goes through, the <Link href="/news/trades">trade report card</Link> keeps score of who&apos;s getting more out of it.</p>
@@ -77,7 +78,7 @@ export default async function Guide() {
       <p>You can keep up to {keep} players. Everyone else goes back in the draft pool.</p>
       <ul>
         <li>Tap the players you&apos;re keeping, then save. Nothing counts until you save it.</li>
-        <li>You can change your list until {config?.keeper_deadline ? <>the deadline, <b>{fmtTime(config.keeper_deadline)}</b></> : "the deadline"}. Other teams can&apos;t see it until every list is final.</li>
+        <li>You can change your list until {config?.keeper_deadline ? <>the deadline, <b>{fmtTime(config.keeper_deadline)}</b></> : "the deadline"}. Until every list is final, the site shows yours to nobody else, the commissioner included.</li>
       </ul>
     </> },
     { id: "draft", title: "Draft", go: ["/draft-room", "Draft room"], body: <>

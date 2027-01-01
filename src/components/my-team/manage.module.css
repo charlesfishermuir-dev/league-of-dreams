@@ -97,6 +97,7 @@ button.chip:focus-visible { outline: none; }
 .picks button { min-height: 46px; padding: 6px 14px; background: #24282d; font-weight: 700; font-variant-numeric: tabular-nums; }
 .picks button[aria-pressed="true"] { background: var(--c); color: var(--i); }
 .note { display: block; padding: 30px clamp(16px, 3vw, 44px) 0; font-weight: 700; }
+.note small { display: block; font-weight: 400; font-size: 15px; color: var(--color-mute); margin-top: 2px; }
 .note :is(textarea, input) { display: block; width: 100%; max-width: 640px; margin-top: 8px; background: #fff; color: #111316; padding: 11px 12px; font-size: 17px; }
 
 .block { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 3px; }

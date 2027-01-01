@@ -175,6 +175,11 @@ Opening Day, so a team with healthy players there has to move them, and maybe dr
 - When a drafter's time runs out, the next team is up (`0020_missed_picks.sql`). Nobody is picked for anyone; a queue is only the manager's own list. The team that missed can
   still make its pick at any time while the draft is on. After the last turn the draft stays open for missed picks until they're in or the commissioner ends it.
 - Anything the commissioner forces is written in a log every manager can see.
+- **Private plans** (`0025_private_plans.sql`). A lineup is public from its day on; before that only its team can read it. An offer can be read only by its two teams, and by the
+  commissioner once both have agreed. A keeper list can be read only by its team until keepers are final. Draft queues are always the team's own. A finished trade loses its message.
+  The database enforces this for everyone using the site. Whoever owns the Supabase account can still open the tables there, and backups hold them.
+- **Loopholes closed** (`0026_close_loopholes.sql`, January 2027): more than 26 healthy players by saving tomorrow first; picking up released players before the draft;
+  healthy players in IL slots at the draft; team names with invisible letters.
 - **Start the next season** on Run the league (`0021_new_season.sql`) moves `league_config.year` on. It works from eight days after the championship week. Everything is kept by year,
   so the finished season isn't touched. It can be pressed before or after the lottery. The public pages stay on the finished season until two weeks before the new Opening Day.
   The Draft pages' results for the finished season are separate: run `scripts/draft_values.py`.

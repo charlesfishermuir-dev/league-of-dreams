@@ -44,7 +44,7 @@ export function TradeBuilder({ me, them, partner, year, send, block, want }: { m
           <div className={c.picks}>{s.picks.map((p) => <button type="button" key={p.id} aria-pressed={picks[side].has(p.id)} onClick={() => setPicks(put(picks, side, flip(picks[side], p.id)))}>{p.label}</button>)}</div></>}
       </div>
       {ready && (over > 0 || drops.size > 0) && <Drops cards={me.roster.cards.filter((p) => !men[0].has(p.id))} on={drops} set={setDrops} over={over} look={me.look} />}
-      {ready && <label className={c.note}>Message (you can leave it empty)<textarea name="note" maxLength={500} rows={2} /></label>}
+      {ready && <label className={c.note}>Message (you can leave it empty)<small>Only the other team sees it, and the commissioner if they say yes.</small><textarea name="note" maxLength={500} rows={2} /></label>}
       <div className={c.dock}>
         <p><b>You give</b> {listed(give)} <b>You get</b> {listed(get)}</p>
         <Send disabled={!ready || over > 0}>{over > 0 && ready ? `Drop ${over} first` : "Send offer"}</Send>

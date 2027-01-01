@@ -145,6 +145,79 @@ class Rules(unittest.TestCase):
                                                          ("select count(*) from trades where id = %s", (t,))))
             self.assertEqual(got, seen, who)
 
+    def test_plans_stay_private(self):
+        """Lineups for days ahead, offers, keepers and trade messages: only the teams they belong to, not even the commissioner."""
+        boss, sees = "boss@test.local", lambda who, sql, *a: self.as_(who, f"select count(*) from {sql}", *a)
+        self.lineup("a@x.co", 2, "2027-04-13", {self.of[0]: "OF"})
+        self.lineup("a@x.co", 2, "2027-04-20", {self.of[0]: "OF"})
+        for who, ahead in (("a@x.co", len(self.a)), ("b@x.co", 0), (boss, 0), (None, 0)):
+            self.assertEqual(sees(who, "lineup_spots where franchise_id = 2 and day = '2027-04-20'"), ahead, who)
+            self.assertEqual(sees(who, "lineup_days where franchise_id = 2 and day = '2027-04-20'"), int(ahead > 0), who)
+            self.assertEqual(sees(who, "lineup_spots where franchise_id = 2 and day = '2027-04-13' and slot = 'OF'"), 1, who)
+        self.clock("2027-04-20 00:01")  # the day comes, and everyone sees it
+        self.assertEqual(sees(None, "lineup_spots where franchise_id = 2 and day = '2027-04-20'"), len(self.a))
+        self.as_("a@x.co", "select save_keepers(2, %s)", self.a[:3])
+        self.assertEqual((sees("a@x.co", "keepers"), sees(boss, "keepers"), sees(boss, "keeper_lists")), (3, 0, 1))
+        t = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}', '{}', 'just us')", [self.a[0]], [self.b[0]])
+        see = lambda who: (sees(who, "trades where id = %s", t), sees(who, "trade_items where trade_id = %s", t))
+        self.assertEqual((see("b@x.co"), see(boss), see("z@x.co"), see(None)), ((1, 2), (0, 0), (0, 0), (0, 0)))
+        self.as_("b@x.co", "select answer_trade(%s, 'accept')", t)
+        self.assertEqual((see(boss), see("z@x.co"), see(None)), ((1, 2), (0, 0), (0, 0)))  # the commissioner has to approve it
+        self.as_(boss, "select decide_trade(%s, true)", t)
+        self.assertEqual((see("z@x.co"), see(None)), ((1, 2), (1, 2)))
+        self.assertIsNone(self.as_(None, "select note from trades where id = %s", t))
+        other = self.as_("a@x.co", "select propose_trade(2, 5, %s, %s, '{}', '{}')", [self.a[1]], [self.b[1]])
+        self.as_("b@x.co", "select answer_trade(%s, 'reject')", other)
+        self.assertEqual((sees(boss, "trades where id = %s", other), sees("b@x.co", "trades where id = %s", other)), (0, 1))
+
+    # ---------- loopholes ----------
+    def fill(self, team, n):
+        for (p,) in self.q("select id from players p where level = 1 and team_id is not null and not exists (select 1 from roster_spots r where r.player_id = p.id) order by id desc limit %s",
+                           n - self.one("select count(*)::int from roster_spots where franchise_id = %s", team)):
+            self.q("insert into roster_spots (player_id, franchise_id, how) values (%s, %s, 'test')", p, team)
+            self.q("insert into lineup_spots select %s, day, %s, 'BN' from lineup_days where franchise_id = %s", team, p, team)
+
+    def test_roster_limit_counts_today(self):
+        """Saving tomorrow's lineup first used to let a 27th healthy player in today."""
+        p, q = self.of[0], self.of[1]
+        self.season()
+        self.q("update players set on_il = true where id = %s", p)
+        self.lineup("a@x.co", 2, "2027-04-13", {p: "IL"})
+        self.fill(2, 27)
+        self.lineup("a@x.co", 2, "2027-04-14", {q: "OF"})
+        self.q("update players set on_il = false, il_ended_on = '2027-04-13' where id = %s", p)
+        self.refuse("27 players today", "a@x.co", "select set_lineup(2, '2027-04-13', %s)", json.dumps({str(p): "OF"}))
+        self.lineup("a@x.co", 2, "2027-04-13", {q: "OF"})  # other changes still go through
+        # Swapping someone who has already played for someone who hasn't is fine: both count today, one leaves tomorrow.
+        self.game(q, "2027-04-13 08:00", "Live", "In Progress")
+        self.as_("a@x.co", "select claim_player(2, %s, %s)", self.free[0], q)
+        self.lineup("a@x.co", 2, "2027-04-13", {self.of[2]: "OF"})
+
+    def test_released_players_go_through_the_draft(self):
+        self.ready_to_draft_without_starting()
+        self.refuse("until the draft is over", "a@x.co", "select claim_player(2, %s)", self.free[0])
+        self.q("insert into draft_room (year, status) values (2027, 'done') on conflict (year) do update set status = 'done'")
+        self.as_("a@x.co", "select claim_player(2, %s)", self.free[0])
+
+    def test_no_healthy_players_in_il_slots_at_the_draft(self):
+        hurt, well = self.a[0], self.a[1]
+        self.q("update lineup_spots set slot = 'IL' where franchise_id = 2 and player_id in (%s, %s)", hurt, well)
+        self.q("update players set on_il = true where id = %s", hurt)
+        self.ready_to_draft_without_starting()
+        self.assertEqual((self.slot(2, "2027-04-13", hurt), self.slot(2, "2027-04-13", well)), ("IL", "BN"))
+
+    def ready_to_draft_without_starting(self):
+        self.q("insert into keeper_lists select 2027, id from franchises where active and id <> 2")
+        self.as_("a@x.co", "select save_keepers(2, %s)", self.a[:4])
+        self.as_("boss@test.local", "select finalize_keepers()")
+
+    def test_team_names_have_no_hidden_letters(self):
+        theirs = self.one("select name from franchises where id = 5")
+        self.refuse("already has that name", "a@x.co", "select rename_team(2, %s)", theirs + "\u200b")
+        self.refuse("1 to 40", "a@x.co", "select rename_team(2, %s)", "\u200b\u3164")
+        self.as_("a@x.co", "select rename_team(2, %s)", "カメ é 🐢")
+        self.assertEqual(self.one("select name from franchises where id = 2"), "カメ é 🐢")
+
     # ---------- lineups ----------
     def test_positions_and_slot_limits(self):
         first, second = self.a[:2]
